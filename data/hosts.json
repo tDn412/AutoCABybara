@@ -1,0 +1,97 @@
+{
+  "sites": [
+    {
+      "id": "site:hni",
+      "name": "Site-HNI",
+      "source": "mock-cmdb",
+      "source_id": "HNI",
+      "observed_at": "2026-08-26T00:00:00Z",
+      "schema_version": "1.0",
+      "environment": "production",
+      "lifecycle_status": "ACTIVE",
+      "operational_status": "ONLINE",
+      "ingestion_run_id": "seed-20260826-001",
+      "country_code": "VN",
+      "city": "Hanoi"
+    }
+  ],
+  "racks": [
+    {
+      "id": "rack:hni-01",
+      "name": "Rack-HNI-01",
+      "source": "mock-cmdb",
+      "source_id": "HNI-01",
+      "observed_at": "2026-08-26T00:00:00Z",
+      "schema_version": "1.0",
+      "environment": "production",
+      "lifecycle_status": "ACTIVE",
+      "operational_status": "ONLINE",
+      "ingestion_run_id": "seed-20260826-001",
+      "facility_code": "HNI-DC1",
+      "power_domain": "PD-HNI-01-A",
+      "site_id": "site:hni"
+    }
+  ],
+  "hosts": [
+    {
+      "id": "host:compute-17",
+      "name": "compute-17",
+      "source": "mock-openstack",
+      "source_id": "compute-17",
+      "observed_at": "2026-08-26T00:00:00Z",
+      "schema_version": "1.0",
+      "environment": "production",
+      "lifecycle_status": "ACTIVE",
+      "operational_status": "ENABLED",
+      "ingestion_run_id": "seed-20260826-001",
+      "provider": "openstack",
+      "region": "hni",
+      "availability_zone": "hni-az1",
+      "failure_domain": "fd-hni-01",
+      "maintenance_state": "NONE",
+      "cpu_cores": 32,
+      "memory_mb": 131072,
+      "rack_id": "rack:hni-01"
+    },
+    {
+      "id": "host:compute-22",
+      "name": "compute-22",
+      "source": "mock-openstack",
+      "source_id": "compute-22",
+      "observed_at": "2026-08-26T00:00:00Z",
+      "schema_version": "1.0",
+      "environment": "production",
+      "lifecycle_status": "ACTIVE",
+      "operational_status": "ENABLED",
+      "ingestion_run_id": "seed-20260826-001",
+      "provider": "openstack",
+      "region": "hni",
+      "availability_zone": "hni-az1",
+      "failure_domain": "fd-hni-02",
+      "maintenance_state": "NONE",
+      "cpu_cores": 32,
+      "memory_mb": 131072,
+      "rack_id": "rack:hni-01"
+    },
+    {
+      "id": "host:compute-35",
+      "name": "compute-35",
+      "source": "mock-openstack",
+      "source_id": "compute-35",
+      "observed_at": "2026-08-26T00:00:00Z",
+      "schema_version": "1.0",
+      "environment": "production",
+      "lifecycle_status": "ACTIVE",
+      "operational_status": "ENABLED",
+      "ingestion_run_id": "seed-20260826-001",
+      "provider": "openstack",
+      "region": "hni",
+      "availability_zone": "hni-az1",
+      "failure_domain": "fd-hni-03",
+      "maintenance_state": "NONE",
+      "cpu_cores": 32,
+      "memory_mb": 131072,
+      "rack_id": "rack:hni-01"
+    }
+  ]
+}
