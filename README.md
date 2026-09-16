@@ -3,9 +3,6 @@
 A production-shaped pilot for deterministic CR/CAB blast-radius analysis, intentionally sized for roughly 20 CRs per day. Neo4j stores typed topology and dependency facts; a Python rules engine simulates a structured change without mutating source-of-truth infrastructure state. Completed analyses are persisted as separate immutable audit records.
 
 No LLM, GraphRAG, vector database, machine learning, community detection, or unrestricted graph traversal is used.
-
-For the board-demo preparation schedule and daily tracker, see [DEMO_WEEK_PLAN.md](DEMO_WEEK_PLAN.md).
-
 ## Architecture
 
 ```text
