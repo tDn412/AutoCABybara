@@ -108,6 +108,17 @@ def health(request: Request) -> dict[str, str]:
     return readiness(request)
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> FileResponse:
+    return FileResponse(STATIC_DIR / "images" / "viettel_logo.png")
+
+
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/monitoring", include_in_schema=False)
+@app.get("/dcim", include_in_schema=False)
+def dcim_dashboard() -> FileResponse:
+    return FileResponse(STATIC_DIR / "dcim_dashboard.html")

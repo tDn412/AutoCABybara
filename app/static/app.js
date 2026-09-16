@@ -145,29 +145,30 @@ function renderGraph() {
         style: {
           "background-color": "data(color)",
           label: "data(label)",
-          color: "#e8eef8",
+          color: "#0f172a",
           "font-size": 11,
+          "font-weight": "600",
           "text-valign": "bottom",
           "text-margin-y": 8,
           width: 38,
           height: 38,
           "border-width": 2,
-          "border-color": "#0d1421",
-          "text-outline-color": "#111925",
+          "border-color": "#ffffff",
+          "text-outline-color": "#ffffff",
           "text-outline-width": 3,
         },
       },
       {
         selector: 'node[impact = "UNAVAILABLE"]',
-        style: { "background-color": "#ef5350", "border-color": "#ffb3b2", width: 48, height: 48 },
+        style: { "background-color": "#ef5350", "border-color": "#ffffff", width: 48, height: 48 },
       },
       {
         selector: 'node[impact = "DEGRADED"]',
-        style: { "background-color": "#f6ad3c", "border-color": "#ffe0a7", width: 46, height: 46 },
+        style: { "background-color": "#f6ad3c", "border-color": "#ffffff", width: 46, height: 46 },
       },
       {
         selector: 'node[impact = "POTENTIAL"]',
-        style: { "background-color": "#e8d04c", "border-color": "#fff1a5" },
+        style: { "background-color": "#e8d04c", "border-color": "#ffffff" },
       },
       { selector: "node.context", style: { opacity: 0.16 } },
       { selector: "node.pending-impact", style: { opacity: 0.12 } },
@@ -183,7 +184,7 @@ function renderGraph() {
         selector: "node.current-step",
         style: {
           "border-width": 6,
-          "border-color": "#f8fafc",
+          "border-color": "#ee0033",
           "overlay-color": "#93c5fd",
           "overlay-opacity": 0.18,
           "z-index": 30,
@@ -192,17 +193,18 @@ function renderGraph() {
       {
         selector: "edge.topology",
         style: {
-          width: 1.2,
-          "line-color": "#4c5c70",
-          "target-arrow-color": "#4c5c70",
+          width: 1.5,
+          "line-color": "#94a3b8",
+          "target-arrow-color": "#94a3b8",
           "target-arrow-shape": "triangle",
           "curve-style": "bezier",
           label: "data(label)",
-          color: "#8290a5",
-          "font-size": 7,
+          color: "#475569",
+          "font-size": 8,
+          "font-weight": "500",
           "text-rotation": "autorotate",
-          "text-background-color": "#111925",
-          "text-background-opacity": 0.85,
+          "text-background-color": "#ffffff",
+          "text-background-opacity": 0.9,
         },
       },
       {
@@ -761,8 +763,8 @@ function setupControls() {
   });
 }
 
-async function initialize() {
-  console.log("[AutoCAB] Initializing app...");
+async function checkHealth() {
+  console.log("[AutoCAB] Checking service health...");
   const healthEl = $("#health");
 
   try {
@@ -1255,10 +1257,15 @@ function setupOcsChecklist() {
 }
 
 async function initialize() {
+  console.log("[AutoCAB] Initializing app...");
+  const cyContainer = $("#cy");
   if (!cyContainer) {
     console.error("[AutoCAB] #cy container not found");
     return;
   }
+
+  // Kiểm tra trạng thái dịch vụ và kết nối Neo4j
+  checkHealth();
 
   try {
     setupControls();

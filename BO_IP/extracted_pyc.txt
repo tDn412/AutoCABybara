@@ -1,0 +1,579 @@
+PHIẾU Y
+U CẦU X
+Y DỰNG/N
+NG CẤPPHẦN MỀM
+Người y
+u cầu: Nguyễn Văn Nam.	Đơn vị: TT VHKTTC – TCT Mạng lưới.Điện thoại, fax: 0395274257	Email: namnv80@viettel.com.vn.		Dự 
+n: Hệ thống hỗ trợ CAB		Loại y
+u cầu: (X
+y mới      (N
+ng cấp 		Ng
+y bắt đầu: 09/9/2026	Ng
+u cầu kết th
+c:			Mức độ ưu ti
+n: (N
+ng gấp       (B
+nh thườngSở cứ mức độ ưu ti
+n: Thực hiện theo chỉ đạo của sếp HieuLQ2 theo kết luận.TT VHKTTC l
+m phiếu y
+u cầu đề xuất TTCĐS n
+ng cấp, xử l
+c bất cập trong qu
+nh vận h
+nh. Đầu mối viết test case v
+ thực hiện test dịch vụ Nguyễn Văn Nam, đơn vị: TT VHKTTC, điện thoại:  0395274257, email:  
+ HYPERLINK "mailto:namnv80@viettel.com.vn" 
+namnv80@viettel.com.vn
+.I. Hiện trạng, mục đ
+ch                                                         1. Hiện trạngTheo quy tr
+nh CM, c
+c CR giao cho BOIP đang được đ
+nh gi
+ CAB th
+ng qua nhiều ti
+u ch
+, nhiều bước v
+ nhiều dữ liệu một c
+ch thủ c
+ng như sau:Kiểm tra tham số đầu v
+o của kịch bản t
+c động: Cần kiểm tra đ
+ng định dạng cấu h
+nh, kiểm tra tham số chưa tồn tại tr
+n mạng lưới v
+ đồng thời kiểm tra tham số đ
+ng theo thiết kế LLD, SR, PT, RR,…Đ
+nh gi
+ rủi ro khi thực hiện t
+c động, th
+ng qua kinh nghiệm của người CAB cũng như t
+nh dự ph
+ng của thiết bị t
+c độngĐ
+nh gi
+ phương 
+c động c
+ thay đổi thiết kế LLD hay PA UCTT kh
+ng dựa v
+o kiến thức người CAB.Đ
+nh gi
+ testcase, đ
+nh gi
+ file KPI xem c
+ thực hiện lấy đầy đủ kh
+ng.Việc thực hiện kiểm tra tham số realtime tr
+n mạng lưới phải login v
+o hệ thống Gatepro để SSH v
+ check từng lệnh một g
+y tang tải thời gian CAB dễ sai s
+t từ con người khi những CR c
+ thể l
+n tới h
+ng chục thậm ch
+ng trăm node mạng cần check tham số.Việc check tham số đầu v
+o dựa theo LLD thiết kế cũng đang g
+y ti
+u tốn thời gian khi người CAB phải thực hiện nh
+n thủ c
+ng file LLD v
+ sau đ
+ check kịch bản tương ứng dễ g
+y sai s
+t.C
+c hệ thống để hỗ trợ CAB như IPMS4, GatePro, VMSA, VIPA cũng l
+ những hệ thống rời rạc khiến cho việc kiểm tra CAB kh
+ng được tập trung.2. Mục đ
+ch Triển khai hệ thống hỗ trợ CAB cho bộ phận BO tập trung, việc thu thập dữ liệu đ
+nh gi
+ CAB được lấy v
+ đề xuất cho BO để giảm thiểu thời gian cũng như kh
+ng mắc phải c
+c lỗi sai do con người..II. Phạm vi, đối tượng1. Phạm vi2. Đối tượng sử dụngĐối tượng sử dụng: Đơn vị TT KTTC v
+ TT VHKTTC.Dự kiến số người sử dụng: 2000.Số lượng sử dụng đồng thời: 100.III. M
+ tả y
+u cầuLấy dữ liệu th
+ng tin CR cần CAB từ hệ thống GNOCMục đ
+ch l
+ lấy dữ liệu đầu v
+o cho hệ thống hỗ trợ CAB, c
+c CR trạng th
+i CAB c
+c th
+ng tin quan trọng v
+ bắt buộc đối với người CAB như: Số CR, T
+n CR, M
+ tả, Người tạo, Sở cứ tạo CR (Được tạo từ hệ thống), Danh s
+ch file đ
+nh k
+m gồm( T
+n file, Loại file, Người upload, file), Node mạng t
+c động gồm (IP node mạng, M
+ node mạng, T
+n node mạng), WorkOrder gồm (M
+ng việc, Loại c
+ng việc, nh
+m điều phối), CR phụ thuộc, Danh s
+ch Alarm, Danh s
+ch MOP t
+c động.Input: C
+c CR được bộ phận QLTĐ chuyển sang trạng th
+i CAB từ hệ thống GNOC2
+Output: Dữ liệu của một CR cần đ
+nh gi
+ CAB bao gồm:+ Số CR, t
+n CR, m
+ tả, người tạo, nguồn tạo CR, CR li
+n quan, dữ liệu n
+ thể dạng text để đẩy sang hệ thống hỗ trợ CAB
++ Danh s
+ch file đ
+nh k
+m gồm( File đ
+nh k
+m, t
+n file, loại file, Người upload)
++ Node mạng t
+c động gồm (IP node mạng, M
+ node mạng, T
+n node mạng)
++ WorkOrder gồm (M
+ng việc, nh
+m điều phối, file đ
+nh k
++ Danh s
+ch MOP t
+c động gồm (T
+n MOP, Hệ thống, T
+n kịch bản mẫu)
+Lấy dữ liệu kịch bản t
+c động của CR từ hệ thống VIPA hoặc VMSAMục đ
+ch l
+ lấy dữ liệu c
+c kịch bản t
+c động của CR từ hệ thống VIPA hoặc VMSA l
+m đầu v
+o cho hệ thống hỗ trợ CAB, dữ liệu lấy về chứa c
+c kịch bản t
+c động, node mạng t
+c động, c
+c đầu việc, action, lệnh t
+c động k
+m theo kết quả mong muốn của từng lệnh, dữ liệu trả về đảm bảo ph
+n loại được lệnh t
+c động, lệnh check trước v
+ lệnh check sau để l
+m input cho việc kiểm tra realtime tr
+n mạng lưới c
+c lệnh check trước, cũng như hiển thị lệnh cho người CAB đ
+nh gi
+nh đ
+ng v
+nh đủ của c
+c kịch bản t
+c độngInput: C
+c kịch bản được g
+n tr
+n CR tr
+n phần mềm VIPA/VMSAOutput: Dữ liệu c
+c kịch bản t
+c động của một CR tr
+n VIPA/VMSA bảo gồm:+ Danh s
+ch c
+c kịch bản t
+c động của một CR gồm (T
+n kịch bản, Kịch bản mẫu, Node mạng khai b
++ Danh s
+ch c
+c tham số v
+ trị của mỗi kịch bản t
+c động
++ Danh s
+ch c
+c đầu việc t
+c động, action, lệnh v
+ lệnh rollback cũng như kết quả mong muốn của từng lệnh
+Lấy dữ liệu gi
+t node mạng t
+c động từ hệ thống IPMS4Mục đ
+ch l
+ lấy th
+ng tin cảnh b
+o, trạng th
+i lưu lượng c
+c port, t
+i nguy
+n CPU, MEM, th
+ng tin syslog của thiết bị thuộc CR cần khai b
+o, đảm bảo trước thời điểm t
+c động đang kh
+ng c
+ bất thường về mặt thiết bị, hỗ trợ cho người CAB đ
+nh gi
+.Input: IP node mạng t
+c động được lấy từ th
+ng tin CR
+Output: Dữ liệu th
+ng tin cảnh b
+o, lưu lượng, t
+i nguy
+n hiện tại của node mạng cụ thể bao gồm:+ Danh s
+ch c
+c cảnh b
+o node mạng t
+c động hiện tại đang c
+ phục vụ đ
+nh gi
++ Danh s
+ch % c
+c trạng th
+i lưu lượng của c
+c port node mạng t
+c động phục vụ đ
+nh gi
++ Danh s
+ch % c
+i nguy
+n của node mạng t
+c động phục vụ đ
+nh gi
++ Danh s
+ch c
+c th
+ng tin syslog tr
+n node mạng t
+c động phục vụ đ
+nh gi
+Lấy th
+ng tin phần cứng thiết bị, trạng th
+i backup cấu h
+nh thiết bịMục đ
+ch lấy th
+ng tin phần cứng của thiết bị như vị tr
+ rack, position, serial, người quản l
+,…  th
+ng tin file backup cấu h
+nh thiết bị tại thời điểm trước t
+c độngInput: IP node mạng t
+c động được lấy từ th
+ng tin CR
+Output: Dữ liệu phần cứng thiết bị, th
+ng tin backup cấu h
+nh thiết bị phục vụ đ
+nh gi
+ CAB gồm:+ Th
+ng tin trạng th
+i phần cứng thiết bị như rack, position, serial, người quản l
+,… phục vụ đ
+nh gi
++ Th
+ng tin trạng th
+i file backup thiết bị phục vụ đ
+nh gi
+nh đảm bảo backup cấu h
+nh trước t
+c động
+Lấy th
+ng tin thiết bị mạng lưới theo LLD, PYC từ hệ thống KMSMục đ
+ch phần n
+ để so s
+nh dữ liệu tham số trong c
+c kịch bản t
+c động với c
+c tham số được quy hoạch trong LLD thiết kế cũng như trong c
+c PYC sở cứ t
+h̤̀
+c động, KMS sẽ l
+ nơi lưu trữ dữ liệu n
+ cung cấp đối chiếu so với c
+c tham số trong c
+c kịch bản t
+c động thuộc CR.Do hệ thống KMS đang trong qu
+nh ph
+t triển n
+n BOIP chưa c
+ sở cứ cụ thể để viết Input v
+ Output trong PYC n
+y, cần sự phối hợp thảo luận đ
+nh gi
+ từ TT NTCN&CĐS.Hệ thống giao diện người d
+ngMục đ
+ch l
+ cung cấp giao diện cho người d
+ng hỗ trợ đ
+nh gi
+ CAB, người CAB thực hiện thao t
+c tr
+n Portal hệ thống n
+y.Do hệ thống hỗ trợ CAB n
+ hệ thống mới thuộc PYC n
+n BOIP chưa c
+ sở cứ cụ thể để viết Input v
+ Output trong PYC n
+y, cần sự phối hợp thảo luận đ
+nh gi
+ từ TT NTCN&CĐS.Hệ thống API backend phục vụ tương t
+c qua c
+c hệ thống AI của TCTMục đ
+ch cung cấp c
+c API cho c
+c developer tương t
+c đến c
+c dữ liệu tr
+n hệ thống hỗ trợ CAB, c
+ thể d
+ng để tạo c
+c workflow tự động tr
+n Netflow, tương t
+c qua Netmind Desktop, cung cấp cho c
+c hệ thống MCP để lấy dữ liệu.Do hệ thống hỗ trợ CAB n
+ hệ thống mới thuộc PYC n
+n BOIP chưa c
+ sở cứ cụ thể để viết Input v
+ Output trong PYC n
+y, cần sự phối hợp thảo luận đ
+nh gi
+ từ TT NTCN&CĐS.IV. Dự kiến hiệu quả mang lại:Hỗ trợ đơn vị trong c
+ng t
+c VHKT: Khai b
+o gi
+t thiết bị mạng tự động gi
+p tối ưu thời gian v
+n sự khai b
+o thủ c
+ng.V. Thẩm định của Bộ phận Chuy
+n tr
+ch CNTT
+Mức độ ưu ti
+n:       N
+ng gấp       B
+nh thường   Thời gian tiếp nhận 03/8/2026.Sở cứ ph
+n loại độ ưu ti
+n: Xử l
+ bất cập trong qu
+nh vận h
+nh. Th
+ng tin người thẩm định Họ v
+n: Đo
+n Thị Linh Chi    Chức danh: P.IP, BRCĐ&TH-TT VHKTTC.Email: 
+ HYPERLINK "mailto:chidtl1@viettel.com.vn" 
+chidtl1@viettel.com.vn
+ 	Số điện thoại: 0963791580VI. TH
+NG TIN KHẢO S
+TNgười khảo s
+t: Nguyễn Thị V
+n AnhChức danh/Đơn vị: Trợ l
+ nghiệp vụ - Ph
+ng Giải ph
+ng nghệ Th
+ng tin v
+ Quy tr
+nh - Trung t
+m Nền tảng C
+ng nghệ v
+ Chuyển đổi số.Người khảo s
+t: ................................  Chức danh/Đơn vị: .....................................  Người khảo s
+t: ................................  Chức danh/Đơn vị: .....................................  (Khảo s
+t từ ng
+y…………..tới ng
+y…………..) T
+nh khả thi của y
+u cầu.TT
+u ch
+Đơn vị đ
+nh gi
+Kết quả đ
+nh gi
+u cầu ph
+ hợp với xu hướng sản phẩm theo ti
+u chuẩn thế giới hoặc nh
+m sản phẩm dẫn đầu thị trường.
+ĐVCSP
+Đạt/Kh
+ng đạt(Đ
+nh gi
+ theo ti
+u ch
+, sản phẩm n
+u cầu ph
+ hợp với Roadmap sản phẩm của ĐVCSP.
+ĐVCSP
+Đạt/Kh
+ng đạt
+u cầu nằm trong kế hoạch khung đ
+ thống nhất giữa ĐVCSP v
+ ĐVCDV h
+ng qu
+ĐVCSP
+Đạt/Kh
+ng đạt (Số văn bản….)
+u cầu kh
+ng nằm trong 03 mục tr
+n cần x
+c định được gi
+ trị l
+m lợi khi triển khai hoặc lấy được phiếu nhận x
+nh gi
+ của đơn vị dự kiến sử dụng (trường hợp nhiều đơn vị sử dụng (từ 03 đơn vị trở l
+n) cần lấy được 
+ kiến của 03 đơn vị.
+ĐVCDV
+Đạt/Kh
+ng đạt(th
+ng tin chi tiết)
+u cầu tường minh: a) T
+nh đầy đủ của c
+c th
+ng tin tr
+n phiếu y
+u cầu- Người y
+u cầu, đơn vị, điện thoại, email, dự 
+n, loại đề xuất (x
+y dựng mới/n
+ng cấp).- Hiện trạng, mục đ
+ch, phạm vi, đối tượng d
+ng.- M
+ tả y
+u cầu.- Quy m
+ người d
+ng, tần suất sử dụng của người d
+ng theo từng chức năng tr
+n tổng số c
+c user được cấp quyền d
+ng chức năng đ
+ (theo th
+ng/qu
+).b) T
+nh r
+ng của th
+ng tin sau khảo s
+t.- Chức năng n
+o sẽ thay đổi/th
+ng tin thay đổi, quy tr
+nh – quy định k
+m theo, nếu c
+y dựng b
+o cần cung cấp biểu mẫu k
+m theo.- Nếu c
+ tương t
+c với c
+c hệ thống kh
+c: Cần chỉ r
+n kết thế n
+o (cung cấp m
+nh nếu c
+)? C
+c th
+ng tin li
+n kết l
+?- M
+ tả c
+c chỉ số chất lượng để đ
+nh gi
+ phần mềm sau khi x
+y dựng xong.- Ước lượng th
+ng tin số lượng người sử dụng đồng thời phục vụ định cỡ t
+i nguy
+ĐVCSP
+Đạt/Kh
+ng đạt
+ trị l
+m lợi đem lại khi triển khai y
+u cầu.Đa dạng h
+a khả năng gi
+c tham số cần gi
+t tr
+n mạng lưới.Khai b
+o tự động c
+ luồng ph
+ duyệt thay v
+m thủ c
+ng.M
+ tả chi tiết y
+u cầu thống nhất3.1 M
+ tả chức năng y
+u cầu:Như tr
+n. M
+ tả y
+u cầu về quản trị dữ liệu: Kh
+ng ph
+t sinh trường dữ liệu mới thuộc danh mục trọng yếu. Dự kiến thời gian thực hiện (c
+c mốc quan trọng).Tiến độ tổng thể:  Từ ng
+y 03/8/2026 Tới ng
+y 30/8/2026Mốc 1: Từ ng
+y 03/8/2026.Tới ng
+y 15/8/2026Mốc 2: Từ ng
+y 16/8/2026 Tới ng
+y 25/8/2026Mốc 3: Từ ng
+y 26/8/2026 Tới ng
+y 30/8/2026Ph
+n loại hệ thống
+          Rất quan trọng             Quan trọng               B
+nh thường Ghi ch
+: Mục đ
+ch ph
+n loại d
+ng để theo d
+nh gi
+ vận h
+nh khai th
+ch thức ph
+n loại xem Hướng dẫn GL.CNVTQĐ.CNTT.03.517 hoặc văn bản thay thế tương đương.Mong muốn chất lượng sản phẩm của người d
+ng.Ghi ch
+: Kh
+ng cần điền trong trường hợp lấy theo ngưỡng mặc định từ bộ ti
+u chuẩn chất lượng dịch vụ CNTT do Ban Kỹ thuật Tập đo
+n ban h
+nh; Đơn vị chủ sản phẩm cần tư vấn cho Đơn vị y
+u cầu.TT
+u ch
+nh gi
+Ngưỡng 
+Tốc độ xử l
+ hệ thống
+Thời gian chạy xong b
+………………………Gi
+Với chức năng xem th
+ng tin (kh
+ng truy xuất dữ liệu từ hệ thống kh
+………………………Gi
+Với chức năng xem th
+ng tin (c
+ truy xuất dữ liệu từ hệ thống kh
+………………………Gi
+Xử l
+ nghiệp vụ (kh
+ng truy xuất dữ liệu từ hệ thống kh
+………………………Gi
+Xử l
+ nghiệp vụ (c
+ truy xuất dữ liệu từ hệ thống kh
+………………………Gi
+Xử l
+ đặc th
+ (VD: Xử l
+ theo l
+ dữ liệu lớn).
+………………………Gi
+Tỷ lệ giao dịch th
+nh c
+ dụ:100%
+Tần suất lỗi sau triển khai
+Số lỗi cho ph
+p trong 0-6 th
+…………………………lỗi
+Số lỗi cho ph
+p từ 6-12 th
+…………………………lỗi
+Số lỗi cho ph
+p sau triển khai 12 th
+…………………………lỗi
+c đề xuất chỉ ti
+u chất lượng kh
+c (nếu c
+ĐƠN VỊ Y
+U CẦU
+ĐƠN VỊ CHỦ SẢN PHẨM
+BM.01/QT.CNVTQĐ.CNTT.01BM01/QT.CNVTQĐ.CNTT.01                       Lần ban h
+nh:                              Ng
+y hiệu lực:   /    /2026         
+;̤̀

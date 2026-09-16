@@ -1,0 +1,155 @@
+{
+  "nodes": [
+    {
+      "label": "FirewallPolicy",
+      "properties": {
+        "id": "firewall:gvm0103dcnisg1000cf",
+        "name": "GVM0103DCN.ISG1000.CF",
+        "source": "netbox",
+        "source_id": "1",
+        "observed_at": "2026-09-09T01:49:05Z",
+        "schema_version": "1.0",
+        "environment": "production",
+        "lifecycle_status": "ACTIVE",
+        "operational_status": "ONLINE",
+        "ingestion_run_id": "netbox-ingest-20260909-0149"
+      }
+    },
+    {
+      "label": "FirewallPolicy",
+      "properties": {
+        "id": "firewall:fw_iistp_comfone",
+        "name": "FW_IISTP_Comfone",
+        "source": "netbox",
+        "source_id": "2",
+        "observed_at": "2026-09-09T01:49:05Z",
+        "schema_version": "1.0",
+        "environment": "production",
+        "lifecycle_status": "ACTIVE",
+        "operational_status": "ONLINE",
+        "ingestion_run_id": "netbox-ingest-20260909-0149"
+      }
+    },
+    {
+      "label": "FirewallPolicy",
+      "properties": {
+        "id": "firewall:pdlrmgfw01",
+        "name": "PDL.RMG.FW01",
+        "source": "netbox",
+        "source_id": "3",
+        "observed_at": "2026-09-09T01:49:05Z",
+        "schema_version": "1.0",
+        "environment": "production",
+        "lifecycle_status": "ACTIVE",
+        "operational_status": "ONLINE",
+        "ingestion_run_id": "netbox-ingest-20260909-0149"
+      }
+    },
+    {
+      "label": "FirewallPolicy",
+      "properties": {
+        "id": "firewall:fw_isp_kv1_01",
+        "name": "FW_ISP_KV1_01",
+        "source": "netbox",
+        "source_id": "4",
+        "observed_at": "2026-09-09T01:49:05Z",
+        "schema_version": "1.0",
+        "environment": "production",
+        "lifecycle_status": "ACTIVE",
+        "operational_status": "ONLINE",
+        "ingestion_run_id": "netbox-ingest-20260909-0149"
+      }
+    },
+    {
+      "label": "FirewallPolicy",
+      "properties": {
+        "id": "firewall:fw_checkpoint_c01",
+        "name": "FW_Checkpoint_C01",
+        "source": "netbox",
+        "source_id": "5",
+        "observed_at": "2026-09-09T01:49:05Z",
+        "schema_version": "1.0",
+        "environment": "production",
+        "lifecycle_status": "ACTIVE",
+        "operational_status": "ONLINE",
+        "ingestion_run_id": "netbox-ingest-20260909-0149"
+      }
+    },
+    {
+      "label": "LoadBalancerListener",
+      "properties": {
+        "id": "lb-listener:gvm9104itbccslb01",
+        "name": "GVM9104IT.BCCS.LB01",
+        "source": "netbox",
+        "source_id": "1",
+        "observed_at": "2026-09-09T01:49:05Z",
+        "schema_version": "1.0",
+        "environment": "production",
+        "lifecycle_status": "ACTIVE",
+        "operational_status": "ONLINE",
+        "ingestion_run_id": "netbox-ingest-20260909-0149"
+      }
+    },
+    {
+      "label": "LoadBalancerListener",
+      "properties": {
+        "id": "lb-listener:gvm9104itbccslb02",
+        "name": "GVM9104IT.BCCS.LB02",
+        "source": "netbox",
+        "source_id": "2",
+        "observed_at": "2026-09-09T01:49:05Z",
+        "schema_version": "1.0",
+        "environment": "production",
+        "lifecycle_status": "ACTIVE",
+        "operational_status": "ONLINE",
+        "ingestion_run_id": "netbox-ingest-20260909-0149"
+      }
+    },
+    {
+      "label": "LoadBalancerListener",
+      "properties": {
+        "id": "lb-listener:gvm9104itbccslb03",
+        "name": "GVM9104IT.BCCS.LB03",
+        "source": "netbox",
+        "source_id": "3",
+        "observed_at": "2026-09-09T01:49:05Z",
+        "schema_version": "1.0",
+        "environment": "production",
+        "lifecycle_status": "ACTIVE",
+        "operational_status": "ONLINE",
+        "ingestion_run_id": "netbox-ingest-20260909-0149"
+      }
+    },
+    {
+      "label": "LoadBalancerListener",
+      "properties": {
+        "id": "lb-listener:gvm9104itbccslb04",
+        "name": "GVM9104IT.BCCS.LB04",
+        "source": "netbox",
+        "source_id": "4",
+        "observed_at": "2026-09-09T01:49:05Z",
+        "schema_version": "1.0",
+        "environment": "production",
+        "lifecycle_status": "ACTIVE",
+        "operational_status": "ONLINE",
+        "ingestion_run_id": "netbox-ingest-20260909-0149"
+      }
+    },
+    {
+      "label": "LoadBalancerListener",
+      "properties": {
+        "id": "lb-listener:kube_service_clusterlocal_default_nginxservice",
+        "name": "kube_service_cluster.local_default_nginxservice",
+        "source": "netbox",
+        "source_id": "5",
+        "observed_at": "2026-09-09T01:49:05Z",
+        "schema_version": "1.0",
+        "environment": "production",
+        "lifecycle_status": "ACTIVE",
+        "operational_status": "ONLINE",
+        "ingestion_run_id": "netbox-ingest-20260909-0149"
+      }
+    }
+  ],
+  "relationships": []
+}

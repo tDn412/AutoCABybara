@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Montserrat:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"error":"#ba1a1a","on-error-container":"#93000a","primary":"#bf0027","on-primary-fixed-variant":"#92001b","on-primary-fixed":"#410007","on-tertiary-fixed":"#001d31","inverse-primary":"#ffb3b0","surface-bright":"#f8f9ff","on-error":"#ffffff","on-surface-variant":"#5e3f3e","tertiary":"#006397","inverse-surface":"#213145","on-secondary-container":"#5c647a","surface-dim":"#cbdbf5","on-secondary-fixed":"#131b2e","tertiary-fixed":"#cce5ff","on-surface":"#0b1c30","primary-fixed-dim":"#ffb3b0","on-background":"#0b1c30","outline-variant":"#e8bcba","surface-container-highest":"#d3e4fe","secondary-container":"#dae2fd","on-tertiary-fixed-variant":"#004b73","primary-fixed":"#ffdad8","surface-variant":"#d3e4fe","tertiary-container":"#007dbd","primary-container":"#ee0033","background":"#f8f9ff","outline":"#936e6c","surface":"#f8f9ff","surface-container-high":"#dce9ff","on-tertiary-container":"#00050d","on-secondary":"#ffffff","secondary-fixed":"#dae2fd","surface-container-low":"#eff4ff","surface-tint":"#bf0027","secondary":"#565e74","on-primary":"#ffffff","error-container":"#ffdad6","tertiary-fixed-dim":"#93ccff","on-tertiary":"#ffffff","secondary-fixed-dim":"#bec6e0","on-secondary-fixed-variant":"#3f465c","surface-container-lowest":"#ffffff","surface-container":"#e5eeff","inverse-on-surface":"#eaf1ff","on-primary-container":"#150001"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"space-xl":"1.5rem","space-xs":"0.25rem","space-lg":"1.25rem","space-sm":"0.5rem","space-base":"1rem","space-3xl":"3rem","space-2xs":"0.125rem","space-md":"0.75rem","space-2xl":"2rem"},"fontFamily":{"headline-sub":["Montserrat"],"label-caps":["Inter"],"display-lg":["Montserrat"],"headline-kpi":["Montserrat"],"mono-metric":["JetBrains Mono"],"headline-title":["Montserrat"],"mono-code":["JetBrains Mono"],"body-regular":["Inter"],"body-medium":["Inter"],"body-sm":["Inter"]},"fontSize":{"headline-sub":["15px",{"lineHeight":"22px","letterSpacing":"0em","fontWeight":"600"}],"label-caps":["11px",{"lineHeight":"14px","letterSpacing":"0.05em","fontWeight":"600"}],"display-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-kpi":["28px",{"lineHeight":"34px","letterSpacing":"-0.01em","fontWeight":"700"}],"mono-metric":["13px",{"lineHeight":"18px","letterSpacing":"-0.01em","fontWeight":"500"}],"headline-title":["20px",{"lineHeight":"28px","letterSpacing":"-0.01em","fontWeight":"600"}],"mono-code":["11px",{"lineHeight":"16px","letterSpacing":"0em","fontWeight":"400"}],"body-regular":["13px",{"lineHeight":"20px","letterSpacing":"0em","fontWeight":"400"}],"body-medium":["13px",{"lineHeight":"20px","letterSpacing":"0em","fontWeight":"500"}],"body-sm":["12px",{"lineHeight":"16px","letterSpacing":"0em","fontWeight":"400"}]}}}};</script></head><body class="bg-background font-body-regular text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest border-b-[3px] border-primary-container shadow-[0_2px_8px_rgba(15,23,42,0.06)]"><div class="h-16 w-full px-space-lg flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-md shrink-0"><div class="w-9 h-9 rounded-lg bg-primary-container flex items-center justify-center shadow-[0_2px_4px_rgba(238,0,51,0.25)]"><span class="font-headline-title text-headline-title font-bold text-on-primary">VT</span></div><div class="flex flex-col"><div class="flex items-center gap-space-sm"><span class="font-headline-sub text-headline-sub text-on-surface tracking-tight font-bold leading-tight">VIETTEL CLOUD INFRASTRUCTURE MONITORING</span><span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#E8F5E9] border border-[#C8E6C9] text-[#28A745] font-label-caps text-label-caps font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-[#28A745] animate-pulse"></span>LIVE 24/7</span></div><span class="font-body-sm text-body-sm text-secondary leading-tight">NOC Operations &amp; DCIM Impact Lab</span></div></div><div class="flex items-center justify-center flex-1 max-w-2xl px-space-md"><nav class="flex items-center p-1 bg-surface-container-low rounded-xl" data-active-classes="bg-primary-container text-on-primary font-body-medium shadow-sm"><a aria-current="page" class="px-space-md py-1.5 rounded-lg transition-all duration-150 bg-primary-container text-on-primary font-body-medium shadow-sm" data-path="monitoring-dashboard" href="#">Monitoring Dashboard</a><a class="px-space-md py-1.5 rounded-lg text-secondary hover:text-on-surface font-body-medium text-body-medium transition-all duration-150" data-path="dcim-component-explorer" href="#">DCIM Component Explorer (384)</a><a class="px-space-md py-1.5 rounded-lg text-secondary hover:text-on-surface font-body-medium text-body-medium transition-all duration-150" data-path="autocab-queue" href="#">AutoCAB Queue</a></nav></div><div class="flex items-center gap-space-lg shrink-0"><div class="flex items-center gap-space-sm px-space-md py-1.5 rounded-lg bg-surface-container-low"><span class="font-mono-metric text-mono-metric text-secondary font-semibold">ICT UTC+7</span><span class="font-mono-metric text-mono-metric text-on-surface font-semibold">14:28:45 ICT</span></div><div class="flex items-center gap-2 px-space-md py-1.5 rounded-lg bg-[#E8F5E9] border border-[#C8E6C9]"><span class="font-label-caps text-label-caps text-[#28A745] font-semibold">NET SLA</span><span class="font-mono-metric text-mono-metric text-[#28A745] font-bold">99.98%</span></div><div class="flex items-center gap-space-md pl-space-md"><div class="relative"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#28A745] ring-2 ring-surface-container-lowest"></span></div><div class="flex flex-col text-left"><span class="font-body-medium text-body-medium text-on-surface font-semibold leading-tight">Nguyễn Văn Tuấn</span><div class="flex items-center gap-1.5"><span class="inline-block px-1.5 py-0.5 rounded bg-surface-container text-on-secondary-fixed-variant font-label-caps text-label-caps font-semibold">NOC L2</span><span class="font-body-sm text-body-sm text-secondary">Shift Eng</span></div></div></div></div></div></header><aside class="fixed left-0 top-16 bottom-0 w-64 bg-surface-container-lowest z-40 flex flex-col justify-between py-space-md shadow-[1px_0_4px_rgba(15,23,42,0.03)]"><div class="flex flex-col gap-space-xs px-space-sm"><div class="px-space-md pt-space-xs pb-space-xs"><span class="font-label-caps text-label-caps text-secondary uppercase tracking-wider font-semibold">Core Operations</span></div><nav class="flex flex-col gap-space-2xs" data-active-classes="bg-primary-container text-on-primary font-body-medium"><a aria-current="page" class="flex items-center justify-between px-space-md py-2 rounded-lg transition-colors bg-primary-container text-on-primary font-body-medium" data-path="monitoring-dashboard" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">dashboard</span><span>Overview Console</span></div><span class="w-2 h-2 rounded-full bg-[#28A745]"></span></a><a class="flex items-center justify-between px-space-md py-2 rounded-lg text-secondary hover:bg-surface-container-low hover:text-on-surface font-body-medium text-body-medium transition-colors" data-path="dcim-component-explorer" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">dns</span><span>Rack &amp; DCIM Grid</span></div><span class="font-mono-code text-mono-code px-1.5 py-0.5 rounded bg-surface-container text-secondary">384</span></a><a class="flex items-center justify-between px-space-md py-2 rounded-lg text-secondary hover:bg-surface-container-low hover:text-on-surface font-body-medium text-body-medium transition-colors" data-path="autocab-queue" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">published_with_changes</span><span>AutoCAB Pipeline</span></div><span class="font-mono-code text-mono-code px-1.5 py-0.5 rounded bg-surface-container text-secondary">12</span></a><a class="flex items-center justify-between px-space-md py-2 rounded-lg text-secondary hover:bg-surface-container-low hover:text-on-surface font-body-medium text-body-medium transition-colors" data-path="network-topology" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">hub</span><span>BGP &amp; Spine Leaf</span></div></a></nav><div class="px-space-md pt-space-lg pb-space-xs"><span class="font-label-caps text-label-caps text-secondary uppercase tracking-wider font-semibold">Impact &amp; Facilities</span></div><nav class="flex flex-col gap-space-2xs" data-active-classes="bg-primary-container text-on-primary font-body-medium"><a class="flex items-center justify-between px-space-md py-2 rounded-lg text-secondary hover:bg-surface-container-low hover:text-on-surface font-body-medium text-body-medium transition-colors" data-path="power-cooling-telemetry" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">bolt</span><span>Power &amp; PUE (1.28)</span></div></a><a class="flex items-center justify-between px-space-md py-2 rounded-lg text-secondary hover:bg-surface-container-low hover:text-on-surface font-body-medium text-body-medium transition-colors" data-path="alarm-incident-room" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">warning</span><span>Active Incidents</span></div><span class="px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-mono-code text-mono-code font-bold">2</span></a></nav></div><div class="px-space-md py-space-sm bg-surface-container-low mx-space-sm rounded-xl"><div class="flex items-center justify-between text-secondary mb-1"><span class="font-label-caps text-label-caps font-semibold">PRIMARY SITE</span><span class="font-label-caps text-label-caps text-[#28A745] font-semibold">NORMAL</span></div><div class="font-body-sm text-body-sm font-semibold text-on-surface">Viettel IDC Hoa Lac 01</div><div class="font-mono-code text-mono-code text-secondary mt-0.5">Zone HN-01 // POD 4A</div></div></aside><div class="pl-64"><main class="w-full pt-16 px-space-lg pb-space-2xl min-h-screen bg-background"><div class="flex flex-col w-full">
+<!-- Interactive script for category filtering, view toggling, and drawer handling -->
+<script>
+    function toggleDrawer(open) {
+      const drawer = document.getElementById('component-drawer');
+      const backdrop = document.getElementById('drawer-backdrop');
+      if (!drawer || !backdrop) return;
+      if (open) {
+        drawer.classList.remove('translate-x-full');
+        backdrop.classList.remove('opacity-0', 'pointer-events-none');
+        backdrop.classList.add('opacity-100', 'pointer-events-auto');
+      } else {
+        drawer.classList.add('translate-x-full');
+        backdrop.classList.remove('opacity-100', 'pointer-events-auto');
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+      }
+    }
+
+    function selectCategory(btn, category) {
+      document.querySelectorAll('.cat-pill').forEach(el => {
+        el.classList.remove('bg-primary-container', 'text-on-primary', 'shadow-sm');
+        el.classList.add('bg-surface-container-lowest', 'text-secondary');
+      });
+      btn.classList.remove('bg-surface-container-lowest', 'text-secondary');
+      btn.classList.add('bg-primary-container', 'text-on-primary', 'shadow-sm');
+    }
+
+    function copyComponentId(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<span class="material-symbols-outlined text-[14px]">check</span> Copied!';
+        setTimeout(() => { btn.innerHTML = originalText; }, 1800);
+      });
+    }
+  </script>
+<!-- TOP CONTEXT HEADER & CMDB METRICS RIBBON -->
+<section class="flex flex-col gap-space-md mb-space-lg">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm">
+<h1 class="font-headline-title text-headline-title text-on-surface font-bold">
+            DCIM Infrastructure &amp; Service Components
+          </h1>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-fixed font-label-caps text-label-caps font-semibold">
+            CMDB v4.18.2
+          </span>
+</div>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">
+          Centralized Configuration Management Database • 384 Verified Physical &amp; Logical Operational Entities
+        </p>
+</div>
+<!-- Quick Stats Pills -->
+<div class="flex items-center gap-space-xs flex-wrap">
+<div class="flex items-center gap-1.5 px-space-sm py-1 rounded bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-[16px] text-primary">dns</span>
+<span class="font-mono-metric text-mono-metric font-bold text-on-surface">35</span>
+<span class="font-label-caps text-label-caps text-secondary uppercase">Hosts</span>
+</div>
+<div class="flex items-center gap-1.5 px-space-sm py-1 rounded bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-[16px] text-tertiary">layers</span>
+<span class="font-mono-metric text-mono-metric font-bold text-on-surface">122</span>
+<span class="font-label-caps text-label-caps text-secondary uppercase">VMs</span>
+</div>
+<div class="flex items-center gap-1.5 px-space-sm py-1 rounded bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-[16px] text-primary-container">hub</span>
+<span class="font-mono-metric text-mono-metric font-bold text-on-surface">18</span>
+<span class="font-label-caps text-label-caps text-secondary uppercase">Services</span>
+</div>
+<div class="flex items-center gap-1.5 px-space-sm py-1 rounded bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-[16px] text-secondary">database</span>
+<span class="font-mono-metric text-mono-metric font-bold text-on-surface">14</span>
+<span class="font-label-caps text-label-caps text-secondary uppercase">DBs</span>
+</div>
+<div class="flex items-center gap-1.5 px-space-sm py-1 rounded bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-[16px] text-[#D97706]">bolt</span>
+<span class="font-mono-metric text-mono-metric font-bold text-on-surface">6</span>
+<span class="font-label-caps text-label-caps text-secondary uppercase">Redis</span>
+</div>
+</div>
+</div>
+<!-- FILTER TOOLBAR CONTAINER -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
+<!-- Search Input and Quick Toggles -->
+<div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-space-md">
+<!-- Search Field -->
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-[20px]">search</span>
+<input class="w-full h-10 pl-10 pr-16 bg-surface-container-low rounded-lg text-on-surface font-body-regular text-body-regular placeholder-secondary focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary-container/20 transition-all" placeholder="Search components by ID, Name, IP, Rack, Team (e.g., service:vcr_it_ipcc_069)..." type="text"/>
+<span class="absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-surface-container text-secondary font-mono-code text-mono-code">
+            ⌘K
+          </span>
+</div>
+<!-- Secondary Dropdowns -->
+<div class="flex items-center gap-space-sm flex-wrap">
+<div class="relative">
+<select class="h-10 pl-3 pr-8 rounded-lg bg-surface-container-low font-body-sm text-body-sm text-on-surface font-medium appearance-none cursor-pointer focus:outline-none">
+<option>Team: All Teams (Viettel, Unitel, Infra)</option>
+<option>team:viettel</option>
+<option>team:infra_ops</option>
+<option>team:viettel_dba</option>
+<option>team:viettel_k8s</option>
+<option>team:bccs_core</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-secondary pointer-events-none text-[18px]">expand_more</span>
+</div>
+<div class="relative">
+<select class="h-10 pl-3 pr-8 rounded-lg bg-surface-container-low font-body-sm text-body-sm text-on-surface font-medium appearance-none cursor-pointer focus:outline-none">
+<option>Status: All Statuses</option>
+<option>Online / Active</option>
+<option>Maintenance Window</option>
+<option>Degraded Storage</option>
+<option>Critical Conflict</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-secondary pointer-events-none text-[18px]">expand_more</span>
+</div>
+<div class="relative">
+<select class="h-10 pl-3 pr-8 rounded-lg bg-surface-container-low font-body-sm text-body-sm text-on-surface font-medium appearance-none cursor-pointer focus:outline-none">
+<option>Site: All Sites (Hoa Lac, Da Nang, Tan Binh)</option>
+<option>Viettel IDC Hoa Lac 01</option>
+<option>Da Nang Central DC</option>
+<option>Tan Binh DC Zone 2</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-secondary pointer-events-none text-[18px]">expand_more</span>
+</div>
+<!-- View toggles & Export -->
+<div class="flex items-center gap-space-xs ml-auto">
+<div class="flex items-center p-1 bg-surface-container-low rounded-lg">
+<button class="px-2.5 py-1 rounded bg-surface-container-lowest text-primary-container shadow-sm" title="Grid View">
+<span class="material-symbols-outlined text-[18px] align-middle">grid_view</span>
+</button>
+<button class="px-2.5 py-1 rounded text-secondary hover:text-on-surface transition-colors" title="Table View">
+<span class="material-symbols-outlined text-[18px] align-middle">table_rows</span>
+</button>
+</div>
+<button class="h-10 px-3 flex items-center gap-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-body-medium text-body-medium font-semibold transition-colors">
+<span class="material-symbols-outlined text-[18px]">file_download</span>
+<span>Export</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Category Filter Pills Bar -->
+<div class="flex items-center gap-space-xs overflow-x-auto pb-1 -mb-1">
+<button class="cat-pill px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-body-medium text-body-medium font-semibold shadow-sm flex items-center gap-1.5 transition-all" onclick="selectCategory(this, 'all')">
+<span>All Entities</span>
+<span class="font-mono-code text-mono-code opacity-90">(384)</span>
+</button>
+<button class="cat-pill px-3 py-1.5 rounded-lg bg-surface-container-lowest text-secondary hover:text-on-surface font-body-medium text-body-medium font-medium flex items-center gap-1.5 transition-all" onclick="selectCategory(this, 'services')">
+<span class="material-symbols-outlined text-[16px]">settings</span>
+<span>Services</span>
+<span class="font-mono-code text-mono-code text-secondary">(18)</span>
+</button>
+<button class="cat-pill px-3 py-1.5 rounded-lg bg-surface-container-lowest text-secondary hover:text-on-surface font-body-medium text-body-medium font-medium flex items-center gap-1.5 transition-all" onclick="selectCategory(this, 'hosts')">
+<span class="material-symbols-outlined text-[16px]">dns</span>
+<span>Physical Hosts</span>
+<span class="font-mono-code text-mono-code text-secondary">(35)</span>
+</button>
+<button class="cat-pill px-3 py-1.5 rounded-lg bg-surface-container-lowest text-secondary hover:text-on-surface font-body-medium text-body-medium font-medium flex items-center gap-1.5 transition-all" onclick="selectCategory(this, 'vms')">
+<span class="material-symbols-outlined text-[16px]">layers</span>
+<span>Virtual Machines</span>
+<span class="font-mono-code text-mono-code text-secondary">(122)</span>
+</button>
+<button class="cat-pill px-3 py-1.5 rounded-lg bg-surface-container-lowest text-secondary hover:text-on-surface font-body-medium text-body-medium font-medium flex items-center gap-1.5 transition-all" onclick="selectCategory(this, 'databases')">
+<span class="material-symbols-outlined text-[16px]">database</span>
+<span>Databases</span>
+<span class="font-mono-code text-mono-code text-secondary">(14)</span>
+</button>
+<button class="cat-pill px-3 py-1.5 rounded-lg bg-surface-container-lowest text-secondary hover:text-on-surface font-body-medium text-body-medium font-medium flex items-center gap-1.5 transition-all" onclick="selectCategory(this, 'redis')">
+<span class="material-symbols-outlined text-[16px]">bolt</span>
+<span>Redis Caches</span>
+<span class="font-mono-code text-mono-code text-secondary">(6)</span>
+</button>
+<button class="cat-pill px-3 py-1.5 rounded-lg bg-surface-container-lowest text-secondary hover:text-on-surface font-body-medium text-body-medium font-medium flex items-center gap-1.5 transition-all" onclick="selectCategory(this, 'cr')">
+<span class="material-symbols-outlined text-[16px]">pending_actions</span>
+<span>Change Requests</span>
+<span class="font-mono-code text-mono-code text-secondary">(20)</span>
+</button>
+<button class="cat-pill px-3 py-1.5 rounded-lg bg-surface-container-lowest text-secondary hover:text-on-surface font-body-medium text-body-medium font-medium flex items-center gap-1.5 transition-all" onclick="selectCategory(this, 'sites')">
+<span class="material-symbols-outlined text-[16px]">apartment</span>
+<span>Sites &amp; Racks</span>
+<span class="font-mono-code text-mono-code text-secondary">(7)</span>
+</button>
+</div>
+</div>
+</section>
+<!-- DCIM COMPONENT GRID (PURE WHITE CARDS, 3-COLUMN) -->
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-space-lg mb-space-2xl">
+<!-- CARD 1: ACTIVE / INSPECTED COMPONENT (VOICE IPCC) -->
+<div class="relative bg-surface-container-lowest rounded-xl p-space-lg shadow-md flex flex-col justify-between transition-all hover:shadow-xl">
+<div class="absolute top-0 left-0 right-0 h-1 bg-primary-container rounded-t-xl"></div>
+<div class="flex flex-col gap-space-sm pt-1">
+<!-- Top Metadata Row -->
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[18px]">phone_in_talk</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-mono-code text-mono-code text-on-surface font-semibold bg-surface-container-low px-1.5 py-0.5 rounded truncate">
+                service:vcr_it_ipcc_069
+              </span>
+</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#28A745] font-label-caps text-label-caps font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#28A745] animate-pulse"></span>
+              ONLINE
+            </span>
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-primary font-label-caps text-label-caps font-bold">
+              P1 / TIER_0
+            </span>
+</div>
+</div>
+<!-- Title & Subtitle -->
+<div class="flex flex-col mt-1">
+<h2 class="font-headline-sub text-headline-sub text-on-surface font-bold leading-snug">
+            Voice Call &amp; IPCC Core Telephony Gateway
+          </h2>
+<span class="font-body-sm text-body-sm text-secondary">
+            Telephony SIP &amp; Call Routing Engine (Multi-Tenant Pod)
+          </span>
+</div>
+<!-- Specs Matrix Ribbon -->
+<div class="grid grid-cols-2 gap-2 p-space-sm bg-surface-container-low rounded-lg mt-1">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Availability</span>
+<span class="font-mono-metric text-mono-metric text-on-surface font-semibold">SLA: 99.95%</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Target RTO / RPO</span>
+<span class="font-mono-metric text-mono-metric text-on-surface font-semibold">15m / 5m</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Pod Placement</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">3 Pod Replicas</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Rack Chassis</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">Rack HL-R12, U14-U18</span>
+</div>
+</div>
+<!-- Host Binding Info -->
+<div class="flex items-center gap-1.5 text-secondary font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-tertiary">memory</span>
+<span class="truncate">Bound to <span class="font-mono-code text-on-surface font-medium">vm:k8s-voice-prod-01</span></span>
+</div>
+</div>
+<!-- Card Action Footer -->
+<div class="flex items-center justify-between pt-space-md mt-space-md border-t border-surface-container">
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-mono-code text-mono-code">
+          team:viettel
+        </span>
+<button class="flex items-center gap-1 text-primary-container hover:text-primary font-body-medium text-body-medium font-bold transition-all group" onclick="toggleDrawer(true)">
+<span>Drawer Open</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- CARD 2: BAREMETAL HOST (DELL R750) -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary text-[18px]">dns</span>
+</div>
+<span class="font-mono-code text-mono-code text-on-surface font-semibold bg-surface-container-low px-1.5 py-0.5 rounded truncate">
+              host:dell-r750-hl-01
+            </span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#28A745] font-label-caps text-label-caps font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#28A745]"></span>
+              ONLINE
+            </span>
+<span class="px-2 py-0.5 rounded bg-secondary-container text-on-secondary-fixed font-label-caps text-label-caps font-bold">
+              TIER_0
+            </span>
+</div>
+</div>
+<div class="flex flex-col mt-1">
+<h2 class="font-headline-sub text-headline-sub text-on-surface font-bold leading-snug">
+            Dell PowerEdge R750 Baremetal Host
+          </h2>
+<span class="font-body-sm text-body-sm text-secondary">
+            Hoa Lac Hypervisor Node 01 • 2U Rack Unit
+          </span>
+</div>
+<div class="grid grid-cols-2 gap-2 p-space-sm bg-surface-container-low rounded-lg mt-1">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Compute CPU</span>
+<span class="font-mono-metric text-mono-metric text-on-surface font-semibold">64 Cores (Dual Xeon)</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">RAM &amp; Storage</span>
+<span class="font-mono-metric text-mono-metric text-on-surface font-semibold">512GB • 4x 3.84TB</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Thermal Telemetry</span>
+<span class="font-body-sm text-body-sm text-[#28A745] font-medium">21.4°C Exhaust Normal</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Location</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">Rack HL-R12, Room 204</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 text-secondary font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-tertiary">power</span>
+<span>iDRAC9 Enterprise IP: <span class="font-mono-code text-on-surface font-medium">10.240.2.14</span></span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-md border-t border-surface-container">
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-mono-code text-mono-code">
+          team:infra_ops
+        </span>
+<button class="flex items-center gap-1 text-secondary hover:text-on-surface font-body-medium text-body-medium font-semibold transition-all" onclick="toggleDrawer(true)">
+<span>Inspect</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- CARD 3: ORACLE DATABASE (WARNING STATUS) -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary text-[18px]">database</span>
+</div>
+<span class="font-mono-code text-mono-code text-on-surface font-semibold bg-surface-container-low px-1.5 py-0.5 rounded truncate">
+              db:oracle-rac-hanoi-02
+            </span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFF8E1] text-[#D97706] font-label-caps text-label-caps font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
+              WARN 89.2%
+            </span>
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-primary font-label-caps text-label-caps font-bold">
+              P1
+            </span>
+</div>
+</div>
+<div class="flex flex-col mt-1">
+<h2 class="font-headline-sub text-headline-sub text-on-surface font-bold leading-snug">
+            Oracle 19c RAC Primary Subscriber DB
+          </h2>
+<span class="font-body-sm text-body-sm text-secondary">
+            Active-Passive Cluster Pair • Production Core Billing
+          </span>
+</div>
+<div class="grid grid-cols-2 gap-2 p-space-sm bg-surface-container-low rounded-lg mt-1">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Resource Limits</span>
+<span class="font-mono-metric text-mono-metric text-on-surface font-semibold">32 vCPU • 256GB</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Tablespace Warning</span>
+<span class="font-mono-metric text-mono-metric text-[#D97706] font-semibold">USERS_TBS: 89.2%</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Cluster Mode</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">Dual Node ASM</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Replication Lag</span>
+<span class="font-body-sm text-body-sm text-[#28A745] font-medium">0.2s (Data Guard)</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 text-secondary font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-primary">warning</span>
+<span class="truncate text-on-surface-variant font-medium">Action recommended: Extend storage slice +500GB</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-md border-t border-surface-container">
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-mono-code text-mono-code">
+          team:viettel_dba
+        </span>
+<button class="flex items-center gap-1 text-secondary hover:text-on-surface font-body-medium text-body-medium font-semibold transition-all" onclick="toggleDrawer(true)">
+<span>Inspect</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- CARD 4: KUBERNETES WORKER VM -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary text-[18px]">widgets</span>
+</div>
+<span class="font-mono-code text-mono-code text-on-surface font-semibold bg-surface-container-low px-1.5 py-0.5 rounded truncate">
+              vm:k8s-worker-node-104
+            </span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#28A745] font-label-caps text-label-caps font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#28A745]"></span>
+              ONLINE
+            </span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-label-caps text-label-caps font-bold">
+              P2
+            </span>
+</div>
+</div>
+<div class="flex flex-col mt-1">
+<h2 class="font-headline-sub text-headline-sub text-on-surface font-bold leading-snug">
+            Kubernetes Production Worker 104
+          </h2>
+<span class="font-body-sm text-body-sm text-secondary">
+            Cloud Native Cluster HN-K8S-01 • Pod Density 88%
+          </span>
+</div>
+<div class="grid grid-cols-2 gap-2 p-space-sm bg-surface-container-low rounded-lg mt-1">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Sizing Allocation</span>
+<span class="font-mono-metric text-mono-metric text-on-surface font-semibold">16 vCPUs • 64GB</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Kernel / OS</span>
+<span class="font-mono-metric text-mono-metric text-on-surface font-semibold">Ubuntu 22.04 LTS</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">CNI Fabric</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">Calico eBPF / VXLAN</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Active Containers</span>
+<span class="font-body-sm text-body-sm text-on-surface">42 Running Pods</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 text-secondary font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-tertiary">developer_board</span>
+<span class="truncate">Host Parent: <span class="font-mono-code text-on-surface font-medium">host:dell-r750-hl-01</span></span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-md border-t border-surface-container">
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-mono-code text-mono-code">
+          team:viettel_k8s
+        </span>
+<button class="flex items-center gap-1 text-secondary hover:text-on-surface font-body-medium text-body-medium font-semibold transition-all" onclick="toggleDrawer(true)">
+<span>Inspect</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- CARD 5: REDIS CLUSTER CACHE -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[#D97706] text-[18px]">bolt</span>
+</div>
+<span class="font-mono-code text-mono-code text-on-surface font-semibold bg-surface-container-low px-1.5 py-0.5 rounded truncate">
+              cache:redis-cluster-danang
+            </span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#28A745] font-label-caps text-label-caps font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#28A745]"></span>
+              ONLINE
+            </span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-label-caps text-label-caps font-bold">
+              P2
+            </span>
+</div>
+</div>
+<div class="flex flex-col mt-1">
+<h2 class="font-headline-sub text-headline-sub text-on-surface font-bold leading-snug">
+            Redis Sentinel Session Cache Cluster
+          </h2>
+<span class="font-body-sm text-body-sm text-secondary">
+            In-Memory Token Engine • High Throughput Cache
+          </span>
+</div>
+<div class="grid grid-cols-2 gap-2 p-space-sm bg-surface-container-low rounded-lg mt-1">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Topology</span>
+<span class="font-mono-metric text-mono-metric text-on-surface font-semibold">3 Master • 3 Replica</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Memory Limit</span>
+<span class="font-mono-metric text-mono-metric text-on-surface font-semibold">32 GB Allocated</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Ops / Throughput</span>
+<span class="font-body-sm text-body-sm text-[#28A745] font-medium">124,500 QPS (p99 1.1ms)</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Site Location</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">Da Nang Central DC (Rack DN-04)</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 text-secondary font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-tertiary">cached</span>
+<span class="truncate">Hit Ratio: <span class="font-mono-code text-on-surface font-semibold">99.82%</span> (Sentinel Health 100%)</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-md border-t border-surface-container">
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-mono-code text-mono-code">
+          team:viettel_money_gw
+        </span>
+<button class="flex items-center gap-1 text-secondary hover:text-on-surface font-body-medium text-body-medium font-semibold transition-all" onclick="toggleDrawer(true)">
+<span>Inspect</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- CARD 6: BCCS BILLING SERVICE (CRITICAL CONFLICT) -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-lg bg-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error text-[18px]">warning</span>
+</div>
+<span class="font-mono-code text-mono-code text-on-surface font-semibold bg-surface-container-low px-1.5 py-0.5 rounded truncate">
+              service:nat_it_bill_004
+            </span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-error-container text-error font-label-caps text-label-caps font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-error animate-ping"></span>
+              CR CONFLICT
+            </span>
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-primary font-label-caps text-label-caps font-bold">
+              P1 / TIER_0
+            </span>
+</div>
+</div>
+<div class="flex flex-col mt-1">
+<h2 class="font-headline-sub text-headline-sub text-on-surface font-bold leading-snug">
+            Core BCCS Billing Rating Engine
+          </h2>
+<span class="font-body-sm text-body-sm text-secondary">
+            Real-time Tariff &amp; OCS Mediation Gateway
+          </span>
+</div>
+<div class="grid grid-cols-2 gap-2 p-space-sm bg-surface-container-low rounded-lg mt-1">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Availability SLA</span>
+<span class="font-mono-metric text-mono-metric text-on-surface font-semibold">99.99% Tier-0</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Failover Target</span>
+<span class="font-mono-metric text-mono-metric text-on-surface font-semibold">RTO: 5m • RPO: 0m</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Deployment</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">Active-Active Multi-DC</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">CAB Block Alert</span>
+<span class="font-body-sm text-body-sm text-error font-semibold">CR-2026-001 Overlap</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 text-error font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px]">priority_high</span>
+<span class="truncate font-medium">Spine switch reboot collides with month-end billing</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-md border-t border-surface-container">
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-mono-code text-mono-code">
+          team:bccs_core
+        </span>
+<button class="flex items-center gap-1 text-primary-container hover:text-primary font-body-medium text-body-medium font-bold transition-all" onclick="toggleDrawer(true)">
+<span>Resolve Conflict</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</section>
+<!-- COMPONENT INSPECTOR OVERLAY & SLIDE-OVER DRAWER -->
+<!-- Backdrop -->
+<div class="fixed inset-0 bg-inverse-surface/30 backdrop-blur-sm z-40 transition-opacity duration-300 opacity-100 pointer-events-auto" id="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+<!-- Crisp 620px Pure White Slide-over Drawer -->
+<aside class="fixed top-16 right-0 bottom-0 w-full sm:w-[620px] bg-surface-container-lowest z-50 shadow-2xl flex flex-col justify-between transform transition-transform duration-300 ease-out translate-x-0 overflow-hidden" id="component-drawer">
+<!-- Top 3px Viettel Red Brand Bar -->
+<div class="w-full h-[3px] bg-primary-container shrink-0"></div>
+<!-- DRAWER SCROLLABLE CONTAINER -->
+<div class="flex-1 overflow-y-auto px-space-xl py-space-lg flex flex-col gap-space-lg">
+<!-- HEADER BLOCK -->
+<div class="flex flex-col gap-space-sm pb-space-md border-b border-surface-container">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-11 h-11 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[24px]">phone_in_talk</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-mono-code text-mono-code font-bold text-on-surface bg-surface-container-low px-2 py-0.5 rounded">
+                  service:vcr_it_ipcc_069
+                </span>
+<button class="flex items-center gap-1 text-secondary hover:text-on-surface font-body-sm text-body-sm transition-colors py-0.5 px-1.5 rounded hover:bg-surface-container" onclick="copyComponentId('service:vcr_it_ipcc_069', this)" title="Copy Canonical ID">
+<span class="material-symbols-outlined text-[14px]">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+<h2 class="font-headline-title text-headline-title text-on-surface font-bold leading-tight mt-1">
+                Voice Call &amp; IPCC Core Telephony Gateway
+              </h2>
+</div>
+</div>
+<button class="w-8 h-8 rounded-lg hover:bg-surface-container flex items-center justify-center text-secondary hover:text-on-surface transition-colors" onclick="toggleDrawer(false)" title="Close Drawer">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Sub-header Status Pills & On-Call Engineering -->
+<div class="flex items-center justify-between flex-wrap gap-2 pt-space-xs">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E8F5E9] text-[#28A745] font-label-caps text-label-caps font-bold">
+<span class="w-2 h-2 rounded-full bg-[#28A745] animate-pulse"></span>
+              ONLINE
+            </span>
+<span class="px-2.5 py-0.5 rounded bg-primary-fixed text-primary font-label-caps text-label-caps font-bold">
+              P1 / TIER_0
+            </span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-mono-code text-mono-code">
+              team:viettel
+            </span>
+</div>
+<div class="flex items-center gap-1.5 text-secondary font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-tertiary">support_agent</span>
+<span>On-Call: <strong class="text-on-surface font-medium">Trịnh Hoàng Long</strong> (+84 988 123 456)</span>
+</div>
+</div>
+</div>
+<!-- SECTION A: OPERATIONAL SLAS & GOVERNANCE -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<h3 class="font-label-caps text-label-caps uppercase text-secondary font-bold tracking-wider">
+            Operational SLAs &amp; Continuity Governance
+          </h3>
+<span class="font-mono-code text-mono-code text-secondary">ISO 27001 / Tier-3 Standard</span>
+</div>
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Availability SLA</span>
+<div class="flex items-baseline gap-1.5 mt-1">
+<span class="font-headline-kpi text-headline-kpi text-on-surface font-bold">99.95%</span>
+<span class="font-body-sm text-body-sm text-secondary">Target SLO: 99.99%</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-1.5 mt-2">
+<div class="bg-[#28A745] h-1.5 rounded-full w-[99.95%]"></div>
+</div>
+</div>
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Recovery Time (RTO)</span>
+<div class="flex items-baseline gap-1.5 mt-1">
+<span class="font-headline-kpi text-headline-kpi text-on-surface font-bold">15m</span>
+<span class="font-body-sm text-body-sm text-[#28A745] font-medium">Automated</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-2">Standby DC auto-DNS switchover</span>
+</div>
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Recovery Point (RPO)</span>
+<div class="flex items-baseline gap-1.5 mt-1">
+<span class="font-headline-kpi text-headline-kpi text-on-surface font-bold">5m</span>
+<span class="font-body-sm text-body-sm text-secondary">Synchronous</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-2">Continuous CDR WAL archiving</span>
+</div>
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Data Classification</span>
+<div class="flex items-baseline gap-1 mt-1">
+<span class="font-headline-sub text-headline-sub text-on-surface font-bold">Tier-1 Regulated</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-2">Encrypted at rest (AES-256)</span>
+</div>
+</div>
+</div>
+<!-- SECTION B: HARDWARE & SYSTEM SPECS -->
+<div class="flex flex-col gap-space-sm">
+<h3 class="font-label-caps text-label-caps uppercase text-secondary font-bold tracking-wider">
+          Hardware &amp; Network Configuration
+        </h3>
+<div class="p-space-md bg-surface-container-low rounded-xl grid grid-cols-2 gap-x-space-lg gap-y-space-sm">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Allocated Compute</span>
+<span class="font-body-medium text-body-medium text-on-surface font-semibold">32 vCPUs (Assigned)</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">System Memory</span>
+<span class="font-body-medium text-body-medium text-on-surface font-semibold">128 GB DDR4 ECC</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Tier-1 Storage</span>
+<span class="font-body-medium text-body-medium text-on-surface font-semibold">2.4 TB NVMe Tier-1</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">OS / Runtime</span>
+<span class="font-body-medium text-body-medium text-on-surface font-semibold">RHEL 8.8 / OpenJDK 17</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Physical Location</span>
+<span class="font-body-medium text-body-medium text-on-surface font-semibold">Rack HL-R12, Room 204</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Datacenter Site</span>
+<span class="font-body-medium text-body-medium text-on-surface font-semibold">Viettel IDC Hoa Lac 01</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Network CIDR</span>
+<span class="font-mono-code text-mono-code text-on-surface font-semibold">10.240.12.0/24 (VLAN 402)</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Management IP</span>
+<span class="font-mono-code text-mono-code text-on-surface font-semibold">10.240.12.69</span>
+</div>
+</div>
+</div>
+<!-- SECTION C: TOPOLOGY & DEPENDENCY GRAPH RELATIONS -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<h3 class="font-label-caps text-label-caps uppercase text-secondary font-bold tracking-wider">
+            Topology &amp; Upstream/Downstream Dependencies
+          </h3>
+<span class="font-label-caps text-label-caps text-primary font-semibold">Live Graph Feed</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<!-- Dependency 1: Oracle App DB -->
+<div class="p-space-sm bg-surface-container-low rounded-xl flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary text-[18px]">database</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-mono-code text-mono-code font-bold text-on-surface truncate">
+                    database:db-oracle-app-1
+                  </span>
+<span class="px-1.5 py-0.2 rounded bg-error-container text-on-error-container font-label-caps text-label-caps font-bold">
+                    DEPENDS_ON (Hard)
+                  </span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary truncate">Primary Data Store (Subscriber CDRs &amp; Call Records)</span>
+</div>
+</div>
+<span class="font-mono-code text-mono-code text-[#28A745] font-semibold shrink-0">0.8ms</span>
+</div>
+<!-- Dependency 2: Redis Session Cache -->
+<div class="p-space-sm bg-surface-container-low rounded-xl flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[#D97706] text-[18px]">bolt</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-mono-code text-mono-code font-bold text-on-surface truncate">
+                    cache:redis-01
+                  </span>
+<span class="px-1.5 py-0.2 rounded bg-secondary-container text-on-secondary-fixed font-label-caps text-label-caps font-bold">
+                    USES (Soft)
+                  </span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary truncate">Session Token &amp; SIP State Cache (Volatile)</span>
+</div>
+</div>
+<span class="font-mono-code text-mono-code text-[#28A745] font-semibold shrink-0">0.3ms</span>
+</div>
+<!-- Dependency 3: Downstream BCCS Bill Engine -->
+<div class="p-space-sm bg-surface-container-low rounded-xl flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[18px]">receipt_long</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-mono-code text-mono-code font-bold text-on-surface truncate">
+                    service:nat_it_bill_004
+                  </span>
+<span class="px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface font-label-caps text-label-caps font-bold">
+                    CONSUMED_BY
+                  </span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary truncate">Downstream Call Detail Record Rating &amp; Billing Feed</span>
+</div>
+</div>
+<span class="font-mono-code text-mono-code text-on-surface font-semibold shrink-0">4.1k req/s</span>
+</div>
+<!-- Physical Infrastructure Ancestry Chain -->
+<div class="p-space-md bg-surface-container rounded-xl flex flex-col gap-1.5 mt-1">
+<span class="font-label-caps text-label-caps text-secondary uppercase font-semibold">Infrastructure Host Chain</span>
+<div class="flex items-center gap-2 text-on-surface font-body-sm text-body-sm flex-wrap">
+<span class="font-mono-code text-mono-code px-1.5 py-0.5 rounded bg-surface-container-lowest font-medium text-primary">vm:dell-server-1-os</span>
+<span class="material-symbols-outlined text-secondary text-[16px]">arrow_forward</span>
+<span>Running on Baremetal Chassis</span>
+<span class="font-mono-code text-mono-code px-1.5 py-0.5 rounded bg-surface-container-lowest font-medium text-on-surface">host:dell-server1</span>
+<span class="text-secondary font-label-caps text-label-caps">(Rack HL-R12, U14)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION D: ACTIVE / SCHEDULED CHANGE REQUESTS (CAB) -->
+<div class="p-space-md bg-primary-fixed rounded-xl flex flex-col gap-space-sm">
+<div class="flex items-center gap-2 text-primary font-body-medium text-body-medium font-bold">
+<span class="material-symbols-outlined text-[20px]">warning</span>
+<span>Scheduled Maintenance Conflict (CAB CR-2026-001)</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+          Firmware Patch &amp; Spine Switch reboot scheduled for <strong>2025-05-18 00:00 - 02:00 ICT</strong>. LACP convergence flap may cause intermittent SIP telephony session renegotiations during high-traffic windows.
+        </p>
+<div class="flex items-center gap-space-sm pt-1">
+<button class="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-body-medium text-body-medium font-semibold shadow-sm hover:opacity-95 transition-opacity">
+            Acknowledge &amp; Postpone CR
+          </button>
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-body-medium text-body-medium font-medium hover:bg-surface-container transition-colors">
+            View Impact Map
+          </button>
+</div>
+</div>
+</div>
+<!-- DRAWER STICKY ACTION FOOTER -->
+<div class="p-space-md bg-surface-container-lowest border-t border-surface-container shrink-0 flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<button class="px-space-md py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-body-medium text-body-medium font-bold transition-all shadow-sm flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">crisis_alert</span>
+<span>Run Blast-Radius Analysis in AutoCAB</span>
+</button>
+<button class="px-3 py-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-body-medium text-body-medium font-medium transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export Spec</span>
+</button>
+</div>
+<button class="px-3 py-2 rounded-lg text-secondary hover:text-on-surface font-body-medium text-body-medium transition-colors" onclick="toggleDrawer(false)">
+        Close
+      </button>
+</div>
+</aside>
+</div></main></div></body></html>

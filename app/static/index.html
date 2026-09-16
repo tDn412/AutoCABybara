@@ -4,14 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AutoCAB — BO Review Queue & Cloud Impact Lab</title>
-    <link rel="stylesheet" href="/static/style.css?v=20260903_01" />
+    <link rel="icon" type="image/png" href="/static/images/viettel_logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=20260909_03" />
     <script src="/static/vendor/cytoscape.min.js?v=20260903_01"></script>
   </head>
   <body>
     <header>
-      <div>
-        <p class="eyebrow">AutoCAB · Viettel DCIM & Cloud Operations</p>
-        <h1>Bảng Điều Hành & Đánh Giá Thay Đổi (CAB)</h1>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 38px; height: 38px; border-radius: 8px; background: #EE0033; color: white; display: flex; align-items: center; justify-content: center; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 18px; box-shadow: 0 2px 4px rgba(238, 0, 51, 0.25);">VT</div>
+        <div>
+          <p class="eyebrow">AutoCAB · Viettel DCIM & Cloud Operations</p>
+          <h1>Bảng Điều Hành & Đánh Giá Thay Đổi (CAB)</h1>
+        </div>
       </div>
 
       <div class="kpi-bar" id="kpi-bar" aria-label="Tóm tắt trạng thái duyệt CR">
@@ -22,7 +29,7 @@
       </div>
 
       <div style="display: flex; align-items: center; gap: 8px;">
-        <a href="/static/slides.html" target="_blank" class="btn-slide-link" style="text-decoration:none; padding: 6px 12px; background: #EE0033; color: white; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">🎬 Mở Slide Báo Cáo</a>
+        <a href="/monitoring" style="padding: 6px 12px; background: #EE0033; color: white; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">📊 Giám Sát DCIM</a>
         <div id="health" class="health">Đang kiểm tra dịch vụ…</div>
       </div>
     </header>
@@ -396,7 +403,7 @@
       </aside>
     </main>
 
-    <script src="/static/impact_animation.js?v=20260903_01"></script>
-    <script src="/static/app.js?v=20260903_01"></script>
+    <script src="/static/impact_animation.js?v=20260909_01"></script>
+    <script src="/static/app.js?v=20260909_01"></script>
   </body>
 </html>

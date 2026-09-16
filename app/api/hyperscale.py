@@ -155,3 +155,27 @@ def get_ocs_cab_presets() -> dict[str, Any]:
     }
 
 
+# ==============================================================================
+# UNIFIED DETERMINISTIC CAB EVALUATION (QĐ 1703/QĐ-VTNet)
+# ==============================================================================
+from app.rules import (
+    DeterministicCABEngine,
+    CREvaluationRequest,
+    CREvaluationResult,
+)
+
+
+@router.post("/cab/evaluate", response_model=CREvaluationResult)
+def evaluate_cr_compliance(
+    payload: CREvaluationRequest,
+) -> CREvaluationResult:
+    """
+    Unified Viettel CAB Compliance & Risk Evaluator (QĐ 1703/QĐ-VTNet):
+    Executes deterministic multi-domain policies (curfew, blackouts, concurrency, HA pairs),
+    as well as deep Section 6.1 OCS checklist (TH1 Rating & TH2 Traffic Migration),
+    returning official CAB minutes and required approval routing.
+    """
+    return DeterministicCABEngine.evaluate(payload)
+
+
+

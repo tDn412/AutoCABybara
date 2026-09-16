@@ -178,6 +178,7 @@ class ConflictDetector:
             # Triage Classification
             # RED: Single impact UNAVAILABLE, or part of a group with combined UNAVAILABLE, or MOP REJECT
             group = next((g for g in conflict_groups if g.group_id == group_id), None)
+            from app.impact.models import RiskLevel
             if (
                 single.impact_state == ImpactState.UNAVAILABLE
                 or (group and group.combined_state == ImpactState.UNAVAILABLE)
@@ -186,25 +187,29 @@ class ConflictDetector:
                 triage_status = "RED"
                 recommendation = "BLOCKED_REQUIRES_RESCHEDULE" if group else "REQUIRES_HUMAN_APPROVAL"
                 red_count += 1
-            # YELLOW: Single impact DEGRADED, or MOP WARNING, or group DEGRADED
+            # YELLOW: Single impact DEGRADED/AT_RISK for non-low risk, or part of a group, or MOP WARNING, or HIGH/CRITICAL risk
             elif (
-                single.impact_state in {ImpactState.DEGRADED, ImpactState.AT_RISK}
+                (single.impact_state in {ImpactState.DEGRADED, ImpactState.AT_RISK} and getattr(cr, "risk_level", None) != RiskLevel.LOW)
                 or group is not None
                 or mop_status == "WARNING"
+                or getattr(cr, "risk_level", None) in {RiskLevel.HIGH, RiskLevel.CRITICAL}
             ):
                 triage_status = "YELLOW"
                 recommendation = "REQUIRES_BO_REVIEW"
                 yellow_count += 1
-            # GREEN: Safe single impact, no group conflicts, clean MOP
+            # GREEN: Safe single impact, or low-risk change with redundant capacity, no group conflicts, clean MOP
             else:
                 triage_status = "GREEN"
                 recommendation = "AUTO_APPROVAL_RECOMMENDED"
                 green_count += 1
 
+            first_line_reason = cr.reason.splitlines()[0].strip() if cr.reason else ""
+            item_title = first_line_reason if first_line_reason else f"{cr.action.value} {cr.target_id}"
+
             items.append(
                 ReviewQueueItem(
                     cr_id=cr.id,
-                    title=f"{cr.action.value} {cr.target_id}",
+                    title=item_title,
                     action=cr.action.value,
                     target_type=cr.target_type.value,
                     target_id=cr.target_id,
@@ -240,6 +245,11 @@ class ConflictDetector:
     ) -> tuple[str | None, list[str]]:
         """Determines if two CRs conflict and returns (reason, shared_entities)."""
         shared_entities: list[str] = []
+
+        # 0. Time window intersection check: CRs only conflict if their execution windows overlap
+        if left.start_time and left.end_time and right.start_time and right.end_time:
+            if not (left.start_time < right.end_time and right.start_time < left.end_time):
+                return None, []
 
         # 1. Target collision
         if left.target_id == right.target_id:

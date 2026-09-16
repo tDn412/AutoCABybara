@@ -41,27 +41,29 @@ class MOPParser:
                 detected_title = line_str.lstrip("# ").strip()
                 continue
 
-            # Detect section transitions
-            lower_line = line_str.lower()
-            if any(k in lower_line for k in ["tiêu đề", "tieu de", "title:"]):
-                detected_title = re.sub(r"^(tiêu đề|tieu de|title):\s*", "", line_str, flags=re.IGNORECASE).strip()
-                continue
-
-            if any(k in lower_line for k in ["điều kiện đảm bảo", "dieu kien dam bao", "dkdb", "đkđb", "pre-check", "chuẩn bị", "chuan bi", "bước chuẩn bị"]):
-                current_type = MOPStepType.PRE_CHECK
-                continue
-            elif any(k in lower_line for k in ["các bước thực hiện", "cac buoc thuc hien", "nội dung tác động", "noi dung tac dong", "thao tác", "thao tac", "execution", "bước thực hiện"]):
-                current_type = MOPStepType.EXECUTION
-                continue
-            elif any(k in lower_line for k in ["nghiệm thu", "nghiem thu", "kiểm tra sau tác động", "kiem tra sau tac dong", "post-check", "verification"]):
-                current_type = MOPStepType.POST_CHECK
-                continue
-            elif any(k in lower_line for k in ["phương án ứng cứu", "phuong an ung cuu", "khôi phục", "khoi phuc", "rollback", "ứng cứu", "ung cuu"]):
-                current_type = MOPStepType.ROLLBACK
-                continue
-
             # Detect step lines (e.g. "1.", "Bước 1:", "- [ ]", etc.)
             step_match = re.match(r"^(?:bước\s*\d+[:\.]|\d+[\.\)]|-|\*)\s*(.*)", line_str, re.IGNORECASE)
+
+            # Detect section transitions (only if not a numbered step line)
+            if not step_match:
+                lower_line = line_str.lower()
+                if any(k in lower_line for k in ["tiêu đề", "tieu de", "title:"]):
+                    detected_title = re.sub(r"^(tiêu đề|tieu de|title):\s*", "", line_str, flags=re.IGNORECASE).strip()
+                    continue
+
+                if any(k in lower_line for k in ["điều kiện đảm bảo", "dieu kien dam bao", "dkdb", "đkđb", "pre-check", "chuẩn bị", "chuan bi", "bước chuẩn bị"]):
+                    current_type = MOPStepType.PRE_CHECK
+                    continue
+                elif any(k in lower_line for k in ["các bước thực hiện", "cac buoc thuc hien", "nội dung tác động", "noi dung tac dong", "thao tác", "thao tac", "execution", "bước thực hiện"]):
+                    current_type = MOPStepType.EXECUTION
+                    continue
+                elif any(k in lower_line for k in ["nghiệm thu", "nghiem thu", "kiểm tra sau tác động", "kiem tra sau tac dong", "post-check", "verification"]):
+                    current_type = MOPStepType.POST_CHECK
+                    continue
+                elif any(k in lower_line for k in ["phương án ứng cứu", "phuong an ung cuu", "khôi phục", "khoi phuc", "rollback", "ứng cứu", "ung cuu"]):
+                    current_type = MOPStepType.ROLLBACK
+                    continue
+
             content = step_match.group(1) if step_match else line_str
 
             # Extract command if wrapped in code block, marked with prompt, or after colon

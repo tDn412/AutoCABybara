@@ -91,6 +91,10 @@ class GraphSeeder:
             self._merge_node("MessageQueue", queue)
         for team in services_data["teams"]:
             self._merge_node("Team", team)
+
+        # Clean up stale CR nodes so seeding is idempotent and drops old mock CRs
+        self.repository.execute_write("MATCH (cr:CR) DETACH DELETE cr")
+
         for cr in crs:
             parameters = cr.get("parameters", {}) or {}
             cr_node = {

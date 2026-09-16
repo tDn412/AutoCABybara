@@ -1,0 +1,478 @@
+{
+  "metadata": {
+    "document_id": "1703/QĐ-VTNet",
+    "title": "Quy định hoạt động của Hội đồng tư vấn cho các thay đổi trên mạng lưới",
+    "issue_date": "2026-06-30",
+    "effective_date": "2026-06-30",
+    "issuing_authority": "Tổng Công ty Mạng lưới Viettel (VTNet)",
+    "signer_name": "Lê Quang Hiếu",
+    "signer_title": "Phó Tổng Giám đốc VTNet",
+    "proposing_unit": "Phòng Quản lý Tác động - Trung tâm Vận hành Khai thác Toàn cầu (TT VHKTTC)",
+    "supersedes": "Quyết định số 2682/QĐ-VTNet ngày 13/09/2024",
+    "target_units": [
+      "Trung tâm Vận hành Khai thác Toàn cầu (TT VHKTTC)",
+      "Trung tâm Kỹ thuật Toàn cầu (TT KTTC)",
+      "Trung tâm Kỹ thuật Khu vực 1 (TT KTKVI)",
+      "Trung tâm Kỹ thuật Khu vực 2 (TT KTKVII)",
+      "Trung tâm Kỹ thuật Khu vực 3 (TT KTKVIII)"
+    ]
+  },
+  "slas_and_timelines": {
+    "daily_schedule": [
+      {
+        "time": "12:00",
+        "event": "QLTĐ tổng hợp và gửi danh sách CR toàn mạng đến các đầu mối CAB"
+      },
+      {
+        "time": "14:00",
+        "event": "Hạn chót gửi bổ sung các CR yêu cầu kinh doanh"
+      },
+      {
+        "time": "14:00-16:00",
+        "event": "Họp Hội đồng CAB tập trung / cầu truyền hình (các CR từ phân lớp AGG trở lên)"
+      },
+      {
+        "time": "16:00",
+        "event": "Hạn chót hoàn thành biên bản CAB tác động đêm trên ONE.PM (sau 16h00 không xếp lịch)"
+      },
+      {
+        "time": "17:00",
+        "event": "Hạn chót phê duyệt 2 cấp; sau 17h00 không phản hồi mặc định phê duyệt; Hạn chót gửi bổ sung CR sự cố"
+      },
+      {
+        "time": "17:30",
+        "event": "QLTĐ gửi báo cáo danh sách tác động tại đơn vị cho các bên liên quan"
+      },
+      {
+        "time": "19:00",
+        "event": "QLTĐ báo cáo danh sách tác động chính thức được phép thực hiện trên mạng lưới; Hoàn thành biên bản CAB cho CR sự cố"
+      }
+    ],
+    "daytime_change_sla_hours": 2.0,
+    "kpi_targets": {
+      "cab_caused_incidents": 0,
+      "on_time_evaluation_rate_min_percent": 95.0
+    }
+  },
+  "core_safeguards_general_checks": {
+    "pa_uctt_evaluation": {
+      "check_resource_usage": "Nếu tác động sử dụng tài nguyên ứng cứu thông tin -> Bắt buộc phải có WO cho Tổng trạm",
+      "check_dba_uctt_plan": "Xác định tác động có làm thay đổi phương án ỨCTT của DBA không"
+    },
+    "lld_evaluation": {
+      "check_device_location": "Xác định có thay đổi vị trí lắp đặt thiết bị",
+      "check_ip_readdressing": "Xác định thêm/bớt địa chỉ IP đấu nối",
+      "check_rack_modifications": "Xác định nâng cấp/hạ cấp có thay đổi thông tin trên Rack"
+    },
+    "sizing_evaluation": {
+      "mandatory_attachment": "Nếu có thay đổi sizing (tăng/giảm cấu hình, node mạng, node cluster) -> Bắt buộc đính kèm văn bản ký duyệt giữa Đơn vị phát triển và TTKTTC - VTNet"
+    },
+    "cloud_openstack_evaluation": {
+      "impact_categories": [
+        "Thay đổi tham số trên Controller của Cloud OpenStack",
+        "Thay đổi tham số trên Database của Cloud OpenStack",
+        "Thay đổi tham số trên Network của Cloud OpenStack",
+        "Tích hợp, mở rộng cụm Cloud OpenStack",
+        "Triển khai, cài đặt cụm Cloud OpenStack"
+      ],
+      "requirement": "Bắt buộc phải đánh giá được ảnh hưởng dịch vụ đối với 5 loại tác động trên"
+    },
+    "mandatory_success_cr_guideline": "Đối với CR bắt buộc phải thành công (xử lý sự cố, chỉ đạo...) -> Bắt buộc ghi chú đầu mối BO ECAB trực tiếp hỗ trợ khi phát sinh lỗi"
+  },
+  "checklists": {
+    "it_application": {
+      "6.1_ocs_trien_khai_moi": {
+        "description": "OCS triển khai mới",
+        "time_windows": [
+          "T0 (Sắp lịch)",
+          "T1 (Bắt đầu)",
+          "T2 (Xong post-check MOP)",
+          "T3 (Kết thúc & rollback nếu có)"
+        ],
+        "scenarios": {
+          "TH1_rating_config": [
+            "Các object thay đổi có ảnh hưởng gói khác không?",
+            "Logic khai báo đã đáp ứng được yêu cầu chưa?",
+            "Gói bị thay đổi đã thông báo test nghiệp vụ chưa?",
+            "Trường hợp có hướng dẫn đã làm đúng hướng dẫn chưa?",
+            "Kịch bản rollback đầy đủ và xong trong 10 phút không?"
+          ],
+          "TH2_traffic_migration": [
+            "Có phương án rollback không?",
+            "Đã thử nghiệm chưa?",
+            "Đã test trên testbed chưa?",
+            "Có kịch bản runbook phối hợp các hệ thống, CR với nhau chưa?",
+            "Phương án thực hiện đã đảm bảo không ảnh hưởng dịch vụ chưa?",
+            "CAB với Lãnh đạo phòng"
+          ]
+        },
+        "verification_items": [
+          "Kịch bản test đủ dịch vụ theo phụ lục testcase (Đảm bảo / Không đảm bảo)",
+          "Có checklist thăng giáng mã lỗi không?",
+          "Ảnh hưởng đến thiết kế, sizing (chứng minh bằng kết quả đo/test cụ thể)",
+          "Ảnh hưởng đến dịch vụ, giám sát, KPI, hướng dẫn xử lý lỗi (phương án đảm bảo)"
+        ]
+      },
+      "6.2_ocs_thuong_trinh_nang_cap_upcode_cau_hinh": {
+        "description": "OCS vận hành thường trình: nâng cấp, upcode, thay đổi cấu hình",
+        "time_windows": [
+          "T0",
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "checks": [
+          "Đã làm first node chưa? (Bắt buộc)",
+          "Chỉ làm tối đa 1 site (trừ trường hợp đã thống nhất với Lãnh đạo phòng)",
+          "Kiểm tra trùng chờm với các node/hệ thống/dịch vụ trong cùng đêm",
+          "Đối chiếu với hướng dẫn kỹ thuật đã đúng chưa",
+          "Checklist đầy đủ status tiến trình, KPI về TPS, Success Rate, Timeout, Response Time",
+          "Kịch bản test đủ dịch vụ của node mạng tác động theo phụ lục testcase",
+          "Kịch bản rollback đầy đủ",
+          "Kiểm tra INPUT: Diff cấu hình hiện tại với cấu hình thay đổi",
+          "Kiểm tra INPUT: Đối chiếu thay đổi với HD và bộ tham số",
+          "Kiểm tra INPUT: Version lib đã đúng chưa",
+          "Kiểm tra INPUT: Có xóa lib cũ không",
+          "Checklist thăng giáng mã lỗi",
+          "Đánh giá ảnh hưởng thiết kế, sizing và KPI dịch vụ"
+        ]
+      },
+      "6.3_ocs_thuong_trinh_bao_duong_cach_ly": {
+        "description": "OCS vận hành thường trình: bảo dưỡng, cách ly/khôi phục (không thay đổi cấu hình/lib)",
+        "time_windows": [
+          "T0",
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "checks": [
+          "Khi cách ly, tác động có đảm bảo dự phòng về tải không?",
+          "Kiểm tra trùng chờm với các node/hệ thống/dịch vụ trong cùng đêm",
+          "Đối chiếu với hướng dẫn (nếu có)",
+          "Checklist đầy đủ status tiến trình, KPI (TPS, Success Rate, Timeout, Response Time)",
+          "Kịch bản test đủ dịch vụ của node mạng tác động",
+          "Kịch bản rollback đầy đủ",
+          "Đã đúng thứ tự thực hiện stop/start/restart",
+          "Checklist thăng giáng mã lỗi",
+          "Đánh giá ảnh hưởng dịch vụ, thiết kế, sizing"
+        ]
+      },
+      "6.4_ocs_chinh_sach_kinh_doanh": {
+        "description": "OCS khai báo chính sách kinh doanh",
+        "time_windows": [
+          "T0",
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "checks": [
+          "Các object thay đổi có ảnh hưởng gói khác không?",
+          "Logic khai báo đã đáp ứng được yêu cầu chưa?",
+          "Gói bị thay đổi đã thông báo test nghiệp vụ chưa?",
+          "Trường hợp có HD đã làm đúng hướng dẫn chưa?",
+          "Kịch bản rollback đầy đủ và xong trong 10 phút không?",
+          "Kịch bản test đủ dịch vụ theo phụ lục testcase",
+          "Sửa chính sách gói cước: Có add thêm RT PCRF được gán event Trigger không? (Đánh giá tải PCRF)",
+          "Sửa chính sách gói cước: Có bổ sung eventTrigger vào RT PCRF không? (Đánh giá tải PCRF)",
+          "Checklist thăng giáng mã lỗi"
+        ]
+      },
+      "6.5_udcntt_thuong_trinh_trien_khai_upcode": {
+        "description": "Ứng dụng CNTT thường trình: triển khai mới, nâng cấp, upcode, thay đổi cấu hình",
+        "time_windows": [
+          "T0",
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "checks": [
+          "Tác động Database: có/không đảm bảo",
+          "Tác động Application: có/không",
+          "Lệnh cấu hình IIM & account cấu hình IIM chính xác",
+          "Khai báo đúng Success Key trên IIM",
+          "Account IIM và account chạy thực tế khớp nhau",
+          "Node mạng tác động đã đảm bảo",
+          "Backup Code: Thư mục backup code và file thay đổi",
+          "Tác động first node (triển khai trên 1 server / tomcat trước)",
+          "Kiểm tra trùng chờm các node/hệ thống/dịch vụ trong đêm",
+          "Checklist status tiến trình, KPI (TPS, Success Rate, Timeout, Response Time)",
+          "Kịch bản test đủ dịch vụ của node nâng cấp",
+          "KPI giám sát có phát hiện được lỗi không",
+          "Kịch bản rollback đầy đủ",
+          "Tác động chồng chéo, ảnh hưởng các CR dịch vụ khác trong đêm",
+          "Tác động ảnh hưởng dịch vụ liên quan cần CR Cấp 2 và checklist phối hợp",
+          "Đánh giá ảnh hưởng thiết kế, sizing, KPI, giám sát"
+        ]
+      },
+      "6.6_udcntt_tac_dong_ha_tang": {
+        "description": "Ứng dụng CNTT tác động vào hạ tầng thường trình (nâng cấp server, RAM, cắt chuyển CSDL)",
+        "time_windows": [
+          "T0",
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "checks": [
+          "Hành động thực hiện đã đúng với MOP chuẩn chưa",
+          "Bản thuyết minh của nhân sự tạo CR tường minh, chính xác",
+          "Kiểm tra đối tượng rollback đã đúng về hiện trạng ban đầu",
+          "Form test đúng đối tượng, đúng MOP chuẩn, đủ case test",
+          "KPI có phát hiện được lỗi không? Đúng MOP chuẩn không?",
+          "Đề xuất cập nhật bổ sung gì cho MOP chuẩn để tối ưu hơn",
+          "Đánh giá ảnh hưởng thiết kế, sizing, dịch vụ"
+        ]
+      },
+      "6.7_udcntt_bao_duong_khoi_phuc": {
+        "description": "Ứng dụng CNTT: bảo dưỡng, khôi phục/cách ly (không thay đổi hệ thống)",
+        "time_windows": [
+          "T0",
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "checks": [
+          "Đúng và đủ tiến trình cần thực hiện",
+          "Kiểm tra thứ tự stop/start agent (nếu cần)",
+          "Checklist status tiến trình, KPI TPS/SuccessRate/Timeout/ResponseTime",
+          "Kịch bản test đủ dịch vụ node bảo dưỡng",
+          "Xác định chi tiết ảnh hưởng dịch vụ"
+        ]
+      }
+    },
+    "wireless": {
+      "3.0_tham_so_vo_tuyen": {
+        "description": "Checklist CAB tác động tham số mảng Vô tuyến",
+        "time_windows": [
+          "T0",
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "checks": [
+          "Giá trị tham số đầu vào đã đúng yêu cầu chưa",
+          "Vùng phủ sóng có đảm bảo không",
+          "Dung lượng mạng có đảm bảo không",
+          "Có cần theo dõi KPI đến 10h sáng không",
+          "Đảm bảo gián đoạn thông tin GĐTT < 2 giờ",
+          "Thời gian tác động bắt buộc vào khung giờ lưu lượng thấp",
+          "Theo dõi KPI các trạm xung quanh, xử lý kịp thời tránh gây nghẽn và phản ánh khách hàng (PAKH)"
+        ]
+      }
+    }
+  },
+  "hard_rules": [
+    {
+      "rule_id": "RULE-GEN-01",
+      "domain": "GENERAL",
+      "target": "Active/Standby Pairs",
+      "type": "HA_ISOLATION",
+      "regulatory_ref": "Phụ lục III, Mục 1, Gạch đầu dòng 1 & 2",
+      "summary": "Quy tắc 1 node đối với cặp Active/Standby & Switchover test",
+      "details": "Chỉ được thực hiện trên 1 node mạng (Active/Standby), theo dõi ổn định rồi mới làm node còn lại (khác ngày nhau). Trong quá trình làm phải switchover thiết bị để kiểm tra chức năng dự phòng. Cấm làm đồng thời 2 node trừ khi được Ban Giám đốc TT VHKTTC và Hội đồng CAB duyệt đặc biệt."
+    },
+    {
+      "rule_id": "RULE-GEN-02",
+      "domain": "GENERAL",
+      "target": "First-Time / Pilot Changes",
+      "type": "LAB_VERIFICATION",
+      "regulatory_ref": "Phụ lục III, Mục 1, Gạch đầu dòng 14",
+      "summary": "Bắt buộc xác nhận đã thử nghiệm trên LAB đối với tác động lần đầu",
+      "details": "Tất cả các tác động lần đầu hoặc thử nghiệm bắt buộc phải có biên bản/xác nhận đã làm thành công trên môi trường LAB trước khi đưa lên mạng lưới."
+    },
+    {
+      "rule_id": "RULE-GEN-03",
+      "domain": "GENERAL",
+      "target": "Daytime Execution",
+      "type": "DAYTIME_RESTRICTION",
+      "regulatory_ref": "Phụ lục III, Mục 1, Gạch đầu dòng 7",
+      "summary": "Tác động ban ngày chỉ áp dụng cho thiết bị đã cô lập hoàn toàn (không tải)",
+      "details": "Chỉ cho phép tác động trên mạng không tải vào ban ngày khi node mạng đã được cô lập hoàn toàn khỏi mạng lưới."
+    },
+    {
+      "rule_id": "RULE-TIME-CORE-HIGH",
+      "domain": "MOBILE_CORE",
+      "target": "Core Network High Risk Nodes",
+      "type": "TIME_WINDOW",
+      "cutoff_time": "01:30",
+      "regulatory_ref": "Phụ lục III, Mục 3, STT 1.1",
+      "summary": "Bảo dưỡng Core nguy cơ cao phải hoàn thành trước 01:30 sáng",
+      "details": "Các hành động nguy cơ cao trên Core (ảnh hưởng toàn node, khả năng cao ỨCTT như restart node, restart DB, restart card điều khiển) bắt buộc hoàn thành trước 01:30 sáng."
+    },
+    {
+      "rule_id": "RULE-TIME-CORE-LOW",
+      "domain": "MOBILE_CORE",
+      "target": "Core Network Low Risk Nodes",
+      "type": "TIME_WINDOW",
+      "cutoff_time": "03:30",
+      "regulatory_ref": "Phụ lục III, Mục 3, STT 1.2",
+      "summary": "Bảo dưỡng Core nguy cơ thấp hoàn thành trước 03:30 sáng",
+      "details": "Tác động nguy cơ thấp (ảnh hưởng 1 thành phần node, khả năng ỨCTT thấp như switchover card, luồng) phải hoàn thành trước 03:30 sáng."
+    },
+    {
+      "rule_id": "RULE-TIME-CORE-REHEARSAL",
+      "domain": "MOBILE_CORE",
+      "target": "Core Rehearsal / Diễn tập mạng Core",
+      "type": "TIME_WINDOW_START",
+      "earliest_start_time": "01:00",
+      "regulatory_ref": "Phụ lục III, Mục 1, Gạch đầu dòng 5",
+      "summary": "100% tác động diễn tập mạng Core chỉ được bắt đầu sau 01:00 sáng",
+      "details": "Đánh giá CAB 100% tác động diễn tập mạng Core thực hiện sau 01:00 của ngày tác động để giảm thiểu ảnh hưởng đến khách hàng."
+    },
+    {
+      "rule_id": "RULE-TIME-IT-CRITICAL",
+      "domain": "IT_SYSTEMS",
+      "target": "Các hệ thống CNTT đặc biệt quan trọng",
+      "type": "TIME_WINDOW",
+      "cutoff_time": "03:30",
+      "regulatory_ref": "Phụ lục III, Mục 1, Gạch đầu dòng 6 & Mục 2, Dòng cuối",
+      "summary": "Tác động hệ thống CNTT đặc biệt quan trọng phải hoàn thành trước 03:30 sáng",
+      "details": "100% tác động vào các hệ thống CNTT đặc biệt quan trọng phải hoàn thành trước 03:00 / 03:30 sáng."
+    },
+    {
+      "rule_id": "RULE-TIME-OCS-MAINTENANCE",
+      "domain": "IT_SYSTEMS",
+      "target": "Hệ thống OCS",
+      "type": "TIME_WINDOW",
+      "cutoff_time": "01:30",
+      "regulatory_ref": "Phụ lục III, Mục 2, STT 1",
+      "summary": "Bảo dưỡng thiết bị hệ thống OCS phải hoàn thành trước 01:30 sáng",
+      "details": "Bảo dưỡng thiết bị CNTT hoàn thành trước 03:30, riêng hệ thống OCS bắt buộc phải hoàn thành trước 01:30 sáng."
+    },
+    {
+      "rule_id": "RULE-BLACKOUT-BILLING",
+      "domain": "BILLING_PAYMENT",
+      "target": "AAA, BRAS, Payment, Bankplus, ProBSS, Toll, DCN",
+      "type": "BLACKOUT_DATES",
+      "blackout_days_of_month": [
+        10,
+        15,
+        20,
+        21,
+        25,
+        28,
+        -2
+      ],
+      "regulatory_ref": "Phụ lục III, Mục 2 STT 5 & Mục 4 STT 22",
+      "summary": "Cấm/hạn chế tác động vào các đêm chặn cắt cước",
+      "details": "Vào các đêm 10, 15, 20, 21, 25, 28 và ngày áp chót của tháng chặn cắt trả sau (đêm 10 chặn 2C Mobile và PSTN): Nghiêm cấm tác động vào AAA, BRAS; hạn chế tác động vào Bankplus, Payment, ProBSS, Tổng đài Toll, DCN."
+    },
+    {
+      "rule_id": "RULE-CONCURRENCY-AGG-CT",
+      "domain": "IP_BROADBAND",
+      "target": "Thiết bị AGG, CT",
+      "type": "CONCURRENCY_LIMIT",
+      "max_percent_concurrent": 10.0,
+      "regulatory_ref": "Phụ lục III, Mục 4, STT 11",
+      "summary": "Số lượng node AGG, CT tác động đồng thời phải < 10% cùng khu vực",
+      "details": "Những đầu việc tác động hàng loạt vào AGG, CT phải đánh giá chồng chéo node mạng: số lượng AGG, CT tác động đồng thời phải < 10% tổng số node cùng loại cùng khu vực."
+    },
+    {
+      "rule_id": "RULE-CONCURRENCY-WIRELESS-BSC",
+      "domain": "WIRELESS",
+      "target": "Node mạng BSC/RNC",
+      "type": "CONCURRENCY_LIMIT",
+      "max_percent_concurrent": 10.0,
+      "regulatory_ref": "Phụ lục III, Mục 6, STT 5",
+      "summary": "Tác động tham số BSC/RNC không vượt quá 10% số node trong khu vực",
+      "details": "Đối với các tham số ảnh hưởng dịch vụ, yêu cầu tại một thời điểm không được tác động quá 10% số node mạng trong cùng một khu vực phục vụ."
+    },
+    {
+      "rule_id": "RULE-ROLLBACK-OCS-RATING",
+      "domain": "IT_SYSTEMS",
+      "target": "OCS Rating & Business Policy",
+      "type": "ROLLBACK_SLA",
+      "max_rollback_minutes": 10,
+      "regulatory_ref": "Phụ lục II, Mục 6.1 (TH1) & Mục 6.4",
+      "summary": "Kịch bản rollback OCS rating phải hoàn thành trong 10 phút",
+      "details": "Kịch bản rollback khai báo cấu hình rating và chính sách kinh doanh OCS bắt buộc phải đầy đủ và hoàn thành trong tối đa 10 phút."
+    },
+    {
+      "rule_id": "RULE-ROLLBACK-BANKPLUS",
+      "domain": "IT_SYSTEMS",
+      "target": "Bankplus, VTPay",
+      "type": "ROLLBACK_SLA",
+      "max_rollback_minutes": 30,
+      "regulatory_ref": "Phụ lục III, Mục 2, STT 4",
+      "summary": "Thời gian rollback Bankplus/VTPay tối đa 30 phút",
+      "details": "Đánh giá thời gian rollback Bankplus, VTPay đảm bảo khôi phục dịch vụ tối đa 30 phút."
+    },
+    {
+      "rule_id": "RULE-ELECTRO-POWER-NIGHT",
+      "domain": "ELECTRO_MECHANICAL",
+      "target": "Nguồn điện tổng trạm",
+      "type": "TIME_WINDOW",
+      "mandatory_night_only": true,
+      "regulatory_ref": "Phụ lục III, Mục 1, Gạch đầu dòng 10 & Mục 7, STT 1",
+      "summary": "Tác động nguồn tổng trạm bắt buộc 100% thực hiện ban đêm",
+      "details": "Với tác động nguồn tại tổng trạm bắt buộc phải tác động ban đêm, không có ngoại lệ cho bất cứ trường hợp nào."
+    },
+    {
+      "rule_id": "RULE-ELECTRO-SHUTDOWN-BO",
+      "domain": "ELECTRO_MECHANICAL",
+      "target": "Tắt nguồn thiết bị",
+      "type": "ISOLATION_CONFIRMATION",
+      "regulatory_ref": "Phụ lục III, Mục 7, STT 1",
+      "summary": "Tắt nguồn thiết bị bắt buộc có xác nhận cô lập từ BO quản lý",
+      "details": "Tắt nguồn thiết bị phải có BO quản lý thiết bị xác nhận thiết bị đã cô lập không còn kết nối hay cung cấp dịch vụ."
+    },
+    {
+      "rule_id": "RULE-VENDOR-NOKIA-BSC",
+      "domain": "WIRELESS",
+      "target": "BSC/RNC Nokia",
+      "type": "TIME_WINDOW",
+      "cutoff_time": "01:00",
+      "regulatory_ref": "Phụ lục III, Mục 3, STT 10",
+      "summary": "Tác động phần cứng/node Nokia BSC/RNC phải xong trước 01:00 sáng",
+      "details": "Các tác động làm ảnh hưởng cả node hoặc phần cứng thiết bị vendor Nokia phải hoàn thành trước 01:00 sáng; nếu có phát sinh ngoài kịch bản phải kích hoạt ngay quy trình sự cố vì thiết bị Nokia ỨCTT mất nhiều thời gian."
+    },
+    {
+      "rule_id": "RULE-VENDOR-NOKIA-OLT",
+      "domain": "IP_BROADBAND",
+      "target": "ALU, OLT Nokia",
+      "type": "SENSITIVE_PERIOD",
+      "earliest_start_time": "01:00",
+      "regulatory_ref": "Phụ lục III, Mục 4, STT 26",
+      "summary": "Nâng cấp version OLT Nokia làm sau 01:00; hoãn nếu trùng ngày bóng đá / cuối tuần",
+      "details": "Nâng cấp OLT gây mất dịch vụ FTTx và truyền hình (đèn link modem nháy). Bắt buộc làm sau 01:00 sáng; tránh các ngày có giải bóng đá hoặc cuối tuần nhạy cảm, nếu cần thiết phải hoãn CR."
+    },
+    {
+      "rule_id": "RULE-IP-PE-JUNIPER-2G",
+      "domain": "IP_BROADBAND",
+      "target": "PE Juniper 2G",
+      "type": "TIME_WINDOW",
+      "mandatory_night_only": true,
+      "regulatory_ref": "Phụ lục III, Mục 4, STT 3",
+      "summary": "Khai báo mới trên PE Juniper 2G bắt buộc làm ban đêm do nháy dịch vụ",
+      "details": "Khai báo mới trên PE Juniper gây nháy toàn bộ dịch vụ 2G do lỗi thiết bị. Mặc dù OLA cho phép làm ngày nhưng thực tế bắt buộc phải làm đêm."
+    },
+    {
+      "rule_id": "RULE-TRANSMISSION-DWDM-RING",
+      "domain": "TRANSMISSION",
+      "target": "Cân chỉnh công suất DWDM",
+      "type": "PROCEDURAL_GUARDRAIL",
+      "regulatory_ref": "Phụ lục III, Mục 5, STT 13",
+      "summary": "Cân chỉnh DWDM theo ring từ gốc theo chiều đi và chiều về, cấm làm ở giữa",
+      "details": "Làm theo ring từ gốc theo chiều đi, rồi theo chiều về. Tuyệt đối không làm ngay đoạn giữa. Công suất kênh đều phía phát quan trọng hơn phía thu. Kiểm tra performance tất cả các kênh sau căn chỉnh."
+    },
+    {
+      "rule_id": "RULE-TRANSMISSION-ZTE-LOGIC",
+      "domain": "TRANSMISSION",
+      "target": "DWDM ZTE",
+      "type": "VENDOR_SPECIFIC_STEP",
+      "regulatory_ref": "Phụ lục III, Mục 5, STT 4",
+      "summary": "Nâng cấp DWDM ZTE: Remove card làm mất kết nối site logic, phải tạo lại",
+      "details": "Khi nâng cấp DWDM ZTE có bước remove card làm mất kết nối site logic. Sau khi nâng cấp xong bắt buộc phải tạo lại kết nối nội site logic thì mới search được luồng."
+    },
+    {
+      "rule_id": "RULE-TIME-TV-REBOOT",
+      "domain": "TELEVISION",
+      "target": "Truyền hình (HE, MSN, ISP, NMS GPON)",
+      "type": "TIME_WINDOW",
+      "earliest_start_time": "01:00",
+      "cutoff_time": "02:30",
+      "regulatory_ref": "Phụ lục III, Mục 4, STT 2",
+      "summary": "Reboot thiết bị truyền hình thực hiện trong khung giờ 01:00 - 02:30",
+      "details": "Reboot các thiết bị truyền hình (HE đài VTV/VTC/K+, MSN OTT/BMS/DRM, AAA ISP, GPON) bắt đầu từ 01:00 và hoàn thành trước 02:30 sáng."
+    }
+  ]
+}
