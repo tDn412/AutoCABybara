@@ -157,6 +157,72 @@ class OperationalResourceContract(BaseModel):
     ingestion_run_id: str = Field(min_length=1)
 
 
+class NetworkDeviceContract(OperationalResourceContract):
+    vendor_id: str | None = None
+    role_id: str | None = None
+    site_id: str | None = None
+    platform: str | None = None
+    model: str | None = None
+    serial_number: str | None = None
+    management_ip: str | None = None
+
+
+class DeviceComponentContract(OperationalResourceContract):
+    device_id: str
+    component_type: str
+    slot: str | None = None
+    part_number: str | None = None
+
+
+class InterfaceContract(OperationalResourceContract):
+    device_id: str
+    interface_type: str | None = None
+    admin_status: str | None = None
+    speed_mbps: int | None = Field(default=None, ge=0)
+
+
+class IPAddressContract(OperationalResourceContract):
+    address: str
+    vrf_id: str | None = None
+
+
+class PrefixContract(OperationalResourceContract):
+    prefix: str
+    vrf_id: str | None = None
+
+
+class VLANContract(OperationalResourceContract):
+    vlan_id: int = Field(ge=0, le=4095)
+
+
+class VRFContract(OperationalResourceContract):
+    route_distinguisher: str | None = None
+
+
+class CircuitContract(OperationalResourceContract):
+    circuit_id: str
+    provider_id: str | None = None
+
+
+class BGPNeighborContract(OperationalResourceContract):
+    local_asn: int = Field(gt=0)
+    remote_asn: int = Field(gt=0)
+    peer_address: str
+    vrf_id: str | None = None
+
+
+class HAGroupContract(OperationalResourceContract):
+    mode: str | None = None
+
+
+class VendorContract(OperationalResourceContract):
+    slug: str
+
+
+class DeviceRoleContract(OperationalResourceContract):
+    slug: str
+
+
 NODE_CONTRACTS: dict[str, type[ResourceContract]] = {
     "Host": HostContract,
     "VM": VMContract,
@@ -179,6 +245,18 @@ NODE_CONTRACTS: dict[str, type[ResourceContract]] = {
     "Secret": OperationalResourceContract,
     "Config": OperationalResourceContract,
     "FeatureFlag": OperationalResourceContract,
+    "NetworkDevice": NetworkDeviceContract,
+    "DeviceComponent": DeviceComponentContract,
+    "Interface": InterfaceContract,
+    "IPAddress": IPAddressContract,
+    "Prefix": PrefixContract,
+    "VLAN": VLANContract,
+    "VRF": VRFContract,
+    "Circuit": CircuitContract,
+    "BGPNeighbor": BGPNeighborContract,
+    "HAGroup": HAGroupContract,
+    "Vendor": VendorContract,
+    "DeviceRole": DeviceRoleContract,
 }
 
 

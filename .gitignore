@@ -3,4 +3,7 @@
 __pycache__/
 *.py[cod]
 .venv/
-
+.~lock.*#
+*.tmp
+*.bak
+.DS_Store

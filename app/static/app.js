@@ -13,6 +13,13 @@ const state = {
     timer: null,
     speed: 1250,
   },
+  ingest: {
+    selectedPreset: "PRESET_BO_IP_CISCO",
+    selectedFile: null,
+    standardizedResult: null,
+    folderFiles: [],
+    package: null,
+  },
 };
 
 const palette = {
@@ -42,21 +49,55 @@ const palette = {
 const $ = (selector) => document.querySelector(selector);
 
 async function api(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
+  }
   const response = await fetch(path, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
+    headers,
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     throw new Error(payload.detail || `${response.status} ${response.statusText}`);
   }
-  return response.json();
+  if (response.status === 204) return null;
+  return response.json().catch(() => null);
 }
 
 function setStatus(message, error = false) {
   const target = $("#status");
   target.textContent = message;
   target.classList.toggle("error", error);
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function formatTime(value, fallback = "—") {
+  if (!value) return fallback;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return fallback;
+  return date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+}
+
+async function copyText(text, button, successLabel, idleLabel) {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    if (button) button.textContent = successLabel;
+    setTimeout(() => { if (button) button.textContent = idleLabel; }, 1800);
+  } catch (error) {
+    console.warn("[AutoCAB] Clipboard unavailable:", error);
+    setStatus("Không thể truy cập clipboard. Hãy sao chép thủ công.", true);
+  }
 }
 
 function cyElements() {
@@ -414,11 +455,11 @@ function setMode(mode) {
 
 function renderKpiBar(queue) {
   if (!queue) return;
-  $("#kpi-total").textContent = queue.total_count;
-  $("#kpi-green").textContent = queue.green_count;
-  $("#kpi-yellow").textContent = queue.yellow_count;
-  $("#kpi-red").textContent = queue.red_count;
-  $("#conflict-count-pill").textContent = queue.conflict_groups.length;
+  $("#kpi-total").textContent = queue.total_count ?? 0;
+  $("#kpi-green").textContent = queue.green_count ?? 0;
+  $("#kpi-yellow").textContent = queue.yellow_count ?? 0;
+  $("#kpi-red").textContent = queue.red_count ?? 0;
+  $("#conflict-count-pill").textContent = (queue.conflict_groups || []).length;
 }
 
 function renderQueueCards(queue, filter = "REVIEW") {
@@ -439,25 +480,27 @@ function renderQueueCards(queue, filter = "REVIEW") {
 
   container.innerHTML = items
     .map((it) => {
-      const statusClass = `status-${it.triage_status.toLowerCase()}`;
-      const pillClass = it.triage_status.toLowerCase();
+      const triageStatus = String(it.triage_status || "YELLOW").toUpperCase();
+      const statusClass = `status-${triageStatus.toLowerCase()}`;
+      const pillClass = triageStatus.toLowerCase();
       const mopPillClass = it.mop_status === "PASS" ? "green" : (it.mop_status === "WARNING" ? "yellow" : "red");
-      const timeStr = it.start_time ? `${new Date(it.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} - ${new Date(it.end_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}` : "00:00 - 06:00";
+      const timeStr = it.start_time ? `${formatTime(it.start_time)} - ${formatTime(it.end_time)}` : "Chưa xếp lịch";
+      const targetLabel = String(it.target_id || "Chưa xác định").replace(/^[^:]+:/, "");
 
       return `
-        <div class="cr-card ${statusClass}">
+        <div class="cr-card ${statusClass}" data-cr-id="${escapeHtml(it.cr_id)}">
           <div class="cr-card-header">
-            <span class="cr-id-badge">${it.cr_id}</span>
-            <span class="tag-pill ${pillClass}">${it.triage_status}</span>
+            <span class="cr-id-badge">${escapeHtml(it.cr_id)}</span>
+            <span class="tag-pill ${pillClass}">${escapeHtml(triageStatus)}</span>
           </div>
-          <div class="cr-card-action">${it.action} ${it.target_id.replace(/^[^:]+:/, '')}</div>
+          <div class="cr-card-action">${escapeHtml(it.action || "CHANGE")} ${escapeHtml(targetLabel)}</div>
           <div class="cr-card-meta">
             <span>🕒 ${timeStr}</span>
-            <span class="tag-pill ${mopPillClass}">MOP: ${it.mop_status}</span>
+            <span class="tag-pill ${mopPillClass}">MOP: ${escapeHtml(it.mop_status || "UNKNOWN")}</span>
           </div>
           <div class="cr-card-meta">
-            <span>Đơn lẻ: <strong>${it.single_impact}</strong></span>
-            <span>Ưu tiên: ${it.priority}</span>
+            <span>Đơn lẻ: <strong>${escapeHtml(it.single_impact || "UNKNOWN")}</strong></span>
+            <span>Ưu tiên: ${escapeHtml(it.priority || "NORMAL")}</span>
           </div>
           <div class="cr-card-footer">
             <button type="button" class="btn-card-action" data-cr-id="${it.cr_id}">🔍 Phân tích lan truyền</button>
@@ -489,17 +532,18 @@ function renderConflictGroups(queue) {
 
   container.innerHTML = groups
     .map((g) => {
-      const crTags = g.cr_ids.map((id) => `<span class="conflict-cr-tag">${id}</span>`).join(" ");
-      const singleList = Object.entries(g.single_states)
-        .map(([id, st]) => `<span>${id}: <b>${st}</b></span>`)
+      const crIds = Array.isArray(g.cr_ids) ? g.cr_ids : [];
+      const crTags = crIds.map((id) => `<span class="conflict-cr-tag">${escapeHtml(id)}</span>`).join(" ");
+      const singleList = Object.entries(g.single_states || {})
+        .map(([id, st]) => `<span>${escapeHtml(id)}: <b>${escapeHtml(st)}</b></span>`)
         .join(" · ");
-      const reasons = g.conflict_reasons.map((r) => `<li>${r}</li>`).join("");
+      const reasons = (g.conflict_reasons || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("");
 
       return `
-        <div class="conflict-card" data-group-id="${g.group_id}">
+        <div class="conflict-card" data-group-id="${escapeHtml(g.group_id)}">
           <div class="conflict-card-header">
-            <span class="conflict-title">⚠️ ${g.title}</span>
-            <span class="tag-pill red">${g.risk_level}</span>
+            <span class="conflict-title">⚠️ ${escapeHtml(g.title)}</span>
+            <span class="tag-pill red">${escapeHtml(g.risk_level)}</span>
           </div>
           <div class="conflict-cr-tags">${crTags}</div>
           <div class="conflict-diff">
@@ -509,14 +553,14 @@ function renderConflictGroups(queue) {
             </div>
             <div class="conflict-diff-row">
               <span>Tác động gộp đồng thời:</span>
-              <strong class="danger">🚨 ${g.combined_state} (Outage)</strong>
+              <strong class="danger">🚨 ${escapeHtml(g.combined_state)} (Outage)</strong>
             </div>
           </div>
           <ul class="conflict-reasons">${reasons}</ul>
-          <div id="stagger-box-${g.group_id}" class="stagger-schedule-box" hidden></div>
+          <div id="stagger-box-${escapeHtml(g.group_id)}" class="stagger-schedule-box" hidden></div>
           <div class="cr-card-footer">
-            <button type="button" class="btn-card-action btn-view-combined" data-group-id="${g.group_id}">🎬 Xem lan truyền gộp</button>
-            <button type="button" class="btn-card-action btn-toggle-stagger" data-group-id="${g.group_id}">⚡ Tự động giãn lịch 15p</button>
+            <button type="button" class="btn-card-action btn-view-combined" data-group-id="${escapeHtml(g.group_id)}">🎬 Xem lan truyền gộp</button>
+            <button type="button" class="btn-card-action btn-toggle-stagger" data-group-id="${escapeHtml(g.group_id)}">⚡ Tự động giãn lịch 15p</button>
           </div>
         </div>
       `;
@@ -547,9 +591,9 @@ function renderConflictGroups(queue) {
         }
         const schedLines = Object.entries(group.staggered_schedule)
           .map(([cid, s]) => {
-            const start = new Date(s.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-            const end = new Date(s.end_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-            return `• <strong>${cid}</strong>: ${start} → ${end} (đệm hồi phục +${s.buffer_minutes}p)`;
+            const start = formatTime(s.start_time);
+            const end = formatTime(s.end_time);
+            return `• <strong>${escapeHtml(cid)}</strong>: ${start} → ${end} (đệm hồi phục +${escapeHtml(s.buffer_minutes)}p)`;
           })
           .join("<br/>");
         box.innerHTML = `<strong>Lịch trình giãn cách an toàn được đề xuất:</strong><br/>${schedLines}`;
@@ -561,26 +605,41 @@ function renderConflictGroups(queue) {
 
 function setupTabs() {
   const tabs = [
+    { btn: $("#tab-btn-ingest"), pane: $("#tab-pane-ingest") },
     { btn: $("#tab-btn-queue"), pane: $("#tab-pane-queue") },
     { btn: $("#tab-btn-conflicts"), pane: $("#tab-pane-conflicts") },
     { btn: $("#tab-btn-mop"), pane: $("#tab-pane-mop") },
     { btn: $("#tab-btn-hyperscale"), pane: $("#tab-pane-hyperscale") },
     { btn: $("#tab-btn-ocs"), pane: $("#tab-pane-ocs") },
-  ];
+  ].filter(({ btn, pane }) => btn && pane);
 
-  tabs.forEach(({ btn, pane }) => {
-    if (!btn || !pane) return;
+  tabs.forEach(({ btn, pane }, index) => {
+    btn.setAttribute("aria-controls", pane.id);
+    btn.tabIndex = btn.classList.contains("active") ? 0 : -1;
     btn.addEventListener("click", () => {
       tabs.forEach((t) => {
         t.btn.classList.remove("active");
         t.btn.setAttribute("aria-selected", "false");
+        t.btn.tabIndex = -1;
         t.pane.classList.remove("active");
         t.pane.hidden = true;
       });
       btn.classList.add("active");
       btn.setAttribute("aria-selected", "true");
+      btn.tabIndex = 0;
       pane.classList.add("active");
       pane.hidden = false;
+    });
+    btn.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      let nextIndex = index;
+      if (event.key === "Home") nextIndex = 0;
+      else if (event.key === "End") nextIndex = tabs.length - 1;
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (index - 1 + tabs.length) % tabs.length;
+      else nextIndex = (index + 1) % tabs.length;
+      tabs[nextIndex].btn.focus();
+      tabs[nextIndex].btn.click();
     });
   });
 
@@ -589,6 +648,614 @@ function setupTabs() {
     filterSelect.addEventListener("change", (e) => {
       renderQueueCards(state.reviewQueue, e.target.value);
     });
+  }
+}
+
+/* ==========================================================================
+   CR Ingestion & Standardization (Pre-CAB Gate) Logic
+   ========================================================================== */
+
+function guessFolderFilePurpose(file) {
+  const name = file.name.toLowerCase();
+  if (name.startsWith(".~lock.") || name.startsWith("~$")) return ["Tệp tạm", "Bỏ qua"];
+  if (name.endsWith(".xlsx")) {
+    if (name.includes("formtest") || name.includes("form test")) return ["Biểu mẫu kiểm thử", "Chờ kiểm tra"];
+    if (name.includes("kpi")) return ["KPI giám sát", "Chờ kiểm tra"];
+    return ["Workbook Excel", "Chờ kiểm tra cấu trúc"];
+  }
+  if (name.endsWith(".docx")) return [name.includes("hướng dẫn") ? "Hướng dẫn" : "Tài liệu Word", "Chờ kiểm tra"];
+  if (name.endsWith(".zip")) return ["Gói đính kèm", "Kiểm kê"];
+  if (name.endsWith(".xls") || name.endsWith(".7z") || name.endsWith(".msg")) return ["Chưa xác định", "Chưa hỗ trợ"];
+  return ["Chưa xác định", "Chưa hỗ trợ"];
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(new Error(`Không đọc được ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderFolderInventory(artifacts = null) {
+  const body = $("#folder-inventory-body");
+  const wrap = $("#folder-inventory-wrap");
+  if (!body || !wrap) return;
+  const rows = artifacts || state.ingest.folderFiles.map((file) => {
+    const [purposeLabel, status] = guessFolderFilePurpose(file);
+    return { relative_path: file.webkitRelativePath || file.name, purpose_label: purposeLabel, size_bytes: file.size, support_status: status };
+  });
+  body.innerHTML = rows.map((item) => `
+    <tr>
+      <td title="${escapeHtml(item.relative_path)}">${escapeHtml(item.relative_path)}</td>
+      <td>${escapeHtml(item.purpose_label)}</td>
+      <td>${(Number(item.size_bytes || 0) / 1024).toFixed(1)} KB</td>
+      <td><span class="artifact-status status-${escapeHtml(String(item.support_status).toLowerCase())}">${escapeHtml(item.support_status)}</span></td>
+    </tr>`).join("");
+  wrap.hidden = rows.length === 0;
+}
+
+function setupFolderIntake() {
+  const input = $("#cr-folder-input");
+  const select = $("#btn-select-cr-folder");
+  const inspect = $("#btn-inspect-package");
+  const process = $("#btn-process-package");
+  if (!input || !select || !inspect || !process) return;
+  select.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => {
+    const files = Array.from(input.files || []);
+    state.ingest.folderFiles = files;
+    state.ingest.package = null;
+    const total = files.reduce((sum, file) => sum + file.size, 0);
+    const root = files[0]?.webkitRelativePath?.split("/")[0] || "CR package";
+    $("#folder-intake-empty").hidden = files.length > 0;
+    const summary = $("#folder-intake-summary");
+    summary.hidden = files.length === 0;
+    summary.textContent = `${root} · ${files.length} tệp · ${(total / 1024 / 1024).toFixed(2)} MB`;
+    inspect.disabled = !files.length || files.length > 200 || total > 100 * 1024 * 1024;
+    process.disabled = true;
+    renderFolderInventory();
+  });
+  inspect.addEventListener("click", async () => {
+    const files = state.ingest.folderFiles;
+    if (!files.length || inspect.disabled) return;
+    inspect.disabled = true;
+    inspect.textContent = "Đang kiểm tra…";
+    try {
+      const uploads = await Promise.all(files.map(async (file) => ({
+        relative_path: file.webkitRelativePath || file.name,
+        filename: file.name,
+        size_bytes: file.size,
+        content_base64: await fileToBase64(file),
+      })));
+      const packageName = files[0]?.webkitRelativePath?.split("/")[0] || "CR package";
+      const result = await api("/api/v1/cr-packages", { method: "POST", body: JSON.stringify({ package_name: packageName, files: uploads }) });
+      state.ingest.package = result;
+      renderFolderInventory(result.artifacts);
+      $("#folder-intake-summary").textContent = `${result.package_name} · ${result.package_kind} · Đầy đủ ${result.completeness_percent}% · ${result.status}`;
+      process.disabled = !result.artifacts.some((item) => item.support_status === "READY");
+      setStatus(`Đã kiểm tra ${result.artifacts.length} tệp trong ${result.package_name}.`);
+    } catch (error) {
+      setStatus(`Không thể kiểm tra package: ${error.message}`, true);
+    } finally {
+      inspect.disabled = false;
+      inspect.textContent = "Kiểm tra package";
+    }
+  });
+  process.addEventListener("click", async () => {
+    if (!state.ingest.package || process.disabled) return;
+    process.disabled = true;
+    process.textContent = "Đang xử lý…";
+    try {
+      const result = await api(`/api/v1/cr-packages/${encodeURIComponent(state.ingest.package.package_id)}/process`, { method: "POST" });
+      state.ingest.package = result.package;
+      const targetCount = result.target_nodes.length;
+      const commandCount = result.paired_commands.length;
+      const output = $("#folder-process-result");
+      output.hidden = false;
+      output.innerHTML = `<strong>Đã xử lý package</strong><span>${targetCount} node · ${commandCount} cặp lệnh · ${result.kpi_metrics.length} KPI</span><small>${escapeHtml(result.review_blockers.join(" · "))}</small>`;
+      setStatus(`Xử lý hoàn tất; package cần đối soát Master Graph trước khi vào hàng đợi.`);
+    } catch (error) {
+      setStatus(`Xử lý package thất bại: ${error.message}`, true);
+    } finally {
+      process.textContent = "Xử lý file hợp lệ";
+    }
+  });
+}
+
+function setupIngestionTab() {
+  const presetMeta = {
+    PRESET_BO_IP_CISCO: {
+      id: "CR-IP-CISCO-01",
+      title: "[VNM.BO] Reboot Switch Cisco Nexus 3172 Xử Lý Tràn RAM",
+      target: "host:compute-17",
+      action: "REBOOT",
+    },
+    PRESET_BO_IP_VIPA: {
+      id: "CR-IP-VIPA-01",
+      title: "[VIPA] Chuyển Phân Luồng Route RechargeMe sang NX93180",
+      target: "host:storage-04",
+      action: "ADD_ROUTE",
+    },
+    PRESET_BO_IP_F5: {
+      id: "CR-IP-F5-01",
+      title: "[F5 LB] Tách Node Khỏi Pool mBCCS & Cập Nhật iRules",
+      target: "service:mbccs-gateway",
+      action: "REMOVE",
+    },
+    PRESET_OCS_61_PASS: {
+      id: "CR-20260920-001",
+      title: "[OCS 6.1] Chuyển đổi định tuyến Data 5G sang cụm OCS-Core-02",
+      target: "host:compute-02",
+      action: "ADD_ROUTE",
+    },
+    PRESET_OCS_61_CONFLICT: {
+      id: "CR-20260920-002",
+      title: "[OCS 6.1] Khởi động lại dịch vụ OCS Rating Engine đợt 2",
+      target: "host:compute-01",
+      action: "REBOOT",
+    },
+    PRESET_BAD_MOP: {
+      id: "CR-BAD-01",
+      title: "[LỖI MOP] Sai chính tả drop database và không có rollback",
+      target: "database:ocs-rating-db",
+      action: "REMOVE",
+    },
+  };
+
+  function applyPreset(presetKey) {
+    state.ingest.selectedPreset = presetKey;
+    const meta = presetMeta[presetKey];
+    if (meta) {
+      const crIdInput = $("#ingest-cr-id");
+      const titleInput = $("#ingest-title");
+      const targetInput = $("#ingest-target");
+      const actionSelect = $("#ingest-action");
+      if (crIdInput) crIdInput.value = meta.id;
+      if (titleInput) titleInput.value = meta.title;
+      if (targetInput) targetInput.value = meta.target;
+      if (actionSelect) actionSelect.value = meta.action;
+    }
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.preset === presetKey);
+    });
+  }
+
+  // Set default preset
+  applyPreset("PRESET_BO_IP_CISCO");
+
+  // Preset buttons event listeners
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const preset = btn.dataset.preset;
+      applyPreset(preset);
+    });
+  });
+
+  // Dropzone handling
+  setupFolderIntake();
+
+  const dropzone = $("#cr-dropzone");
+  const fileInput = $("#cr-file-input");
+  const selectedFileInfo = $("#selected-file-info");
+  const selectedFileName = $("#selected-file-name");
+  const btnRemoveFile = $("#btn-remove-file");
+
+  if (dropzone && fileInput) {
+    dropzone.addEventListener("click", (e) => {
+      if (e.target !== btnRemoveFile && !e.target.closest("#btn-remove-file")) {
+        fileInput.click();
+      }
+    });
+
+    ["dragenter", "dragover"].forEach((eventName) => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((eventName) => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove("dragover");
+      });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      const dt = e.dataTransfer;
+      const files = dt?.files;
+      if (files && files.length > 0) {
+        handleFileSelection(files[0]);
+      }
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        handleFileSelection(e.target.files[0]);
+      }
+    });
+  }
+
+  if (btnRemoveFile) {
+    btnRemoveFile.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.ingest.selectedFile = null;
+      if (fileInput) fileInput.value = "";
+      if (selectedFileInfo) selectedFileInfo.hidden = true;
+    });
+  }
+
+  function handleFileSelection(file) {
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    const allowedExtensions = new Set(["xlsx", "docx", "txt", "json"]);
+    const maxFileSize = 15 * 1024 * 1024;
+    if (!allowedExtensions.has(extension)) {
+      setStatus("Định dạng tệp không được hỗ trợ. Chỉ chấp nhận XLSX, DOCX, TXT hoặc JSON.", true);
+      return;
+    }
+    if (file.size > maxFileSize) {
+      setStatus("Tệp vượt quá giới hạn 15 MB.", true);
+      return;
+    }
+    const reader = new FileReader();
+    const isBinary = extension === "xlsx" || extension === "docx";
+
+    reader.onload = (e) => {
+      if (isBinary) {
+        const dataUrl = e.target.result;
+        const base64 = dataUrl.split(",")[1] || "";
+        state.ingest.selectedFile = {
+          name: file.name,
+          size: file.size,
+          isBinary: true,
+          base64: base64,
+        };
+      } else {
+        state.ingest.selectedFile = {
+          name: file.name,
+          size: file.size,
+          isBinary: false,
+          text: e.target.result,
+        };
+      }
+      if (selectedFileName) selectedFileName.textContent = `📄 ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      if (selectedFileInfo) selectedFileInfo.hidden = false;
+    };
+
+    reader.onerror = () => setStatus("Không thể đọc tệp đã chọn. Vui lòng thử lại.", true);
+
+    if (isBinary) {
+      reader.readAsDataURL(file);
+    } else {
+      reader.readAsText(file);
+    }
+  }
+
+  // Standardize & Parse button click
+  const btnRunStandardize = $("#btn-run-standardize");
+  if (btnRunStandardize) {
+    btnRunStandardize.addEventListener("click", runStandardizePipeline);
+  }
+
+  // Copy & Download JSON buttons
+  const btnCopyJson = $("#btn-copy-json");
+  if (btnCopyJson) {
+    btnCopyJson.addEventListener("click", () => {
+      if (!state.ingest.standardizedResult) return;
+      const jsonStr = JSON.stringify(state.ingest.standardizedResult, null, 2);
+      copyText(jsonStr, btnCopyJson, "✅ Đã chép!", "📋 Sao chép");
+    });
+  }
+
+  const btnDownloadJson = $("#btn-download-json");
+  if (btnDownloadJson) {
+    btnDownloadJson.addEventListener("click", () => {
+      if (!state.ingest.standardizedResult) return;
+      const jsonStr = JSON.stringify(state.ingest.standardizedResult, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${state.ingest.standardizedResult.cr_id || "CR"}_standardized.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  // Submit to Review Queue button
+  const btnSubmitToQueue = $("#btn-submit-to-queue");
+  if (btnSubmitToQueue) {
+    btnSubmitToQueue.addEventListener("click", submitStandardizedCR);
+  }
+}
+
+async function runStandardizePipeline() {
+  const progressBox = $("#ingest-progress-box");
+  const progressFill = $("#ingest-progress-fill");
+  const progressPercent = $("#ingest-progress-percent");
+  const outputDash = $("#ingest-output-dashboard");
+  const runButton = $("#btn-run-standardize");
+
+  if (!progressBox) return;
+
+  if (runButton?.disabled) return;
+  if (runButton) {
+    runButton.disabled = true;
+    runButton.textContent = "⏳ Đang chuẩn hóa kịch bản…";
+  }
+
+  progressBox.hidden = false;
+  if (outputDash) outputDash.hidden = true;
+
+  // Reset stages
+  for (let i = 1; i <= 4; i++) {
+    const card = $(`#stage-card-${i}`);
+    const icon = $(`#stage-icon-${i}`);
+    const time = $(`#stage-time-${i}`);
+    const detail = $(`#stage-detail-${i}`);
+    if (card) card.className = "pipeline-step-item pending";
+    if (icon) icon.textContent = "○";
+    if (time) time.textContent = "—";
+    if (detail) detail.textContent = "Đang chờ xử lý...";
+  }
+
+  if (progressFill) progressFill.style.width = "0%";
+  if (progressPercent) progressPercent.textContent = "0%";
+
+  const payload = {
+    cr_id: $("#ingest-cr-id")?.value?.trim() || null,
+    title: $("#ingest-title")?.value?.trim() || null,
+    target_id: $("#ingest-target")?.value?.trim() || null,
+    action: $("#ingest-action")?.value || null,
+    preset_key: state.ingest?.selectedPreset || null,
+    filename: state.ingest?.selectedFile?.name || null,
+    file_base64: state.ingest?.selectedFile?.base64 || null,
+    raw_text: state.ingest?.selectedFile?.text || $("#ingest-raw-text")?.value?.trim() || null,
+  };
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  try {
+    // Stage 1: Running
+    setStageStatus(1, "running", "⟳", "Đang trích xuất Metadata & kiểm tra schema...");
+    if (progressFill) progressFill.style.width = "25%";
+    if (progressPercent) progressPercent.textContent = "25%";
+
+    const apiPromise = api("/api/cr/standardize", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+
+    await sleep(250);
+
+    const res = await apiPromise;
+    const stages = res.stages || [];
+
+    // Stage 1 Done
+    const s1 = stages[0] || {};
+    setStageStatus(1, s1.status === "COMPLETED" ? "done" : "error", s1.status === "COMPLETED" ? "✓" : "✕", s1.detail, `${s1.duration_ms || 15}ms`);
+
+    // Stage 2: Running -> Done
+    setStageStatus(2, "running", "⟳", "Đang phân tích cú pháp 4 khối lệnh MOP...");
+    if (progressFill) progressFill.style.width = "50%";
+    if (progressPercent) progressPercent.textContent = "50%";
+    await sleep(250);
+    const s2 = stages[1] || {};
+    setStageStatus(2, s2.status === "COMPLETED" ? "done" : "error", s2.status === "COMPLETED" ? "✓" : "✕", s2.detail, `${s2.duration_ms || 28}ms`);
+
+    // Stage 3: Running -> Done
+    setStageStatus(3, "running", "⟳", "Đang đối soát tính đối xứng Rollback (M → 1)...");
+    if (progressFill) progressFill.style.width = "75%";
+    if (progressPercent) progressPercent.textContent = "75%";
+    await sleep(250);
+    const s3 = stages[2] || {};
+    const s3Done = s3.status === "COMPLETED";
+    setStageStatus(3, s3Done ? "done" : "error", s3Done ? "✓" : "⚠️", s3.detail, `${s3.duration_ms || 12}ms`);
+
+    // Stage 4: Running -> Done
+    setStageStatus(4, "running", "⟳", "Đang đóng gói cấu trúc Canonical JSON...");
+    if (progressFill) progressFill.style.width = "100%";
+    if (progressPercent) progressPercent.textContent = "100%";
+    await sleep(250);
+    const s4 = stages[3] || {};
+    setStageStatus(4, s4.status === "COMPLETED" ? "done" : "error", s4.status === "COMPLETED" ? "✓" : "✕", s4.detail, `${s4.duration_ms || 10}ms`);
+
+    // Save and render
+    state.ingest.standardizedResult = res.standardized_cr;
+    renderIngestOutput(res);
+  } catch (err) {
+    console.error("[AutoCAB] Standardize pipeline failed:", err);
+    setStageStatus(1, "error", "✕", `Lỗi: ${err.message}`);
+    setStatus(`Lỗi chuẩn hóa: ${err.message}`, true);
+  } finally {
+    if (runButton) {
+      runButton.disabled = false;
+      runButton.textContent = "⚡ Bắt Đầu Chuẩn Hóa & Bóc Tách Kịch Bản";
+    }
+  }
+}
+
+function setStageStatus(stageNum, statusClass, iconText, detailText, durationText = null) {
+  const card = $(`#stage-card-${stageNum}`);
+  const icon = $(`#stage-icon-${stageNum}`);
+  const time = $(`#stage-time-${stageNum}`);
+  const detail = $(`#stage-detail-${stageNum}`);
+
+  if (card) card.className = `pipeline-step-item ${statusClass}`;
+  if (icon) icon.textContent = iconText;
+  if (detail && detailText) detail.textContent = detailText;
+  if (time && durationText) time.textContent = durationText;
+}
+
+function renderIngestOutput(res) {
+  const outputDash = $("#ingest-output-dashboard");
+  if (!outputDash) return;
+
+  outputDash.hidden = false;
+
+  const cr = res.standardized_cr || {};
+  const pairedCmds = res.paired_commands || [];
+  const kpiChecks = res.kpi_metrics || [];
+  const nodes = res.target_nodes || [];
+
+  // Calculate symmetry
+  const execCmds = pairedCmds.filter(c => c.phase === "EXECUTE");
+  const symmetricCmds = execCmds.filter(c => c.rollback_command && c.rollback_command.trim().length > 0);
+  const symmetryPct = execCmds.length > 0 ? Math.round((symmetricCmds.length / execCmds.length) * 100) : 100;
+
+  // Header Card Elements
+  const crTitle = $("#out-cr-title");
+  const crId = $("#out-cr-id");
+  const domainBadge = $("#out-domain-badge");
+  const rollbackTime = $("#out-rollback-time");
+  const nodeCount = $("#out-node-count");
+  const cmdCount = $("#out-cmd-count");
+  const symmetryBadge = $("#out-symmetry-badge");
+  const execWindow = $("#out-exec-window");
+
+  if (crTitle) crTitle.textContent = res.title || cr.title || "Kịch bản CR";
+  if (crId) crId.textContent = `ID: ${res.cr_id || cr.id || "CR-NEW"}`;
+  if (domainBadge) domainBadge.textContent = res.domain || "MẢNG IP";
+  if (rollbackTime) rollbackTime.textContent = `${res.rollback_time_minutes || 10} Phút`;
+  if (nodeCount) nodeCount.textContent = nodes.length || 1;
+  if (cmdCount) cmdCount.textContent = pairedCmds.length;
+  if (symmetryBadge) {
+    symmetryBadge.textContent = `${symmetryPct}% Đối xứng`;
+    if (symmetryBadge.parentElement) {
+      symmetryBadge.parentElement.style.color = symmetryPct >= 80 ? "#15803D" : "#B91C1C";
+    }
+  }
+  if (execWindow) {
+    const start = cr.start_time ? cr.start_time.slice(11, 16) : "00:00";
+    const end = cr.end_time ? cr.end_time.slice(11, 16) : "04:30";
+    execWindow.textContent = `${start} - ${end}`;
+  }
+
+  // Render Target Nodes
+  const nodesList = $("#out-nodes-list");
+  if (nodesList) {
+    if (nodes.length === 0) {
+      nodesList.innerHTML = `<span class="node-pill">🎯 ${escapeHtml(cr.target_id || "host:compute-17")}</span>`;
+    } else {
+      nodesList.innerHTML = nodes.map(n => `
+        <span class="node-pill" title="${escapeHtml(n.ip || '')}">
+          🖥️ <strong>${escapeHtml(n.name)}</strong> ${n.ip ? `(${escapeHtml(n.ip)})` : ''}
+          ${n.area ? `<span class="node-area">${escapeHtml(n.area)}</span>` : ''}
+        </span>
+      `).join("");
+    }
+  }
+
+  // Render Paired Commands Table
+  const pairedTbody = $("#out-paired-tbody");
+  const tableInfo = $("#out-table-info");
+  if (pairedTbody) {
+    if (pairedCmds.length === 0) {
+      pairedTbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 12px;">Không có lệnh chi tiết</td></tr>`;
+    } else {
+      pairedTbody.innerHTML = pairedCmds.map(cmd => `
+        <tr>
+          <td style="text-align: center; color: #64748B;">${cmd.step_no}</td>
+          <td class="block-tag">${escapeHtml(cmd.phase)}</td>
+          <td class="exec-cli"><code>${escapeHtml(cmd.command)}</code></td>
+          <td class="rollback-cli"><code>${cmd.rollback_command ? escapeHtml(cmd.rollback_command) : '—'}</code></td>
+        </tr>
+      `).join("");
+    }
+    if (tableInfo) {
+      tableInfo.textContent = `Tổng cộng ${pairedCmds.length} cặp lệnh thực thi & khôi phục`;
+    }
+  }
+
+  // Render KPI Checks Table
+  const kpiBlock = $("#out-kpi-block");
+  const kpiTbody = $("#out-kpi-tbody");
+  if (kpiBlock && kpiTbody) {
+    if (kpiChecks.length > 0) {
+      kpiBlock.hidden = false;
+      kpiTbody.innerHTML = kpiChecks.map(k => `
+        <tr>
+          <td><strong>${escapeHtml(k.metric)}</strong></td>
+          <td><code>${escapeHtml(k.command)}</code></td>
+          <td style="color: #059669; font-weight: 600;">${escapeHtml(k.threshold)}</td>
+        </tr>
+      `).join("");
+    } else {
+      kpiBlock.hidden = true;
+    }
+  }
+
+  // Render JSON Code Box
+  const jsonPre = $("#out-json-pre");
+  if (jsonPre) {
+    jsonPre.textContent = JSON.stringify(cr, null, 2);
+  }
+}
+
+async function submitStandardizedCR() {
+  if (!state.ingest?.standardizedResult) {
+    alert("Vui lòng chạy chuẩn hóa kịch bản trước khi đẩy vào Hàng đợi thẩm định.");
+    return;
+  }
+
+  const btnSubmit = $("#btn-submit-to-queue");
+  if (btnSubmit) {
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = "⏳ Đang nạp CR vào Hàng Đợi & Neo4j...";
+  }
+
+  try {
+    const res = await api("/api/cr/submit", {
+      method: "POST",
+      body: JSON.stringify({ cr: state.ingest.standardizedResult }),
+    });
+
+    // Update global state with updated review queue
+    state.reviewQueue = res.queue_summary;
+    renderKpiBar(state.reviewQueue);
+    renderQueueCards(state.reviewQueue, "ALL");
+    renderConflictGroups(state.reviewQueue);
+
+    if (btnSubmit) {
+      btnSubmit.textContent = "✅ Đã nạp thành công!";
+      btnSubmit.style.background = "#059669";
+    }
+
+    setStatus(`Đã nạp thành công ${res.cr_id} vào Hàng đợi Thẩm định CAB (Tổng ${res.queue_summary.total_count} CR).`);
+
+    // Automatically transition to the BO Review Queue tab
+    setTimeout(() => {
+      const tabQueueBtn = $("#tab-btn-queue");
+      if (tabQueueBtn) {
+        tabQueueBtn.click();
+        setTimeout(() => {
+          const card = Array.from(document.querySelectorAll(".cr-card[data-cr-id]"))
+            .find((item) => item.dataset.crId === res.cr_id);
+          if (card) {
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+            card.style.transition = "box-shadow 0.4s ease";
+            card.style.boxShadow = "0 0 0 3px #EE0033";
+            setTimeout(() => { card.style.boxShadow = ""; }, 3000);
+          }
+        }, 300);
+      }
+      if (btnSubmit) {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = "🚀 Đẩy Vào Hàng Đợi Thẩm Định CAB (Send to Review Queue)";
+        btnSubmit.style.background = "#10B981";
+      }
+    }, 900);
+  } catch (err) {
+    console.error("[AutoCAB] Submit CR failed:", err);
+    alert(`Lỗi đẩy CR vào hàng đợi: ${err.message}`);
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = "🚀 Đẩy Vào Hàng Đợi Thẩm Định CAB (Send to Review Queue)";
+    }
   }
 }
 
@@ -652,7 +1319,7 @@ Nghiem thu:
       resArea.hidden = false;
       const recClass = res.recommendation === "AUTO_APPROVAL_RECOMMENDED" ? "pass" : (res.recommendation === "REQUIRES_BO_REVIEW" ? "warn" : "fail");
       summaryBox.className = `mop-summary ${recClass}`;
-      summaryBox.innerHTML = `Kết quả: <strong>${res.recommendation}</strong> (Lỗi: ${res.error_count} · Cảnh báo: ${res.warning_count})`;
+      summaryBox.innerHTML = `Kết quả: <strong>${escapeHtml(res.recommendation)}</strong> (Lỗi: ${escapeHtml(res.error_count)} · Cảnh báo: ${escapeHtml(res.warning_count)})`;
 
       if (Object.keys(res.sanitized_commands || {}).length > 0) {
         sanitizedBox.hidden = false;
@@ -770,13 +1437,13 @@ async function checkHealth() {
   try {
     const health = await api("/api/health");
     if (healthEl) {
-      healthEl.textContent = `API online · Neo4j ${health.neo4j}`;
+      healthEl.innerHTML = `<span class="health-dot" aria-hidden="true"></span>API online · Neo4j ${escapeHtml(health.neo4j)}`;
       healthEl.classList.add("online");
     }
   } catch (error) {
     console.error("[AutoCAB] Health check failed:", error);
     if (healthEl) {
-      healthEl.textContent = "Dịch vụ gián đoạn";
+      healthEl.innerHTML = `<span class="health-dot" aria-hidden="true"></span>Dịch vụ gián đoạn`;
       healthEl.classList.remove("online");
     }
     setStatus(`Không thể kết nối API Health: ${error.message}`, true);
@@ -806,33 +1473,31 @@ function setupHyperscaleLab() {
             parameters: { fabric: "A" }
           }
         };
-        const res = await fetch("/api/impact/contingency-analysis", {
+        const data = await api("/api/impact/contingency-analysis", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
         const verdictBadge = data.is_n_minus_one_safe 
-          ? `<span class="tag-pill green">${data.fragility_verdict}</span>`
-          : `<span class="tag-pill red">🚨 ${data.fragility_verdict}</span>`;
+          ? `<span class="tag-pill green">${escapeHtml(data.fragility_verdict)}</span>`
+          : `<span class="tag-pill red">🚨 ${escapeHtml(data.fragility_verdict)}</span>`;
         
         let scenHtml = (data.vulnerable_scenarios || []).map(s => `
           <div class="mop-finding-item error" style="margin-top:8px;">
-            <strong>${s.description}</strong>
-            <p style="margin:4px 0;">${s.fragility_details}</p>
+            <strong>${escapeHtml(s.description)}</strong>
+            <p style="margin:4px 0;">${escapeHtml(s.fragility_details)}</p>
           </div>
         `).join("");
 
-        let mitigHtml = (data.mitigation_advice || []).map(m => `<li>${m}</li>`).join("");
+        let mitigHtml = (data.mitigation_advice || []).map(m => `<li>${escapeHtml(m)}</li>`).join("");
 
         contingencyBox.innerHTML = `
-          <div style="margin-bottom:8px;"><strong>Kết luận N-1:</strong> ${verdictBadge} (Đã thử nghiệm ${data.total_scenarios_evaluated} kịch bản sự cố kép)</div>
+          <div style="margin-bottom:8px;"><strong>Kết luận N-1:</strong> ${verdictBadge} (Đã thử nghiệm ${escapeHtml(data.total_scenarios_evaluated)} kịch bản sự cố kép)</div>
           ${scenHtml}
           <div style="margin-top:8px;"><strong>Khuyến nghị SRE:</strong><ul>${mitigHtml}</ul></div>
         `;
         contingencyBox.hidden = false;
       } catch (err) {
-        contingencyBox.innerHTML = `<p class="danger">Lỗi: ${err.message}</p>`;
+        contingencyBox.innerHTML = `<p class="danger">Lỗi: ${escapeHtml(err.message)}</p>`;
         contingencyBox.hidden = false;
       } finally {
         btnContingency.disabled = false;
@@ -863,23 +1528,21 @@ function setupHyperscaleLab() {
           link_state: "UP"
         }]
       };
-      const res = await fetch("/api/impact/preflight-check", {
+      const data = await api("/api/impact/preflight-check", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
       const badge = data.gate_passed 
         ? `<span class="tag-pill green">✅ CHO PHÉP THI CÔNG</span>`
         : `<span class="tag-pill red">⛔ CHẶN LỆNH: BẢO VỆ MẠNG</span>`;
       
-      const reasons = (data.reasons || []).map(r => `<li>${r}</li>`).join("");
+      const reasons = (data.reasons || []).map(r => `<li>${escapeHtml(r)}</li>`).join("");
       telemBox.innerHTML = `
         <div style="margin-bottom:8px;">Kết quả Pre-flight: ${badge}</div>
         <ul>${reasons}</ul>
       `;
     } catch (err) {
-      telemBox.innerHTML = `<p class="danger">Lỗi: ${err.message}</p>`;
+      telemBox.innerHTML = `<p class="danger">Lỗi: ${escapeHtml(err.message)}</p>`;
     }
   };
 
@@ -902,20 +1565,18 @@ function setupHyperscaleLab() {
             cluster: { name: "payment-cluster" }
           }
         };
-        const res = await fetch("/api/webhooks/netbox", {
+        const data = await api("/api/webhooks/netbox", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
         syncBox.innerHTML = `
-          <div style="margin-bottom:6px;"><strong>Trạng thái:</strong> <span class="tag-pill green">ĐÃ ĐỒNG BỘ < 0.1s</span></div>
-          <p style="margin:4px 0; font-size:13px;">${data.details}</p>
+          <div style="margin-bottom:6px;"><strong>Trạng thái:</strong> <span class="tag-pill green">ĐÃ ĐỒNG BỘ &lt; 0.1s</span></div>
+          <p style="margin:4px 0; font-size:13px;">${escapeHtml(data.details)}</p>
         `;
         syncBox.hidden = false;
-        loadData();
+        await loadMaster();
       } catch (err) {
-        syncBox.innerHTML = `<p class="danger">Lỗi webhook: ${err.message}</p>`;
+        syncBox.innerHTML = `<p class="danger">Lỗi webhook: ${escapeHtml(err.message)}</p>`;
         syncBox.hidden = false;
       } finally {
         btnWebhook.disabled = false;
@@ -935,19 +1596,17 @@ function setupHyperscaleLab() {
     ragBox.innerHTML = "Đang truy vấn GraphRAG trên đồ thị Neo4j & tổng hợp câu trả lời...";
     if (btnSubmitRag) btnSubmitRag.disabled = true;
     try {
-      const res = await fetch("/api/graphrag/query", {
+      const data = await api("/api/graphrag/query", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question })
       });
-      const data = await res.json();
-      const triplesHtml = (data.evidence_triples || []).slice(0, 5).map(t => `<li style="font-family:monospace; font-size:10px;">${t}</li>`).join("");
+      const triplesHtml = (data.evidence_triples || []).slice(0, 5).map(t => `<li style="font-family:monospace; font-size:10px;">${escapeHtml(t)}</li>`).join("");
       ragBox.innerHTML = `
-        <div style="margin-bottom:8px; white-space:pre-wrap; line-height:1.5;">${data.answer_vi}</div>
+        <div style="margin-bottom:8px; white-space:pre-wrap; line-height:1.5;">${escapeHtml(data.answer_vi)}</div>
         ${triplesHtml ? `<div style="margin-top:8px; border-top:1px dashed #334b6e; padding-top:6px;"><strong>Bằng chứng Đồ thị (Evidence Triples):</strong><ul>${triplesHtml}</ul></div>` : ""}
       `;
     } catch (err) {
-      ragBox.innerHTML = `<p class="danger">Lỗi truy vấn GraphRAG: ${err.message}</p>`;
+      ragBox.innerHTML = `<p class="danger">Lỗi truy vấn GraphRAG: ${escapeHtml(err.message)}</p>`;
     } finally {
       if (btnSubmitRag) btnSubmitRag.disabled = false;
     }
@@ -1270,6 +1929,7 @@ async function initialize() {
   try {
     setupControls();
     setupTabs();
+    setupIngestionTab();
     setupMopLinter();
     setupHyperscaleLab();
     setupOcsChecklist();
@@ -1307,4 +1967,3 @@ if (document.readyState === "loading") {
 } else {
   initialize();
 }
-

@@ -4,4 +4,5 @@ pydantic==2.11.7
 pytest==8.4.1
 httpx==0.28.1
 uvicorn[standard]==0.35.0
-
+openpyxl==3.1.5
+python-docx==1.2.0

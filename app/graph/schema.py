@@ -23,6 +23,18 @@ NODE_LABELS = (
     "Config",
     "FeatureFlag",
     "BatchRun",
+    "NetworkDevice",
+    "DeviceComponent",
+    "Interface",
+    "IPAddress",
+    "Prefix",
+    "VLAN",
+    "VRF",
+    "Circuit",
+    "BGPNeighbor",
+    "HAGroup",
+    "Vendor",
+    "DeviceRole",
 )
 
 CONSTRAINT_NAMES = {
@@ -50,6 +62,18 @@ CONSTRAINT_NAMES = {
     "Config": "config_id",
     "FeatureFlag": "feature_flag_id",
     "BatchRun": "batch_run_id",
+    "NetworkDevice": "network_device_id",
+    "DeviceComponent": "device_component_id",
+    "Interface": "interface_id",
+    "IPAddress": "ip_address_id",
+    "Prefix": "prefix_id",
+    "VLAN": "vlan_id",
+    "VRF": "vrf_id",
+    "Circuit": "circuit_id",
+    "BGPNeighbor": "bgp_neighbor_id",
+    "HAGroup": "ha_group_id",
+    "Vendor": "vendor_id",
+    "DeviceRole": "device_role_id",
 }
 
 

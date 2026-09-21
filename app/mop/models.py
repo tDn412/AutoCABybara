@@ -77,3 +77,51 @@ class MOPLintResult(BaseModel):
         default_factory=dict,
         description="Auto-corrected command versions for steps with typographical errors"
     )
+
+
+class PairedCommand(BaseModel):
+    step_no: int
+    phase: str = "EXECUTE"  # PRE_CHECK, EXECUTE, POST_CHECK, ROLLBACK
+    node: str = ""
+    description: str = ""
+    command: str = ""
+    expected_output: str = ""
+    rollback_command: Optional[str] = None
+    rollback_expected: Optional[str] = None
+    is_symmetric: bool = True
+    execution_seconds: int = 3
+
+
+class KPICheck(BaseModel):
+    metric: str
+    target_node: str = ""
+    command: str = ""
+    threshold: str = ""
+    baseline: Optional[str] = None
+
+
+class CRStandardizeStage(BaseModel):
+    stage_no: int
+    name: str
+    status: str = "SUCCESS"  # SUCCESS, WARNING, FAILED
+    duration_ms: float = 0.0
+    details: str = ""
+
+
+class CRStandardizeResponse(BaseModel):
+    cr_id: str
+    title: str
+    stages: list[CRStandardizeStage] = Field(default_factory=list)
+    is_valid: bool = True
+    error_count: int = 0
+    warning_count: int = 0
+    rollback_time_minutes: int = 10
+    risk_level: str = "MEDIUM"
+    domain: str = "IP"
+    action: str = "REBOOT"
+    target_nodes: list[dict[str, Any]] = Field(default_factory=list)
+    paired_commands: list[PairedCommand] = Field(default_factory=list)
+    kpi_metrics: list[KPICheck] = Field(default_factory=list)
+    standardized_cr: dict[str, Any] = Field(default_factory=dict)
+    lint_findings: list[LinterFinding] = Field(default_factory=list)
+    recommendation: str = "REQUIRES_BO_REVIEW"

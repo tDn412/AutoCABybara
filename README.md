@@ -1,328 +1,254 @@
-# Cloud Change Impact Lab
+# AutoCAB — Hệ thống Tự động hóa Thẩm định CAB Mạng IP
 
-A production-shaped pilot for deterministic CR/CAB blast-radius analysis, intentionally sized for roughly 20 CRs per day. Neo4j stores typed topology and dependency facts; a Python rules engine simulates a structured change without mutating source-of-truth infrastructure state. Completed analyses are persisted as separate immutable audit records.
+> **Nền tảng thẩm định rủi ro thay đổi tự động (Deterministic Change Advisory Board)**  
+> Phân mảng Mạng IP (Back Office IP — TT VHKTTC, Viettel Networks) bao quát các phân mạng: **IPBN, MPBN, DCN, INTRANET, METRO và Cloud Interconnect**, tuân thủ nghiêm ngặt **Quy định số 1703/QĐ-VTNet**.
 
-No LLM, GraphRAG, vector database, machine learning, community detection, or unrestricted graph traversal is used.
-## Architecture
+---
 
-```text
-JSON mock adapters                         Structured CR
-(future: NetBox/OpenStack/K8s/CMDB)        REBOOT Host
-             │                                  │
-             ▼                                  ▼
-      Neo4j Master Graph             Change Effect Model
-             │                                  │
-             └──────── GraphRepository ─────────┘
-                                │
-                                ▼
-                 Deterministic propagation engine
-                 (typed rules + HA/dependency policy)
-                                │
-                    ┌───────────┴───────────┐
-                    ▼                       ▼
-             Explainable JSON       Cytoscape impact overlay
-                    │
-                    ▼
-       ImpactAnalysis / ImpactFinding audit history
-```
+## 1. Sơ đồ kiến trúc toàn trình (Architecture Schema)
 
-The impact engine depends only on `GraphRepository`. Neo4j/Cypher is confined to `Neo4jGraphRepository`, schema creation, and seeding. A real NetBox, OpenStack, Kubernetes, CMDB, network, or CR adapter can replace the JSON ingestion path without changing propagation rules. A different graph store can implement the repository interface.
+Dưới đây là sơ đồ kiến trúc chuẩn hóa toàn trình của hệ thống AutoCAB, phân tách 7 phân khu (pipelines) dữ liệu và quy trình xử lý, đối chiếu trực tiếp giữa mã nguồn hiện hữu (`ĐÃ CÓ CODE`), module độc lập (`MỘT PHẦN`) và hợp đồng tích hợp nguồn (`KẾ HOẠCH`):
 
-## Graph schema
+![AutoCAB Architecture Schema 2026](docs/images/autocab_architecture_schema_2026.png)
 
-Topology labels:
+*Sơ đồ độ phân giải cao 300 DPI:* [`docs/images/autocab_architecture_schema_2026.png`](docs/images/autocab_architecture_schema_2026.png)  
+*Script sinh sơ đồ đồ họa:* [`scripts/generate_architecture_schema.py`](scripts/generate_architecture_schema.py)  
+*Báo cáo tiến độ & hiện trạng mã nguồn:* [`docs/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md`](docs/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md)
 
-```text
-Host, VM, ServiceInstance, Service, Database, Cache,
-MessageQueue, Team, Rack, Site, CR
-```
+---
 
-Audit labels are kept logically separate:
+## 2. Nguyên lý cốt lõi & Cơ chế Zero AI Hallucination
 
-```text
-(ImpactAnalysis)-[:HAS_FINDING]->(ImpactFinding)-[:ABOUT]->(Topology entity)
-```
+Một trong những yêu cầu nghiêm ngặt nhất của công tác quản lý thay đổi (Change Management) tại Viettel Networks là **tính bất biến, minh bạch và có thể giải trình 100% (Explainability)**. AutoCAB thiết lập các nguyên lý thiết kế:
 
-Semantic relationships:
+1. **Bộ máy đánh giá hoàn toàn tất định (100% Deterministic Engine):**
+   - Mọi quy định tại **Quyết định 1703/QĐ-VTNet** (khung giờ giới nghiêm, cô lập trước reboot, đối xứng rollback 1:1, kiểm soát tỷ lệ node cùng khu vực) được mã hóa bằng các luật logic toán học và Cypher graph queries.
+   - **Tuyệt đối không sử dụng LLM để đưa ra quyết định thẩm định CAB.**
+2. **Cô lập vai trò của AI/LLM ở tầng Intake (AI Isolation):**
+   - Trí tuệ nhân tạo (DeepSeek-V4.1-Flash / Hybrid Extractor) chỉ đóng vai trò trợ lý bóc tách cú pháp CLI viễn thông đa nhà cung cấp (Cisco IOS-XR, Huawei VRP, Juniper JunOS, FortiOS) khi regex gặp câu lệnh phức tạp.
+   - Đầu ra của bộ bóc tách bắt buộc phải đi qua Pydantic schema validation (`BOIPNormalizedCR`) trước khi được đưa vào bộ máy thẩm định.
+3. **Phân tách Đồ thị Master và Đồ thị Phân tích (Master Graph vs. Impact Graph):**
+   - **Master Graph (Neo4j):** Lưu trữ hiện trạng thực tế của mạng (Source-of-truth: Topology, Site, Rack, Device, Interface, VRF, BGP, Redundancy Pair).
+   - **Impact Graph (In-Memory Simulation):** Mô phỏng ảnh hưởng của CR trong bộ nhớ. Trạng thái lỗi không bao giờ ghi đè lên Master Graph, đảm bảo các phiên thẩm định độc lập tuyệt đối không gây ô nhiễm dữ liệu lẫn nhau.
+   - Kết quả thẩm định được lưu vết thành bản ghi kiểm toán bất biến (`ImpactAnalysis` / `ImpactFinding`).
 
-```text
-(VM)-[:RUNS_ON]->(Host)
-(ServiceInstance)-[:RUNS_ON]->(VM)
-(Service)-[:HAS_INSTANCE]->(ServiceInstance)
-(Service)-[:DEPENDS_ON]->(Service|Database)
-(Service)-[:USES]->(Cache|MessageQueue)
-(Host)-[:LOCATED_IN]->(Rack)-[:LOCATED_IN]->(Site)
-(Service)-[:OWNED_BY]->(Team)
-(CR)-[:TARGETS]->(Host)
-```
+---
 
-There is intentionally no `RELATED_TO` edge. Nodes use canonical IDs (for example, `host:compute-17`) and carry a versioned, validated production-pilot property contract. Common fields include source identity, observation time, environment, lifecycle and operational status, schema version, and ingestion-run ID. Type-specific fields include host/VM capacity and placement, service HA/SLO/RTO/RPO policy, instance version and health, and datastore replication details.
+## 3. Bối cảnh nghiệp vụ & Phạm vi áp dụng
 
-Relevant edges carry source, observation time, confidence, schema version, discovery method, and ingestion-run ID; dependency edges also carry `dependency_type`.
+- **Đơn vị áp dụng:** Trung tâm Vận hành Khai thác Toàn cầu (TT VHKTTC) — Viettel Networks.
+- **Phân mảng nghiệp vụ:** Mạng IP viễn thông & CNTT:
+  - **IPBN / MPBN:** Mạng trục truyền tải IP cốt lõi quốc gia và mạng truyền dẫn gói đa dịch vụ.
+  - **DCN / INTRANET:** Mạng trung tâm dữ liệu nội bộ và mạng truyền dẫn văn phòng/vận hành.
+  - **METRO:** Mạng truyền dẫn đô thị, kết nối aggregation và access node.
+  - **Cloud Interconnect:** Hạ tầng kết nối đa vùng Viettel Cloud / OpenStack / NetBox DCIM.
+- **Loại hình CR hỗ trợ:**
+  - **CR Thủ công (Manual CLI via GatePro):** Hồ sơ gồm MOP Excel (tiền kiểm, thực thi, rollback, postcheck, formtest, KPI) và file thuyết minh GUIDE Word (.docx).
+  - **CR VIPA:** Kịch bản tác động tự động hóa đóng gói theo template `.xlsx` và package `.zip`.
+- **Mục tiêu hiệu năng:**
+  - Tự động thẩm định hồ sơ MOP phức tạp trong **dưới 10 giây**.
+  - Bắt chặn 100% lỗi sơ suất chủ quan: quên cô lập lưu lượng trước khi reload/reboot, thiếu câu lệnh rollback đối ứng, sót tham số template (`<IP>`, `[vlan-id]`), tác động vi phạm giờ giới nghiêm.
 
-Uniqueness constraints are created for the canonical `id` property of every primary label.
+---
 
-## Master Graph versus Impact Graph
+## 4. Chi tiết 7 phân khu kiến trúc (7 Core Pipelines)
 
-The Master Graph is the persisted source-of-truth topology. It answers factual questions such as “which VM runs on this host?” and “which service depends on Payment?” It does not claim that all reachable nodes fail.
+### Pipeline 1: CR Intake & Ingestion Pipeline (Tiếp nhận & Bóc tách)
+- **Nguồn đầu vào:** Thư mục hồ sơ cục bộ (`CR Local Folder`), Webhook cổng thay đổi (`CR Portal API`), hoặc tệp đóng gói (`VIPA Package`).
+- **Thành phần:**
+  - `FastAPI Service` (`app/api/cr_packages.py`): Endpoint `/api/cr-packages/process` tiếp nhận và điều phối luồng xử lý.
+  - `File Inventory & SHA-256` (`app/intake/classifier.py`): Nhận diện chữ ký số, băm SHA-256 phát hiện hồ sơ trùng lặp, phân loại tài liệu (MOP, GUIDE, Checklist, Formtest, KPI).
+  - `Quarantine / Alert Queue`: Cách ly tài liệu hỏng, định dạng file lạ hoặc lỗi font chữ Unicode ẩn.
+  - `MOP & GUIDE Parser` (`app/mop/parser.py`): Parser tất định dựa trên `openpyxl` và `python-docx`.
+  - `BO IP Extractor` (`app/parsers/bo_ip_extractor.py`): Trích xuất cú pháp lệnh nâng cao bằng DeepSeek-V4.1-Flash (Modal) kèm bộ fallback Regex.
 
-The Impact Graph is a per-request simulation result. Impact states, reasons, evidence, and paths are calculated in memory and overlaid in the browser. A completed immutable audit copy is stored in `ImpactAnalysis` and `ImpactFinding` nodes, but impact properties are never written onto infrastructure nodes, so one analysis cannot contaminate another.
+### Pipeline 2: Topology & Master Graph Pipeline (Hạ tầng DCIM / NetBox)
+- **Nguồn Topology:**
+  - Dữ liệu xuất từ NetBox DCIM 3.1.7 (`NetBox 3.1.7 Export`).
+  - Dữ liệu phòng Lab / Fixtures giả lập (`Seed Topology`).
+  - Kế hoạch tương lai: Luồng BGP/LLDP/SNMP thời gian thực (`Live IP Topology`).
+- **Thành phần:**
+  - `NetBox Adapter` (`app/adapters/netbox317.py`): Chuyển đổi dữ liệu hạ tầng DCIM thành các thực thể chuẩn tắc (`Site`, `Rack`, `Host`, `VM`, `Interface`).
+  - `Network Adapter V2` & `12 Node Contracts` (`app/graph/contracts.py`): Khung chuẩn hóa 12 thực thể viễn thông IP: `Device`, `NetworkInterface`, `Circuit`, `VLAN`, `VRF`, `RouteTarget`, `BGPSession`, `IPPrefix`, `IPAddress`, `Cable`, `Rack`, `Site`.
+  - `Neo4j Master Graph Core` (`app/graph/neo4j_repository.py`): Cơ sở dữ liệu đồ thị lưu trữ topo quan hệ topo không gian và cấu hình cặp dự phòng (Active/Standby Redundancy).
 
-`GET /api/graph/master` excludes audit nodes and edges. Audit history is available from dedicated endpoints.
+### Pipeline 3: Normalization & Entity Resolution (Chuẩn hóa & Đối soát thực thể)
+- **Thành phần:**
+  - `BOIPNormalizedCR` (`app/rules/bo_ip_models.py`): Mô hình dữ liệu chuẩn hóa Pydantic thống nhất toàn bộ các bước Pre-check, Execution, Rollback, Post-check và tham số thiết bị.
+  - `Entity Resolution Engine` *(Kế hoạch)*: Phân giải Hostname, địa chỉ IP quản trị, tên Interface trên file MOP tương ứng sang các Node ID nội bộ trong Neo4j.
+  - `Review Exception Queue` (`app/api/review_queue.py`): Hàng đợi trạng thái `REQUIRES_REVIEW` dành cho kỹ sư rà soát các thực thể chưa thể tự động phân giải.
+  - `Durable Storage` *(Kế hoạch)*: Lưu trữ đối tượng bền vững (MinIO/PostgreSQL) thay thế cho lưu RAM tạm thời.
 
-## Production-pilot boundary
+### Pipeline 4: CAB Analysis Pipeline (Bộ máy thẩm định nguy cơ & Quy định 1703)
+- **Thành phần:**
+  - `Deterministic Engine` (`app/rules/cab_deterministic_engine.py`):
+    - **Kiểm soát giờ giới nghiêm (Curfew):** Thiết bị Core/PE phải hoàn thành trước **01h30**; hệ thống CNTT Mức 1-2 trước **03h00**; toàn bộ công việc kết thúc trước **04h30**.
+    - **Kiểm tra cô lập an toàn (Safe Isolation):** Bắt buộc phải có lệnh shutdown cổng / rút BGP cost trước lệnh `reload` / `reboot`.
+    - **Tính đối xứng Rollback (1:1 Symmetry):** Mọi lệnh cấu hình (gán IP, tạo VRF, cấu hình BGP) bắt buộc phải có lệnh hoàn trả tương ứng.
+    - **Kiểm soát thời gian cấm (Blackout Windows):** Tự động từ chối các CR lên lịch vào dịp Lễ, Tết, Đại hội Đảng hoặc các đợt cao điểm kinh doanh.
+  - `Graph Impact Engine` (`app/impact/propagation.py` & `app/impact/rules.py`):
+    - Tính toán bán kính ảnh hưởng (Blast Radius) lan truyền theo chuỗi dịch vụ.
+    - Kiểm tra bảo toàn dự phòng: Đảm bảo không xảy ra tác động đồng thời cả 2 node trong cặp Active/Standby hoặc Spine/Leaf đối xứng.
+  - `Conflict & Concurrency Detector` (`app/impact/conflict_detector.py`):
+    - Phát hiện xung đột tài nguyên giữa các CR chạy song song trong cùng khung thời gian.
+    - Giới hạn tỷ lệ tác động: Không cho phép tác động vượt quá **10% số lượng trạm/node AGG/CT** trên cùng một khu vực/tỉnh trong một đêm.
+  - `Unified CAB Evaluation Report`: Tổng hợp kết quả thành biên bản thẩm định CAB đạt chuẩn Viettel Networks.
 
-The pilot preserves controls whose importance does not depend on daily volume:
+### Pipeline 5: Serving & Approval Pipeline (Phục vụ & Phân cấp phê duyệt)
+- **Thành phần:**
+  - `API Gateway` (Nginx reverse proxy, chứng thực, SSL termination).
+  - `Serving Engine` (FastAPI backend endpoints).
+  - `Approval Matrix`: Ma trận phân quyền phê duyệt theo mức độ rủi ro (R1: Ban TGĐ Tập đoàn / Tổng Công ty; R2: Giám đốc Trung tâm; R3: Lãnh đạo Phòng).
 
-- strict Pydantic API and topology contracts;
-- canonical identity, provenance, freshness, environment, lifecycle, and ingestion metadata;
-- deterministic versioned rules with explainable evidence;
-- immutable analysis history separate from topology state;
-- request fingerprints and `Idempotency-Key` replay protection;
-- request correlation through `X-Request-ID`;
-- liveness and dependency-aware readiness endpoints;
-- bounded combined requests (maximum 20 CRs);
-- explicit connection-pool/retry timeouts, non-root API execution, persistent storage, and localhost-only port exposure.
+### Pipeline 6: Observability & Audit (Giám sát & Lưu vết)
+- **Thành phần:**
+  - `OpenTelemetry Logs`: Gán `X-Request-ID` xuyên suốt toàn bộ vòng đời phân tích CR.
+  - `Neo4j Audit History` (`app/graph/neo4j_analysis_store.py`): Lưu trữ toàn bộ snapshot bằng chứng, đồ thị lan truyền tại thời điểm thẩm định.
+  - `Executive Dashboard` (`app/static/index.html` & `app.js`): Giao diện trực quan hóa đồ thị Cytoscape, bộ lọc CR, cây thư mục hồ sơ và chi tiết từng phát hiện vi phạm.
 
-The intentionally small deployment uses one Neo4j Community instance, one API process, synchronous analysis, and mock adapters. At 20 CRs/day, a queue, cluster, and horizontal API scaling would add complexity without improving the proof.
+### Pipeline 7: Rule Registry & Test Harness (Kho luật & Kiểm thử hồi quy)
+- **Thành phần:**
+  - `Rule Registry`: Bộ quy tắc định dạng JSON (`cab_rules_1703.json`, `cab_rules_bo_ip.json`).
+  - `Golden Corpus 9 CR`: Bộ hồ sơ mẫu thực tế dùng để benchmark và nghiệm thu chất lượng hệ thống.
+  - `Pytest Harness`: Bộ kiểm thử tự động gồm **118 test cases** bảo vệ toàn vẹn logic nghiệp vụ.
 
-Dependency direction is handled explicitly. The fact `Billing -[:DEPENDS_ON]-> Payment` is stored in its natural direction, but a Payment outage propagates through the incoming edge to Billing. Conversely, Payment going down never propagates outward to `payment-db`; that edge describes how a database failure could affect Payment, not the reverse.
+---
 
-## Start the lab
+## 5. Làm rõ tiến hóa mã nguồn & Giải quyết xung đột kiến trúc
 
-The checked-in `.env` contains lab-only defaults. All published ports bind to `127.0.0.1`; change the Neo4j password and put authenticated TLS ingress in front of the API before any remote deployment.
+Trong quá trình phát triển dự án qua nhiều giai đoạn (kết hợp các chu kỳ phát triển với Antigravity và trợ lý kỹ thuật), codebase có sự chuyển dịch từ bản thử nghiệm ban đầu sang hệ thống viễn thông thực tế:
 
+| Khía cạnh | Giai đoạn 1: Thử nghiệm Cloud Lab (Gốc) | Giai đoạn 2: Nền tảng AutoCAB BO IP (Hiện tại) | Cơ chế dung hòa / Trạng thái trong Repo |
+| :--- | :--- | :--- | :--- |
+| **Mô hình đối tượng** | `ChangeRequest` (`app/impact/models.py`) hướng tới hành động cloud: `REBOOT_HOST`, `POWER_OFF_VM`, `MIGRATE_VM`. | `BOIPNormalizedCR` (`app/rules/bo_ip_models.py`) hướng tới CLI viễn thông: `SHUTDOWN_INTERFACE`, `CONFIG_BGP`, `VRF_MIGRATION`. | Hai mô hình tồn tại song song: `ChangeRequest` phục vụ demo mô phỏng lan truyền Cloud; `BOIPNormalizedCR` là đích chuẩn hóa cho hồ sơ MOP IP viễn thông. |
+| **Schema Đồ thị** | Cloud V1 Schema: `Host`, `VM`, `Service`, `Database`, `Rack`, `Site` (`app/graph/schema.py`). | Telecom V2 Schema: 12 Node Contracts bao gồm `Device`, `NetworkInterface`, `Circuit`, `VRF`, `BGP`, `VLAN` (`app/graph/contracts.py`). | `app/graph/contracts.py` đã định nghĩa đủ Pydantic model và Cypher constraints; dữ liệu Seed hiện tại chạy song song cả 2 tập nhãn. |
+| **Quy tắc Thẩm định** | Logic phụ thuộc dịch vụ cơ bản (Service A depends on Service B). | Bộ luật cứng toàn diện theo **Quyết định 1703/QĐ-VTNet** (`app/rules/cab_deterministic_engine.py`). | Engine 1703 là chuẩn nghiệm thu chính cho nghiệp vụ CAB Viettel Networks. |
+| **Cơ chế bóc tách** | Đọc file JSON mẫu (`data/cr.json`). | `MOPParser` (Excel/Word) + `bo_ip_extractor.py` (DeepSeek Modal LLM). | Luồng `/api/cr-packages/process` hiện gọi `MOPParser`. Module LLM `bo_ip_extractor.py` nằm độc lập để sẵn sàng ghép nối. |
+
+---
+
+## 6. Hướng dẫn cài đặt & Khởi chạy (Quick Start)
+
+### Yêu cầu hệ thống
+- Linux (Ubuntu 22.04 LTS khuyến nghị) hoặc macOS.
+- Python 3.12+ (đã cài `python3.12-venv`).
+- Docker & Docker Compose v2+.
+- Neo4j 5.x (nếu chạy không qua Docker).
+
+### Cách 1: Khởi chạy toàn bộ qua Docker Compose (Khuyến nghị)
 ```bash
+# Clone repository và di chuyển vào thư mục dự án
+git clone https://github.com/tDn412/AutoCABybara.git cloud-impact-lab
 cd cloud-impact-lab
+
+# Khởi chạy cụm dịch vụ (FastAPI App + Neo4j Community)
 docker compose up -d --build
+
+# Kiểm tra trạng thái các containers
 docker compose ps
 ```
+- **Web UI & Dashboard:** Mở trình duyệt tại [http://localhost:8000](http://localhost:8000)
+- **FastAPI OpenAPI Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Neo4j Browser Console:** [http://localhost:7474](http://localhost:7474) (Mặc định: `neo4j / labpassword123`)
 
-Seed the graph (safe to run repeatedly):
-
+### Cách 2: Khởi chạy môi trường phát triển cục bộ (Local Dev)
 ```bash
-docker compose exec cab-impact-api python scripts/seed_graph.py
+# 1. Tạo và kích hoạt môi trường ảo Python 3.12
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 2. Cài đặt các thư viện phụ thuộc
+pip install --upgrade pip
+pip install -r requirements.txt
+
+# 3. Khởi chạy riêng Neo4j container
+docker compose up -d neo4j
+
+# 4. Chạy ứng dụng FastAPI với live-reload
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Expected output:
+---
+
+## 7. Kiểm thử & Tiêu chuẩn chất lượng (Testing & Verification)
+
+Dự án sở hữu bộ kiểm thử tự động toàn diện kiểm soát chất lượng từ tầng cú pháp file MOP, schema graph, luật 1703 đến giao diện frontend:
+
+```bash
+# Kích hoạt virtualenv
+source .venv/bin/activate
+
+# 1. Chạy toàn bộ 118 unit & integration test cases
+pytest tests/ -v
+
+# 2. Chạy riêng bộ kiểm tra quy định 1703 (31 tests)
+pytest tests/test_cab_deterministic_engine.py -v
+
+# 3. Chạy riêng bộ kiểm tra bóc tách hồ sơ MOP & Edge Cases
+pytest tests/test_cr_package_intake.py tests/test_cr_edge_cases.py -v
+
+# 4. Kiểm tra hợp đồng đồ thị Telecom V2 (12 Node Contracts)
+pytest tests/test_graph_v2_contracts.py -v
+
+# 5. Kiểm tra hợp đồng animation frontend (Node.js)
+node tests/frontend_animation.test.cjs
+```
+
+**Kết quả kiểm thử thực tế (22/09/2026):**
+```text
+======================= 118 passed, 1 warning in 23.41s ========================
+✔ builds propagation waves in deterministic rule order (1.90ms)
+✔ explains the replica threshold in the service step (0.32ms)
+✔ deduplicates path edges and reveals each edge with its target step (0.61ms)
+✔ groups parallel targets into one propagation wave (0.34ms)
+ℹ tests 4 | pass 4 | fail 0 | cancelled 0
+```
+
+---
+
+## 8. Cấu trúc thư mục mã nguồn (Project Structure)
 
 ```text
-Hosts created
-VMs created
-ServiceInstances created
-Services created
-Dependencies created
-Graph seed completed
+cloud-impact-lab/
+├── app/
+│   ├── adapters/            # Adapters nạp dữ liệu (NetBox 3.1.7, NetBox Webhook)
+│   ├── api/                 # Endpoints FastAPI:
+│   │   ├── cr_packages.py   # Tiếp nhận và xử lý hồ sơ CR (folder/zip)
+│   │   ├── graph.py         # Truy vấn topology đồ thị Neo4j
+│   │   ├── impact.py        # Kích hoạt mô phỏng thẩm định tác động
+│   │   └── review_queue.py  # Hàng đợi đối soát kỹ sư
+│   ├── graph/               # Tầng lưu trữ đồ thị (Schema V1, Contracts V2, Cypher repo)
+│   ├── impact/              # Bộ máy phân tích tác động (Propagation, Rules, Conflict Detector)
+│   ├── intake/              # Bộ thẩm định hồ sơ đầu vào (File Inventory, Classifier, SHA-256)
+│   ├── mop/                 # Parser MOP Excel & GUIDE Word, Linter, Copilot
+│   ├── parsers/             # Hybrid BO IP Extractor (DeepSeek Modal LLM + Regex)
+│   ├── rules/               # Bộ máy thẩm định QĐ 1703 (Deterministic Engine, BOIP Models)
+│   ├── static/              # Giao diện Web (Cytoscape Graph UI, CSS, Dashboard JS)
+│   ├── config.py            # Cấu hình hệ thống & biến môi trường
+│   └── main.py              # Điểm khởi tạo FastAPI Application
+├── data/                    # Dữ liệu mẫu (CR mock, Golden Corpus)
+├── docs/                    # Tài liệu kỹ thuật chi tiết:
+│   ├── images/              # Sơ đồ kiến trúc (autocab_architecture_schema_2026.png)
+│   ├── AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md  # Báo cáo tiến độ & hiện trạng
+│   ├── AUTOCAB_TECHNICAL_REPORT_2026-09-21.md       # Báo cáo kỹ thuật tổng thể
+│   ├── dcim_netbox317_ingestion.md                  # Đặc tả tích hợp NetBox 3.1.7
+│   └── dcim_netbox317_ingestion.docx                # Văn bản Word chuẩn Viettel
+├── scripts/                 # Scripts tự động hóa (sinh ảnh schema, render docx)
+├── tests/                   # Bộ 118 automated test cases
+├── docker-compose.yml       # Khởi chạy Docker cụm dịch vụ
+├── requirements.txt         # Khai báo thư viện phụ thuộc Python
+└── README.md                # Tài liệu tổng quan dự án (File hiện tại)
 ```
 
-The same operations are available over HTTP:
+---
 
-```bash
-curl -X POST http://localhost:8000/api/graph/reset
-curl -X POST http://localhost:8000/api/graph/seed
-curl http://localhost:8000/api/graph/master
-```
+## 9. Danh mục tài liệu kỹ thuật liên quan
 
-Seeding validates every mock source record against its resource contract and aborts on missing or malformed production fields.
-
-## URLs
-
-- Impact visualization: <http://localhost:8000/>
-- OpenAPI docs: <http://localhost:8000/docs>
-- Neo4j Browser: <http://localhost:7474>
-- Bolt: `bolt://localhost:7687`
-
-Neo4j Browser login uses the `NEO4J_USER` and `NEO4J_PASSWORD` values in `.env` (`neo4j` / `change-me` by default).
-
-### Step-by-step impact animation
-
-After a single or combined analysis, the Impact Graph automatically plays the deterministic propagation waves in rule order:
-
-```text
-Change effect → Host to VM → VM to ServiceInstance
-              → Service replica calculation → Hard dependent service
-```
-
-The playback bar shows the active rule and its evidence summary. Use **Pause/Play**, **Previous**, **Next**, the step markers, speed selector, or **Show final**. Parallel effects at the same frontier depth are displayed in one wave. Switching to Master Graph pauses playback; Reset View removes only the simulation overlay.
-
-Useful Browser queries:
-
-```cypher
-MATCH (n)-[r]->(m)
-RETURN n, r, m;
-```
-
-```cypher
-MATCH (vm:VM)-[:RUNS_ON]->(h:Host {id: 'host:compute-17'})
-RETURN vm, h;
-```
-
-```cypher
-MATCH (dependent:Service)-[r:DEPENDS_ON]->(dependency)
-RETURN dependent, r.dependency_type, dependency;
-```
-
-## Run CR-001
-
-Use the selector in the web UI or call:
-
-```bash
-curl -s http://localhost:8000/api/cr \
-  | jq '.[] | select(.id == "CR-001")' \
-  | curl -s http://localhost:8000/api/impact/analyze \
-      -H 'Content-Type: application/json' \
-      -H 'Idempotency-Key: cab-cr-001-v1' \
-      -H 'X-Request-ID: operator-session-001' \
-      --data-binary @-
-```
-
-Expected affected states:
-
-```text
-host:compute-17                    UNAVAILABLE
-vm:payment-vm-01                  UNAVAILABLE
-service-instance:payment-01       UNAVAILABLE
-service:payment                    DEGRADED
-```
-
-Billing, Payment's database/cache/queue, ownership, and location remain contextual and unaffected.
-
-If the same idempotency key and body are retried, the original analysis is returned with:
-
-```text
-Idempotency-Replayed: true
-```
-
-Reusing the key with a different payload returns HTTP `409`.
-
-## Run combined CR-001 + CR-002
-
-```bash
-curl -s http://localhost:8000/api/cr \
-  | jq '{crs: [.[] | select(.id == "CR-001" or .id == "CR-002")]}' \
-  | curl -s http://localhost:8000/api/impact/analyze-combined \
-      -H 'Content-Type: application/json' \
-      -H 'Idempotency-Key: cab-wave-001-002-v1' \
-      --data-binary @-
-```
-
-Two Payment instances become unavailable. Only one of three remains, below `minimum_available_replicas=2`, so Payment becomes `UNAVAILABLE`. The engine then follows the incoming hard dependency and marks Billing `UNAVAILABLE`.
-
-## Additional CR edge cases
-
-`CR-003` reboots `compute-35`, which hosts both `payment-vm-03` and `billing-vm-01`. Payment loses one of three replicas and is only `DEGRADED`; Billing loses its sole replica and is `UNAVAILABLE`. This demonstrates that one physical failure domain can produce different service states according to each service's HA policy.
-
-```bash
-curl -s http://localhost:8000/api/cr \
-  | jq '.[] | select(.id == "CR-003")' \
-  | curl -s http://localhost:8000/api/impact/analyze \
-      -H 'Content-Type: application/json' \
-      -H 'Idempotency-Key: cab-cr-003-v1' \
-      --data-binary @-
-```
-
-Automated edge-case coverage also verifies:
-
-- two different CR IDs targeting the same host do not double-count replica loss;
-- a missing target is rejected;
-- a `HOST` target declaration cannot point to a VM;
-- empty combined analyses and duplicate CR IDs are rejected;
-- invalid scheduling windows (`end_time <= start_time`) are rejected;
-- the exact minimum-replica boundary remains `DEGRADED`, not `UNAVAILABLE`.
-
-## Propagation rules
-
-The engine uses a multi-source FIFO frontier and only these allowed transitions:
-
-1. `Host UNAVAILABLE` → VMs hosted on it are `UNAVAILABLE`.
-2. `VM UNAVAILABLE` → ServiceInstances on it are `UNAVAILABLE`.
-3. An unavailable instance triggers a service-wide replica calculation. Some loss with enough remaining replicas is `DEGRADED`; fewer than `minimum_available_replicas` is `UNAVAILABLE`.
-4. Only `Service UNAVAILABLE` traverses incoming `DEPENDS_ON` edges, and only when `dependency_type=hard`.
-
-`OWNED_BY`, `LOCATED_IN`, `USES`, and outbound service-to-resource dependencies do not propagate this outage. A degraded dependency also stops propagation in this prototype.
-
-Every affected entity includes a reason, an ordered path from a CR target, and structured rule evidence. Service replica evidence includes total, unavailable IDs and paths, remaining replicas, and the minimum required.
-
-## Analysis audit history
-
-Each completed analysis records its input fingerprint, CR IDs, creation time, request ID, engine version, rule-set version, affected count, findings, paths, and evidence.
-
-```bash
-curl 'http://localhost:8000/api/impact/analyses?limit=20'
-curl 'http://localhost:8000/api/impact/analyses/ANALYSIS_ID'
-```
-
-Inspect the separation in Neo4j Browser:
-
-```cypher
-MATCH (a:ImpactAnalysis)-[:HAS_FINDING]->(f:ImpactFinding)-[:ABOUT]->(entity)
-RETURN a, f, entity;
-```
-
-## Tests
-
-Unit tests use an in-memory `GraphRepository`, proving that the rules are independent of Neo4j:
-
-```bash
-docker compose run --rm cab-impact-api pytest -q
-```
-
-They cover the single reboot, combined overlap, shared-host failure domains, duplicate targets, invalid CRs, wrong-direction dependency protection, context-edge protection, change effects, and evidence paths.
-
-For end-to-end health checks after startup:
-
-```bash
-curl http://localhost:8000/api/health/live
-curl http://localhost:8000/api/health/ready
-docker compose logs --no-color cab-impact-api neo4j
-```
-
-Every HTTP response includes `X-Request-ID`. If the caller supplies that header, the value is preserved through logs and the stored analysis.
-
-## Reset and stop
-
-The UI's **Reset View** clears only the ephemeral impact overlay. To delete persisted graph nodes:
-
-```bash
-docker compose exec cab-impact-api python scripts/reset_graph.py
-```
-
-Stop containers while retaining Neo4j data:
-
-```bash
-docker compose down
-```
-
-Remove containers and the lab volumes only when the persisted graph is no longer needed:
-
-```bash
-docker compose down -v
-```
-
-## Multi-change engine
-
-The engine now exposes an action catalog via `GET /api/change-types`. Actions are
-validated by target-specific handlers and report `SUPPORTED`, `PARTIAL`, or
-`PLANNED`; unsupported or incomplete input is never treated as safe. Results
-include analysis status, effects, evidence, stop conditions, and timeline steps.
-
-Examples covered by the catalog include host drain/patch, VM restart/migrate,
-rolling deploy and scaling, database failover/schema changes, cache and queue
-operations, load-balancer target drain, route/firewall changes, DNS, IAM,
-secret rotation, configuration, and feature flags. The first six scenarios are
-the demo gate; the remaining actions deliberately expose partial capability
-until their adapter data is present.
-
-Use the deterministic scheduler and midnight batch worker with:
-
-```bash
-curl -X POST http://localhost:8000/api/schedules/preview -H 'content-type: application/json' -d '{"changes":[],"window_start":"2026-08-28T00:00:00+07:00"}'
-curl -X POST http://localhost:8000/api/batches/run -H 'content-type: application/json' -d '{"batch_date":"2026-08-28","dry_run":true}'
-python scripts/continuous_generator.py --count 20 --actions REBOOT,DRAIN,MIGRATE,ROLLING_DEPLOY,FAILOVER
-```
-
-The generator persists CRs only through `POST /api/cr`; Neo4j is the source of
-truth and JSON files are seed inputs. Cytoscape.js is pinned locally at
-`app/static/vendor/cytoscape.min.js`, so the dashboard also works with network
-access disabled. For large topologies the UI should render the affected
-subgraph returned by the analysis rather than the complete graph.
+1. **Báo cáo tiến độ & Hiện trạng đối chiếu mã nguồn (21/09/2026):**  
+   [`docs/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md`](docs/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md)
+2. **Báo cáo kỹ thuật tổng thể kiến trúc AutoCAB:**  
+   [`docs/AUTOCAB_TECHNICAL_REPORT_2026-09-21.md`](docs/AUTOCAB_TECHNICAL_REPORT_2026-09-21.md)
+3. **Đặc tả kiến trúc tích hợp DCIM / NetBox 3.1.7:**  
+   [`docs/dcim_netbox317_ingestion.md`](docs/dcim_netbox317_ingestion.md) (hoặc bản in [`docs/dcim_netbox317_ingestion.docx`](docs/dcim_netbox317_ingestion.docx))
+4. **Quy định điều hành thay đổi mạng viễn thông:**  
+   Quyết định số `1703/QĐ-VTNet` ban hành bởi Tổng Công ty Mạng lưới Viettel.

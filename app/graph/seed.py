@@ -38,6 +38,10 @@ class GraphSeeder:
             "RUNS_ON", "HAS_INSTANCE", "DEPENDS_ON", "USES", "OWNED_BY", "LOCATED_IN", "TARGETS",
             "SERVES", "ASSOCIATED_WITH", "ROUTES_TO", "PROTECTED_BY", "CONSUMES", "CONFIGURES",
             "USES_SECRET", "GOVERNS", "MEMBER_OF", "EXPOSES", "CONNECTS_TO",
+            "HAS_COMPONENT", "HAS_INTERFACE", "CONNECTED_TO", "TERMINATES", "PROVIDED_BY",
+            "HAS_IP", "BELONGS_TO", "IN_VRF", "CARRIES_VLAN", "BOUND_TO", "USES_POLICY",
+            "APPLIED_TO", "HOSTED_BY", "USES_POOL", "USES_IRULE", "EXPOSED_BY",
+            "REACHABLE_VIA", "PROPOSES", "MODIFIES", "HAS_ARTIFACT",
         }
         if relationship_type not in allowed_types:
             raise ValueError(f"Unsupported relationship type: {relationship_type}")
