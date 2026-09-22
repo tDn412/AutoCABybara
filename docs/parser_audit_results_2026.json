@@ -1,0 +1,500 @@
+{
+  "files_audit": [
+    {
+      "file": "CR Manual/143558379_VNM.BO.INTRANET.SW.CIS.Reboot to fix high memory bug.Formtest.xlsx",
+      "title": "143558379_VNM.BO.INTRANET.SW.CIS.Reboot to fix high memory bug.Formtest.xlsx",
+      "domain": "IP",
+      "action": "REBOOT",
+      "mop_parser": {
+        "nodes_count": 0,
+        "nodes": [],
+        "pre_checks": 0,
+        "execution_steps": 0,
+        "rollback_steps": 0,
+        "post_checks": 0,
+        "kpi_metrics": 0,
+        "paired_commands": 0,
+        "rollback_symmetry_percent": 0
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 0,
+        "nodes": [],
+        "executors_count": 0,
+        "tools_count": 0,
+        "kpi_thresholds": 0
+      },
+      "cab_verdict": {
+        "decision": "NO_NODES",
+        "is_blocked": true,
+        "violations": [
+          "Không bóc tách được node mạng đích"
+        ]
+      }
+    },
+    {
+      "file": "CR Manual/143558482_VNM.BO.INTRANET.SW.CIS.Reboot to fix high memory bug.xlsx",
+      "title": "VNM.BO.INTRANET.SW.CIS.Reboot to fix high memory bug",
+      "domain": "INTRANET",
+      "action": "REBOOT",
+      "mop_parser": {
+        "nodes_count": 1,
+        "nodes": [
+          "HLC9102.ISP.N3172.GOM.02 (10.60.59.35)"
+        ],
+        "pre_checks": 5,
+        "execution_steps": 172,
+        "rollback_steps": 63,
+        "post_checks": 4,
+        "kpi_metrics": 0,
+        "paired_commands": 181,
+        "rollback_symmetry_percent": 36.6
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 1,
+        "nodes": [
+          "HLC9102.ISP.N3172.GOM.02 (10.60.59.35)"
+        ],
+        "executors_count": 0,
+        "tools_count": 3,
+        "kpi_thresholds": 0
+      },
+      "cab_verdict": {
+        "decision": "REQUIRES_ROOM_LEAD",
+        "is_blocked": false,
+        "approval_level": "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt",
+        "violations_count": 0,
+        "violations": [],
+        "passed_rules_count": 4
+      }
+    },
+    {
+      "file": "CR VIPA/9014319_0_1232834445_CR_NORMAL_IP_20025623024_KPI.xlsx",
+      "title": "CR_NORMAL_IP_20025623024_KPI",
+      "domain": "IP",
+      "action": "REBOOT",
+      "mop_parser": {
+        "nodes_count": 1,
+        "nodes": [
+          "lake_hive@ _10000 (10.255.58.20)"
+        ],
+        "pre_checks": 2,
+        "execution_steps": 55,
+        "rollback_steps": 0,
+        "post_checks": 1,
+        "kpi_metrics": 0,
+        "paired_commands": 58,
+        "rollback_symmetry_percent": 0.0
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 1,
+        "nodes": [
+          "lake_hive@10.255.58.20_10000(10.255.58.20) (10.255.58.20)"
+        ],
+        "executors_count": 0,
+        "tools_count": 0,
+        "kpi_thresholds": 1
+      },
+      "cab_verdict": {
+        "decision": "REQUIRES_ROOM_LEAD",
+        "is_blocked": false,
+        "approval_level": "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt",
+        "violations_count": 0,
+        "violations": [],
+        "passed_rules_count": 4
+      }
+    },
+    {
+      "file": "CR VIPA/91849547_VNM.BO.INTRANET_IPBN_CLOUD.SW_FW_PE.CIS_FTG.Moving Old IT System to Cloud.Formtest.xlsx",
+      "title": "91849547_VNM.BO.INTRANET_IPBN_CLOUD.SW_FW_PE.CIS_FTG.Moving Old IT System to Cloud.Formtest.xlsx",
+      "domain": "IP",
+      "action": "REBOOT",
+      "mop_parser": {
+        "nodes_count": 0,
+        "nodes": [],
+        "pre_checks": 0,
+        "execution_steps": 0,
+        "rollback_steps": 0,
+        "post_checks": 0,
+        "kpi_metrics": 0,
+        "paired_commands": 0,
+        "rollback_symmetry_percent": 0
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 0,
+        "nodes": [],
+        "executors_count": 0,
+        "tools_count": 0,
+        "kpi_thresholds": 0
+      },
+      "cab_verdict": {
+        "decision": "NO_NODES",
+        "is_blocked": true,
+        "violations": [
+          "Không bóc tách được node mạng đích"
+        ]
+      }
+    },
+    {
+      "file": "CR VIPA/91849771_Checklist ping.xlsx",
+      "title": "91849771_Checklist ping.xlsx",
+      "domain": "IP",
+      "action": "REBOOT",
+      "mop_parser": {
+        "nodes_count": 0,
+        "nodes": [],
+        "pre_checks": 0,
+        "execution_steps": 0,
+        "rollback_steps": 0,
+        "post_checks": 0,
+        "kpi_metrics": 0,
+        "paired_commands": 0,
+        "rollback_symmetry_percent": 0
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 0,
+        "nodes": [],
+        "executors_count": 0,
+        "tools_count": 0,
+        "kpi_thresholds": 0
+      },
+      "cab_verdict": {
+        "decision": "NO_NODES",
+        "is_blocked": true,
+        "violations": [
+          "Không bóc tách được node mạng đích"
+        ]
+      }
+    },
+    {
+      "file": "CR VIPA/934299_0_3765150_SR_VN_20260821_1730966.xlsx",
+      "title": "VNM.BO.INTRANET_IPBN_CLOUD.SW_FW_PE.CIS_FTG.Moving Old IT System to Cloud",
+      "domain": "IPBN",
+      "action": "REBOOT",
+      "mop_parser": {
+        "nodes_count": 2,
+        "nodes": [
+          "HLC9106SER05_OLD (10.60.249.249)",
+          "HLC9106SER06_OLD (10.60.249.250)"
+        ],
+        "pre_checks": 12,
+        "execution_steps": 24,
+        "rollback_steps": 8,
+        "post_checks": 11,
+        "kpi_metrics": 5,
+        "paired_commands": 47,
+        "rollback_symmetry_percent": 33.3
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 2,
+        "nodes": [
+          "HLC9106SER05_OLD (10.60.249.249)",
+          "HLC9106SER06_OLD (10.60.249.250)"
+        ],
+        "executors_count": 0,
+        "tools_count": 3,
+        "kpi_thresholds": 8
+      },
+      "cab_verdict": {
+        "decision": "REQUIRES_ROOM_LEAD",
+        "is_blocked": false,
+        "approval_level": "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt",
+        "violations_count": 0,
+        "violations": [],
+        "passed_rules_count": 4
+      }
+    },
+    {
+      "file": "CR VIPA/934421_0_3765150_SR_VN_20260821_1730966.xlsx",
+      "title": "VNM.BO.INTRANET_IPBN_CLOUD.SW_FW_PE.CIS_FTG.Moving Old IT System to Cloud",
+      "domain": "IPBN",
+      "action": "REBOOT",
+      "mop_parser": {
+        "nodes_count": 2,
+        "nodes": [
+          "HLC9106SER05_OLD (10.60.249.249)",
+          "HLC9106SER06_OLD (10.60.249.250)"
+        ],
+        "pre_checks": 12,
+        "execution_steps": 24,
+        "rollback_steps": 8,
+        "post_checks": 11,
+        "kpi_metrics": 5,
+        "paired_commands": 47,
+        "rollback_symmetry_percent": 33.3
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 2,
+        "nodes": [
+          "HLC9106SER05_OLD (10.60.249.249)",
+          "HLC9106SER06_OLD (10.60.249.250)"
+        ],
+        "executors_count": 0,
+        "tools_count": 3,
+        "kpi_thresholds": 8
+      },
+      "cab_verdict": {
+        "decision": "REQUIRES_ROOM_LEAD",
+        "is_blocked": false,
+        "approval_level": "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt",
+        "violations_count": 0,
+        "violations": [],
+        "passed_rules_count": 4
+      }
+    },
+    {
+      "file": "VNM.BO.DCN.CORE_LAYER.CIS.CONFIG VRF VXLAN SWITCH LEAF.MOP.xlsx",
+      "title": "VNM.BO.DCN.CORE_LAYER.CIS.CONFIG VRF VXLAN SWITCH LEAF",
+      "domain": "DCN",
+      "action": "ADD_ROUTE",
+      "mop_parser": {
+        "nodes_count": 10,
+        "nodes": [
+          "GVM9104LEA15 (None)",
+          "GVM9104LEA16 (None)",
+          "GVM9104LEA17 (None)"
+        ],
+        "pre_checks": 8,
+        "execution_steps": 138,
+        "rollback_steps": 36,
+        "post_checks": 7,
+        "kpi_metrics": 5,
+        "paired_commands": 153,
+        "rollback_symmetry_percent": 26.1
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 10,
+        "nodes": [
+          "GVM9104LEA15 (None)",
+          "GVM9104LEA16 (None)",
+          "GVM9104LEA17 (None)"
+        ],
+        "executors_count": 0,
+        "tools_count": 3,
+        "kpi_thresholds": 8
+      },
+      "cab_verdict": {
+        "decision": "REQUIRES_ROOM_LEAD",
+        "is_blocked": false,
+        "approval_level": "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt",
+        "violations_count": 0,
+        "violations": [],
+        "passed_rules_count": 4
+      }
+    },
+    {
+      "file": "VNM.BO.INTRANET.FW.JUN.Configuring network Mysign_VPBank.MOP.xlsx",
+      "title": "VNM.BO.INTRANET.FW.JUN.Configuring network Mysign_VPBank",
+      "domain": "INTRANET",
+      "action": "UPDATE_CONFIG",
+      "mop_parser": {
+        "nodes_count": 2,
+        "nodes": [
+          "Khu vực phục vụ (None)",
+          "VNM (None)"
+        ],
+        "pre_checks": 18,
+        "execution_steps": 195,
+        "rollback_steps": 185,
+        "post_checks": 17,
+        "kpi_metrics": 0,
+        "paired_commands": 230,
+        "rollback_symmetry_percent": 94.9
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 1,
+        "nodes": [
+          "HLC9106.CLOUD.SRX4200.PARTNER.01-02 (10.60.246.156)"
+        ],
+        "executors_count": 0,
+        "tools_count": 3,
+        "kpi_thresholds": 0
+      },
+      "cab_verdict": {
+        "decision": "REQUIRES_ROOM_LEAD",
+        "is_blocked": false,
+        "approval_level": "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt",
+        "violations_count": 0,
+        "violations": [],
+        "passed_rules_count": 4
+      }
+    },
+    {
+      "file": "VNM.BO.INTRANET.LB.F5.DELETE NODE ON mBCCS.MOP.xlsx",
+      "title": "VNM.BO.INTRANET.LB.F5.DELETE NODE ON EXISTENCE POOL LB ON F5 DEVICE",
+      "domain": "INTRANET",
+      "action": "REMOVE",
+      "mop_parser": {
+        "nodes_count": 1,
+        "nodes": [
+          "GVM9104LBP01 (10.57.137.119)"
+        ],
+        "pre_checks": 5,
+        "execution_steps": 37,
+        "rollback_steps": 8,
+        "post_checks": 4,
+        "kpi_metrics": 5,
+        "paired_commands": 46,
+        "rollback_symmetry_percent": 21.6
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 1,
+        "nodes": [
+          "GVM9104LBP01 (10.57.137.119)"
+        ],
+        "executors_count": 0,
+        "tools_count": 3,
+        "kpi_thresholds": 8
+      },
+      "cab_verdict": {
+        "decision": "REQUIRES_ROOM_LEAD",
+        "is_blocked": false,
+        "approval_level": "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt",
+        "violations_count": 0,
+        "violations": [],
+        "passed_rules_count": 4
+      }
+    },
+    {
+      "file": "VNM.BO.IP.PE_CGT.JUN.Off PEM and remove PEM node FWHL01.xlsx",
+      "title": "VNM.BO.IP.PE_CGT.JUN.Off PEM and remove PEM node FWHL01.xlsx",
+      "domain": "IP",
+      "action": "REBOOT",
+      "mop_parser": {
+        "nodes_count": 1,
+        "nodes": [
+          "FWHL01 (10.192.14.1)"
+        ],
+        "pre_checks": 0,
+        "execution_steps": 0,
+        "rollback_steps": 0,
+        "post_checks": 0,
+        "kpi_metrics": 5,
+        "paired_commands": 0,
+        "rollback_symmetry_percent": 0
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 1,
+        "nodes": [
+          "FWHL01 (10.192.14.1)"
+        ],
+        "executors_count": 0,
+        "tools_count": 3,
+        "kpi_thresholds": 8
+      },
+      "cab_verdict": {
+        "decision": "REQUIRES_ROOM_LEAD",
+        "is_blocked": false,
+        "approval_level": "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt",
+        "violations_count": 0,
+        "violations": [],
+        "passed_rules_count": 4
+      }
+    },
+    {
+      "file": "VNM.BO.IPBN.PE_GW.JUN_CIS.CHANGE CONFIGURE PORT FOR TATA.xlsx",
+      "title": "VNM.BO.IPBN.PE_GW.JUN_CIS.CHANGE CONFIGURE PORT FOR TATA",
+      "domain": "IPBN",
+      "action": "UPDATE_CONFIG",
+      "mop_parser": {
+        "nodes_count": 4,
+        "nodes": [
+          "Khu vực phục vụ (None)",
+          "Tên vùng phục vụ: VD Huyện/Tỉnh/KV (None)",
+          "VNM (None)"
+        ],
+        "pre_checks": 17,
+        "execution_steps": 118,
+        "rollback_steps": 74,
+        "post_checks": 17,
+        "kpi_metrics": 5,
+        "paired_commands": 152,
+        "rollback_symmetry_percent": 62.7
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 3,
+        "nodes": [
+          "Tên node mạng/IP node mạng/Đường dẫn vào 1 phần mềm (None)",
+          "SGP9102POP03 (None)",
+          "PVN9103.PECD.MX2020.02 (None)"
+        ],
+        "executors_count": 0,
+        "tools_count": 2,
+        "kpi_thresholds": 8
+      },
+      "cab_verdict": {
+        "decision": "REQUIRES_ROOM_LEAD",
+        "is_blocked": false,
+        "approval_level": "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt",
+        "violations_count": 0,
+        "violations": [],
+        "passed_rules_count": 4
+      }
+    },
+    {
+      "file": "VNM.BO.IPBN.PE_GW.JUN_CIS.DECLARE CONNECTION VIETTEL_BICS.xlsx",
+      "title": "VNM.BO.IPBN.PE_GW.JUN_CIS.DECLARE CONNECTION VIETTEL_BICS",
+      "domain": "IPBN",
+      "action": "REBOOT",
+      "mop_parser": {
+        "nodes_count": 4,
+        "nodes": [
+          "Khu vực phục vụ (None)",
+          "Tên vùng phục vụ: VD Huyện/Tỉnh/KV (None)",
+          "VNM (None)"
+        ],
+        "pre_checks": 17,
+        "execution_steps": 277,
+        "rollback_steps": 41,
+        "post_checks": 17,
+        "kpi_metrics": 5,
+        "paired_commands": 311,
+        "rollback_symmetry_percent": 14.8
+      },
+      "bo_ip_extractor": {
+        "nodes_count": 3,
+        "nodes": [
+          "Tên node mạng/IP node mạng/Đường dẫn vào 1 phần mềm (None)",
+          "HKG9102POP01 (None)",
+          "PVN9103.PECD.MX2020.01 (None)"
+        ],
+        "executors_count": 0,
+        "tools_count": 2,
+        "kpi_thresholds": 8
+      },
+      "cab_verdict": {
+        "decision": "REQUIRES_ROOM_LEAD",
+        "is_blocked": false,
+        "approval_level": "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt",
+        "violations_count": 0,
+        "violations": [],
+        "passed_rules_count": 4
+      }
+    }
+  ],
+  "packages_audit": {
+    "CR Manual": {
+      "package_id": "cr-package:bae47ca5-6349-4080-8365-94709ff7e145",
+      "inferred_cr_id": null,
+      "completeness": 100,
+      "status": "REQUIRES_REVIEW",
+      "target_nodes": 1,
+      "paired_commands": 181,
+      "kpi_metrics": 0,
+      "blockers": [
+        "Node đích chưa được đối soát với Master Graph"
+      ]
+    },
+    "CR VIPA": {
+      "package_id": "cr-package:3c8db35c-3954-4ced-8b6d-76b91fd3df51",
+      "inferred_cr_id": null,
+      "completeness": 100,
+      "status": "REQUIRES_REVIEW",
+      "target_nodes": 3,
+      "paired_commands": 105,
+      "kpi_metrics": 5,
+      "blockers": [
+        "Node đích chưa được đối soát với Master Graph"
+      ]
+    }
+  }
+}
