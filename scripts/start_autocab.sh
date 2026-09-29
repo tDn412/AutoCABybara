@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAB_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+DATA_DIR="${LAB_DIR}/data"
+PID_FILE="${DATA_DIR}/autocab.pid"
+VENV_PYTHON="${LAB_DIR}/.venv/bin/python"
+
+# Default configuration
+PORT="${PORT:-8000}"
+HOST="${HOST:-127.0.0.1}"
+WITH_GRAPH="false"
+
+for arg in "$@"; do
+    case "${arg}" in
+        --with-graph)
+            WITH_GRAPH="true"
+            ;;
+        --help|-h)
+            echo "Usage: $0 [--with-graph] [PORT]"
+            echo "  --with-graph: Enable Neo4j connection attempt (requires Neo4j running)"
+            echo "  Default: Core BO CAB workflow always-on (degraded graph mode if Neo4j offline)"
+            exit 0
+            ;;
+        *)
+            if [[ "${arg}" =~ ^[0-9]+$ ]]; then
+                PORT="${arg}"
+            fi
+            ;;
+    esac
+done
+
+if [[ -f "${PID_FILE}" ]]; then
+    OLD_PID="$(cat "${PID_FILE}" 2>/dev/null || true)"
+    if [[ -n "${OLD_PID}" ]] && kill -0 "${OLD_PID}" 2>/dev/null; then
+        echo "AutoCAB is already running with PID ${OLD_PID} on port ${PORT}."
+        exit 0
+    else
+        rm -f "${PID_FILE}"
+    fi
+fi
+
+mkdir -p "${DATA_DIR}/artifacts" "${DATA_DIR}/cab"
+
+echo "============================================================"
+echo " Starting AutoCAB Unified System (FastAPI + CAB Studio Shell)"
+echo " Workspace: ${LAB_DIR}"
+echo " Host: ${HOST}:${PORT}"
+echo " Graph profile: ${WITH_GRAPH}"
+echo "============================================================"
+
+export AUTOCAB_GRAPH_ENABLED="${WITH_GRAPH}"
+export AUTOCAB_CR_DB="${DATA_DIR}/autocab.db"
+export AUTOCAB_ARTIFACT_DIR="${DATA_DIR}/artifacts"
+export AUTOCAB_ADVISOR_DB="${DATA_DIR}/advisor.db"
+
+if [[ ! -x "${VENV_PYTHON}" ]]; then
+    echo "Error: Virtual environment python not found at ${VENV_PYTHON}" >&2
+    exit 1
+fi
+
+cd "${LAB_DIR}"
+
+nohup "${VENV_PYTHON}" -m uvicorn app.main:app \
+    --host "${HOST}" \
+    --port "${PORT}" \
+    --log-level info \
+    > "${DATA_DIR}/autocab.log" 2>&1 &
+
+NEW_PID=$!
+echo "${NEW_PID}" > "${PID_FILE}"
+
+# Wait briefly to confirm startup
+sleep 1
+if kill -0 "${NEW_PID}" 2>/dev/null; then
+    echo "AutoCAB started successfully (PID ${NEW_PID})."
+    echo "Access URL: http://${HOST}:${PORT}/cab/ (CAB Studio) or http://${HOST}:${PORT}/ (Core Dashboard)"
+    echo "Health check: http://${HOST}:${PORT}/api/health"
+    echo "Logs: ${DATA_DIR}/autocab.log"
+else
+    echo "AutoCAB failed to start. Showing last log lines:"
+    tail -n 20 "${DATA_DIR}/autocab.log"
+    rm -f "${PID_FILE}"
+    exit 1
+fi
