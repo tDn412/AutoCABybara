@@ -6,6 +6,8 @@ import pytest
 from pydantic import ValidationError
 
 from app.graph.contracts import validate_node_contract, validate_relationship_contract
+from app.impact.action_registry import validate_change
+from app.impact.models import ProductionChangeRequest
 
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
@@ -82,3 +84,28 @@ def test_unknown_adapter_property_is_rejected() -> None:
 
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
         validate_node_contract("Host", host)
+
+
+def test_demo_crs_are_processable_and_target_existing_topology() -> None:
+    crs = load_json("cr.json")
+    demo_crs = [item for item in crs if item["id"].startswith("CR-900")]
+    topology_ids = {
+        item["id"]
+        for item in [
+            *load_json("hosts.json")["hosts"],
+            *load_json("vms.json"),
+            *load_json("services.json")["services"],
+            *load_json("extended_topology.json")["nodes"],
+        ]
+        if "id" in item
+    }
+    topology_ids.update(
+        item["properties"]["id"]
+        for item in load_json("extended_topology.json")["nodes"]
+    )
+
+    assert {item["id"] for item in demo_crs} == {"CR-9005", "CR-9006", "CR-9007"}
+    for item in demo_crs:
+        cr = ProductionChangeRequest.model_validate(item)
+        assert validate_change(cr).valid
+        assert cr.target_id in topology_ids

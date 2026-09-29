@@ -249,6 +249,7 @@ class MOPParser:
                                 description=str(desc).strip() or "Pre-check verification",
                                 command=cmd_str,
                                 expected_output=str(exp).strip(),
+                                source_ref=f"{s}!{('E' if ws.cell(r, 5).value else 'D')}{r}",
                                 is_symmetric=True,
                                 execution_seconds=3,
                             )
@@ -313,6 +314,7 @@ class MOPParser:
                                 expected_output=str(exp_cell).strip(),
                                 rollback_command=rb_cmd_str,
                                 rollback_expected=str(rb_exp_cell).strip() if rb_cmd_str else None,
+                                source_ref=f"{s}!E{r}",
                                 is_symmetric=bool(rb_cmd_str),
                                 execution_seconds=int(float(sec_cell)) if str(sec_cell).isdigit() else 3,
                             )
@@ -346,6 +348,7 @@ class MOPParser:
                                 description=str(desc).strip() or "Post-check verification",
                                 command=cmd_str,
                                 expected_output=str(exp).strip(),
+                                source_ref=f"{s}!{('E' if ws.cell(r, 5).value else 'D')}{r}",
                                 is_symmetric=True,
                                 execution_seconds=3,
                             )

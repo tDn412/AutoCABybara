@@ -15,7 +15,7 @@
     "approval_status": "PENDING",
     "reason": "[OCS] [Mục 6.1 - TH1 OCS] Khai báo cấu hình rating gói cước 5G FastData Ultra trên cụm OCS Shard 01\nDieu kien dam bao:\n1. Kiem tra cluster OCS: `crm status`\n2. Kiem tra ket noi Diameter: `dia_peer_status`\nCac buoc thuc hien:\n3. Import rate table 5G: `ocs-admin import-rates --package 5G_ULTRA`\n4. Restart rating shard: `systemctl restart ocs-rating-shard01`",
     "rollback_plan": "Phuong an ung cuu:\n3. Rollback: `ocs-admin revert-rates --package 5G_ULTRA`\n4. Rollback: `systemctl restart ocs-rating-shard01`\nThoi gian rollback uoc tinh: 8 phut (Nguong cho phep: 10 phut theo Quy dinh 1703).",
-    "created_at": "2026-09-21T17:29:45.471604+00:00",
+    "created_at": "2026-09-29T18:39:59.011353+00:00",
     "correlation_id": "autocab-cr-001"
   },
   {
@@ -74,5 +74,78 @@
     "rollback_plan": "Phuong an ung cuu:\n1. Khoi phuc route Diameter ve ban ghi mac dinh: `dra-cfg rollback-route --dest compute-17`\nNghiem thu:\n1. Kiem tra thong luong va ma loi: `dra-route-test --verify-all`",
     "created_at": "2026-08-25T08:30:00Z",
     "correlation_id": "ocs-6.1-th2-dra-routing"
+  },
+  {
+    "id": "CR-9005",
+    "action": "ROLLING_DEPLOY",
+    "target_type": "SERVICE",
+    "target_id": "service:payment",
+    "parameters": {
+      "from_version": "payment-2026.08.3",
+      "to_version": "payment-2026.09.1",
+      "max_unavailable": 1,
+      "max_surge": 1,
+      "new_instances_healthy": true
+    },
+    "start_time": "2026-09-24T01:00:00Z",
+    "end_time": "2026-09-24T01:45:00Z",
+    "environment": "production",
+    "requested_by": "payment.sre@viettel.vn",
+    "owner_team": "Payment-Platform",
+    "priority": "HIGH",
+    "risk_level": "MEDIUM",
+    "status": "SCHEDULED",
+    "approval_status": "PENDING",
+    "reason": "Rolling deploy Payment API qua ba replica để kiểm tra đầy đủ đường tác động Service → ServiceInstance → VM → Host → Rack → Site.",
+    "rollback_plan": "Dừng rollout, chuyển traffic về phiên bản payment-2026.08.3 và xác nhận đủ tối thiểu hai replica healthy trong 10 phút.",
+    "created_at": "2026-09-23T02:00:00Z",
+    "correlation_id": "demo-impact-service-9005"
+  },
+  {
+    "id": "CR-9006",
+    "action": "RESTART",
+    "target_type": "VM",
+    "target_id": "vm:payment-vm-01",
+    "parameters": {
+      "recovery_seconds": 180
+    },
+    "start_time": "2026-09-24T02:00:00Z",
+    "end_time": "2026-09-24T02:20:00Z",
+    "environment": "production",
+    "requested_by": "cloud.ops@viettel.vn",
+    "owner_team": "Cloud-Platform-Team",
+    "priority": "HIGH",
+    "risk_level": "HIGH",
+    "status": "SCHEDULED",
+    "approval_status": "PENDING",
+    "reason": "Restart payment-vm-01 để kiểm thử blast radius từ VM tới service instance Payment và chính sách minimum available replicas.",
+    "rollback_plan": "Khởi động VM trên host dự phòng, đăng ký lại payment-instance-01 vào cụm và xác nhận health check trước khi mở traffic.",
+    "created_at": "2026-09-23T02:10:00Z",
+    "correlation_id": "demo-impact-vm-9006"
+  },
+  {
+    "id": "CR-9007",
+    "action": "REPLACE_ROUTE",
+    "target_type": "ROUTE_TABLE",
+    "target_id": "route-table:payment",
+    "parameters": {
+      "affected_service_ids": [
+        "service:payment"
+      ],
+      "remaining_paths": 1
+    },
+    "start_time": "2026-09-24T03:00:00Z",
+    "end_time": "2026-09-24T03:30:00Z",
+    "environment": "production",
+    "requested_by": "network.ops@viettel.vn",
+    "owner_team": "IP-Network-Operations",
+    "priority": "EMERGENCY",
+    "risk_level": "HIGH",
+    "status": "SCHEDULED",
+    "approval_status": "PENDING",
+    "reason": "Thay route chính của Payment API trong khi vẫn duy trì một đường dự phòng để kiểm thử tác động Network → Service → Compute.",
+    "rollback_plan": "Khôi phục next-hop cũ trong route-table:payment, kiểm tra reachability tới Payment API và đối soát lưu lượng trên cả hai đường.",
+    "created_at": "2026-09-23T02:20:00Z",
+    "correlation_id": "demo-impact-route-9007"
   }
 ]

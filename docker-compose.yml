@@ -42,6 +42,9 @@ services:
       NEO4J_CONNECTION_TIMEOUT_SECONDS: ${NEO4J_CONNECTION_TIMEOUT_SECONDS:-5}
       NEO4J_CONNECTION_ACQUISITION_TIMEOUT_SECONDS: ${NEO4J_CONNECTION_ACQUISITION_TIMEOUT_SECONDS:-10}
       NEO4J_MAX_TRANSACTION_RETRY_SECONDS: ${NEO4J_MAX_TRANSACTION_RETRY_SECONDS:-15}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://inference.us-west.modal.direct/v1}
+      LLM_MODEL_NAME: ${LLM_MODEL_NAME:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
@@ -49,6 +52,7 @@ services:
       - ./tests:/workspace/tests
       - ./data:/workspace/data
       - ./BO_IP:/workspace/BO_IP
+      - ./.env:/workspace/.env:ro
     depends_on:
       neo4j:
         condition: service_healthy

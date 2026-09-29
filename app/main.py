@@ -12,8 +12,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.graph import router as graph_router
+from app.api.blast_radius import router as blast_radius_router
 from app.api.cr_packages import router as cr_packages_router
+from app.api.graph import router as graph_router
 from app.api.hyperscale import router as hyperscale_router
 from app.api.impact import router as impact_router
 from app.api.review_queue import router as review_queue_router
@@ -58,6 +59,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(graph_router)
+app.include_router(blast_radius_router)
 app.include_router(cr_packages_router)
 app.include_router(impact_router)
 app.include_router(review_queue_router)

@@ -9,7 +9,11 @@ import json
 from pathlib import Path
 
 base_dir = Path("/home/tu/Documents/AutoCAB/cloud-impact-lab")
-stitch_file = base_dir / "stitch_viettel_noc_cloud_dashboard/viettel_cloud_infrastructure_dcim_monitoring_dashboard/code.html"
+stitch_file = (
+    base_dir
+    / "docs/design/stitch-viettel-noc-cloud-dashboard"
+    / "viettel_cloud_infrastructure_dcim_monitoring_dashboard/code.html"
+)
 dcim_data_file = base_dir / "app/static/dcim_data.json"
 output_file = base_dir / "app/static/dcim_dashboard.html"
 

@@ -1,8 +1,14 @@
 const state = {
   master: { nodes: [], relationships: [] },
+  masterPositions: null,
   crs: [],
+  processedPackages: [],
+  crStage: "waiting",
   capabilities: [],
   impact: null,
+  blastRadius: null,
+  selectedCrId: null,
+  blastRequest: 0,
   mode: "master",
   cy: null,
   animation: {
@@ -45,6 +51,43 @@ const palette = {
   Config: "#758db8",
   FeatureFlag: "#d0a33f",
 };
+
+const iconShapes = {
+  Host: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 15h18M7 6.5h.01M7 12h.01M7 18h.01"/>',
+  VM: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 8h10M7 12h6"/>',
+  Service: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+  Database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  Rack: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 8h14M5 15h14M9 5h.01M9 11h.01M9 18h.01"/>',
+  Site: '<path d="M3 22h18M5 22V5l7-3 7 3v17M9 7v2m6-2v2M9 12v2m6-2v2M9 17v2m6-2v2"/>',
+  CR: '<path d="M6 2h9l4 4v16H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM15 2v5h4M8 12h8M8 16h6"/>',
+  FirewallPolicy: '<path d="M12 2 20 5v6c0 5-3.3 8.5-8 11-4.7-2.5-8-6-8-11V5zM9 12l2 2 4-4"/>',
+  LoadBalancerTarget: '<circle cx="12" cy="5" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M12 7v5M5 16v-4h14v4"/>',
+  Team: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2c0-2.8 2.5-5 6-5s6 2.2 6 5v2M17 5a3 3 0 0 1 0 6m1 2c2 .5 3 2.3 3 5v2"/>',
+  StoragePort: '<path d="M4 7 12 3l8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10M4 12l8 4 8-4"/>',
+  Cache: '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M7 9h10M7 13h7M7 17h4"/>',
+  MessageQueue: '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',
+  DNSRecord: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
+  RouteTable: '<circle cx="5" cy="5" r="2"/><circle cx="19" cy="8" r="2"/><circle cx="7" cy="19" r="2"/><path d="M7 5h6a6 6 0 0 1 6 1M18 10c-2 5-7 3-10 7"/>',
+  Secret: '<circle cx="8" cy="10" r="4"/><path d="m11 13 9 9M16 18l2-2M18 20l2-2"/>',
+  IAMPolicy: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+  Config: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
+  FeatureFlag: '<path d="M5 22V3M5 4c5-3 9 3 14 0v10c-5 3-9-3-14 0"/>',
+  BatchRun: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18M8 15l2 2 5-5"/>',
+};
+iconShapes.ServiceInstance = iconShapes.Service;
+iconShapes.DatabaseSchema = iconShapes.Database;
+iconShapes.LoadBalancerListener = iconShapes.LoadBalancerTarget;
+const iconCache = new Map();
+
+function graphIcon(type, color = "#475467") {
+  const key = `${type}:${color}`;
+  if (!iconCache.has(key)) {
+    const drawing = iconShapes[type] || iconShapes.Config;
+    const svg = `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${drawing}</svg>`;
+    iconCache.set(key, `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`);
+  }
+  return iconCache.get(key);
+}
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -132,6 +175,9 @@ function cyElements() {
         path: impact?.path || [],
         evidence: impact?.evidence || [],
         color: palette[node.type] || "#65758b",
+        icon: graphIcon(node.type),
+        iconActive: graphIcon(node.type, "#ffffff"),
+        iconAccent: graphIcon(node.type, "#b80028"),
       },
       classes,
     };
@@ -162,6 +208,88 @@ function cyElements() {
   return [...nodes, ...relationships];
 }
 
+function blastGraphElements() {
+  const pathNodes = new Set(
+    state.blastRadius.nodes.filter((node) => node.classes === "impact-path").map((node) => node.data.id),
+  );
+  const localNodes = new Set(state.blastRadius.nodes.map((node) => node.data.id));
+  const nearbyNodes = new Set();
+  for (const edge of state.master.relationships) {
+    if (localNodes.has(edge.source) && !localNodes.has(edge.target)) nearbyNodes.add(edge.target);
+    if (localNodes.has(edge.target) && !localNodes.has(edge.source)) nearbyNodes.add(edge.source);
+  }
+  const surroundingNodes = new Set([...nearbyNodes].sort().slice(0, 40));
+  const blastEdges = new Map(state.blastRadius.edges.map((edge) => [edge.data.id, edge]));
+  const nodes = state.master.nodes.map((node) => {
+    const isRoot = node.id === state.selectedCrId;
+    const isPath = pathNodes.has(node.id);
+    const isLocal = localNodes.has(node.id);
+    const classes = [
+      isRoot && "selected-cr",
+      isPath && "impact-path",
+      isLocal && "blast-neighborhood",
+      surroundingNodes.has(node.id) && "blast-surrounding",
+    ].filter(Boolean).join(" ");
+    return {
+      data: { ...node, label: node.name || node.id, icon: graphIcon(node.type), iconActive: graphIcon(node.type, "#ffffff"), iconAccent: graphIcon(node.type, "#b80028") },
+      classes,
+      ...(state.masterPositions?.has(node.id) ? { position: state.masterPositions.get(node.id) } : {}),
+    };
+  });
+  const knownNodes = new Set(nodes.map((node) => node.data.id));
+  for (const node of state.blastRadius.nodes) {
+    if (knownNodes.has(node.data.id)) continue;
+    nodes.push({
+      data: { ...node.data, icon: graphIcon(node.data.type), iconActive: graphIcon(node.data.type, "#ffffff"), iconAccent: graphIcon(node.data.type, "#b80028") },
+      classes: `${node.classes} blast-neighborhood${node.data.id === state.selectedCrId ? " selected-cr" : ""}`,
+    });
+  }
+  const edges = state.master.relationships.map((edge) => ({
+    data: { ...edge, label: edge.type },
+    classes: blastEdges.get(edge.id)?.classes === "impact-path" ? "impact-path" : "",
+  }));
+  const knownEdges = new Set(edges.map((edge) => edge.data.id));
+  for (const edge of state.blastRadius.edges) {
+    if (!knownEdges.has(edge.data.id)) edges.push(edge);
+  }
+  return [...nodes, ...edges];
+}
+
+function layoutBlastNeighborhood(cy) {
+  const root = cy.nodes().filter((node) => node.id() === state.selectedCrId);
+  const localNodes = cy.nodes(".blast-neighborhood, .blast-surrounding");
+  if (!root.length || !localNodes.length) return;
+
+  const localEdges = cy.edges().filter((edge) =>
+    localNodes.has(edge.source()) && localNodes.has(edge.target()),
+  );
+  const otherNodes = cy.nodes().not(localNodes);
+  const otherBounds = otherNodes.length ? otherNodes.boundingBox({ includeLabels: false }) : null;
+
+  localNodes.union(localEdges).layout({
+    name: "breadthfirst",
+    roots: root,
+    directed: true,
+    spacingFactor: 1.6,
+    nodeDimensionsIncludeLabels: true,
+    avoidOverlap: true,
+    padding: 40,
+    animate: false,
+  }).run();
+
+  if (otherBounds) {
+    const localBounds = localNodes.boundingBox({ includeLabels: false });
+    const dx = otherBounds.x2 + 180 - localBounds.x1;
+    const dy = otherBounds.y1 + (otherBounds.h - localBounds.h) / 2 - localBounds.y1;
+    cy.batch(() => {
+      localNodes.forEach((node) => {
+        const position = node.position();
+        node.position({ x: position.x + dx, y: position.y + dy });
+      });
+    });
+  }
+}
+
 function renderGraph() {
   const container = $("#cy");
   if (!container) return;
@@ -171,7 +299,14 @@ function renderGraph() {
     return;
   }
 
-  const elements = cyElements();
+  const blastMode = state.mode === "blast";
+  const elements = blastMode ? blastGraphElements() : cyElements();
+  if (state.mode === "master" && state.masterPositions) {
+    elements.forEach((element) => {
+      const position = state.masterPositions.get(element.data.id);
+      if (position) element.position = position;
+    });
+  }
   if (state.cy) {
     try { state.cy.destroy(); } catch (e) { console.warn(e); }
   }
@@ -180,32 +315,43 @@ function renderGraph() {
     state.cy = cytoscape({
       container,
       elements,
-    style: [
+    style: blastMode ? [
+      { selector: "node", style: { "background-color": "#f2f4f7", "border-color": "#b8c0cb", "border-width": 1, width: 30, height: 30, "background-image": "data(icon)", "background-fit": "contain", "background-width": "60%", "background-height": "60%", label: "data(label)", color: "#64748b", "font-size": 9, "text-valign": "bottom", "text-margin-y": 7, "text-outline-color": "#fff", "text-outline-width": 3, opacity: 0.65 } },
+      { selector: "node.blast-neighborhood, node.blast-surrounding", style: { opacity: 0.85, width: 27, height: 27 } },
+      { selector: "node.impact-path", style: { "background-color": "#ee0033", "border-color": "#b80028", "border-width": 3, "background-image": "data(iconActive)", color: "#b80028", "font-weight": "bold", "font-size": 10, width: 36, height: 36, opacity: 1, "z-index": 10 } },
+      { selector: "node.selected-cr", style: { "background-color": "#fff", "border-color": "#ee0033", "border-width": 4, "background-image": "data(iconAccent)", color: "#b80028", width: 48, height: 48, "font-size": 12, "font-weight": "bold", opacity: 1, "z-index": 20 } },
+      { selector: "edge", style: { width: 1.2, "line-color": "#c4c8ce", "curve-style": "bezier", opacity: 0.4 } },
+      { selector: "edge.impact-path", style: { width: 3.5, "line-color": "#ee0033", "target-arrow-color": "#ee0033", "target-arrow-shape": "triangle", "arrow-scale": 1.1, opacity: 1, "z-index": 9 } },
+    ] : [
       {
         selector: "node",
         style: {
-          "background-color": "data(color)",
+          "background-color": "#f2f4f7",
+          "background-image": "data(icon)",
+          "background-fit": "contain",
+          "background-width": "60%",
+          "background-height": "60%",
           label: "data(label)",
           color: "#0f172a",
           "font-size": 11,
           "font-weight": "600",
           "text-valign": "bottom",
           "text-margin-y": 8,
-          width: 38,
-          height: 38,
+          width: 40,
+          height: 40,
           "border-width": 2,
-          "border-color": "#ffffff",
+          "border-color": "data(color)",
           "text-outline-color": "#ffffff",
           "text-outline-width": 3,
         },
       },
       {
         selector: 'node[impact = "UNAVAILABLE"]',
-        style: { "background-color": "#ef5350", "border-color": "#ffffff", width: 48, height: 48 },
+        style: { "background-color": "#ef5350", "background-image": "data(iconActive)", "border-color": "#ffffff", width: 48, height: 48 },
       },
       {
         selector: 'node[impact = "DEGRADED"]',
-        style: { "background-color": "#f6ad3c", "border-color": "#ffffff", width: 46, height: 46 },
+        style: { "background-color": "#f6ad3c", "background-image": "data(iconActive)", "border-color": "#ffffff", width: 46, height: 46 },
       },
       {
         selector: 'node[impact = "POTENTIAL"]',
@@ -273,23 +419,36 @@ function renderGraph() {
       { selector: ":selected", style: { "overlay-color": "#90cdf4", "overlay-opacity": 0.2 } },
     ],
     layout: {
-      name: state.mode === "impact" ? "breadthfirst" : "cose",
+      name: state.mode === "impact" ? "breadthfirst" : state.masterPositions ? "preset" : "cose",
       directed: true,
       padding: 34,
       animate: false,
       spacingFactor: 1.25,
     },
-    minZoom: 0.3,
+    minZoom: 0.2,
     maxZoom: 2.4,
   });
+    if (state.mode === "master" && !state.masterPositions) {
+      state.masterPositions = new Map(state.cy.nodes().map((node) => [node.id(), { ...node.position() }]));
+    }
+    if (blastMode) layoutBlastNeighborhood(state.cy);
     state.cy.on("tap", "node", (event) => showDetails(event.target.data()));
     if (state.mode === "impact" && state.animation.currentStep >= 0) {
       focusAnimationStep(false);
     }
+    const renderedCy = state.cy;
     setTimeout(() => {
-      if (state.cy) {
-        state.cy.resize();
-        state.cy.fit(undefined, 30);
+      if (state.cy === renderedCy) {
+        renderedCy.resize();
+        if (blastMode) {
+          const focus = renderedCy.nodes(".blast-neighborhood, .blast-surrounding");
+          if (focus.length) {
+            renderedCy.fit(focus, 65);
+            if (renderedCy.zoom() > 1.3) renderedCy.zoom(1.3);
+          }
+        } else {
+          renderedCy.fit(undefined, 30);
+        }
       }
     }, 120);
   } catch (err) {
@@ -420,7 +579,7 @@ function showDetails(data) {
   $("#detail-name").textContent = data.name || data.id;
   const displayProperties = Object.fromEntries(
     Object.entries(data).filter(
-      ([key]) => !["label", "color", "path", "evidence", "reason", "finalImpact", "impactStep"].includes(key),
+      ([key]) => !["label", "color", "icon", "iconActive", "iconAccent", "path", "evidence", "reason", "finalImpact", "impactStep"].includes(key),
     ),
   );
   const values = [
@@ -439,18 +598,44 @@ function showDetails(data) {
 }
 
 function setMode(mode) {
-  if (mode === "impact" && !state.impact) return;
-  if (mode === "master") pauseAnimation();
+  if (mode === "impact" && !state.impact) {
+    if (state.blastRadius) mode = "blast";
+    else return;
+  }
+  if (mode === "blast" && !state.blastRadius) return;
+  if (mode !== "impact") pauseAnimation();
   state.mode = mode;
   $("#master-mode").classList.toggle("active", mode === "master");
-  $("#impact-mode").classList.toggle("active", mode === "impact");
-  $("#graph-title").textContent = mode === "master" ? "Master Knowledge Graph" : "Calculated Impact Graph";
-  $("#mode-label").textContent = mode === "master" ? "Source-of-truth topology" : "Ephemeral simulation overlay";
+  $("#impact-mode")?.classList.toggle("active", mode === "impact" || mode === "blast");
+  $("#graph-title").textContent = mode === "blast" ? `Chuỗi tác động · ${state.selectedCrId}` : mode === "master" ? "Master Knowledge Graph" : "Calculated Impact Graph";
+  $("#mode-label").textContent = mode === "blast" ? "Chuỗi tác động màu đỏ · ngữ cảnh màu xám" : mode === "master" ? "Source-of-truth topology" : "Ephemeral simulation overlay";
   const showAnimation = mode === "impact" && state.animation.steps.length > 0;
   $("#animation-panel").hidden = !showAnimation;
   $(".graph-shell").classList.toggle("animation-visible", showAnimation);
   renderGraph();
   if (showAnimation) renderAnimationPanel();
+}
+
+async function selectCrBlastRadius(crId) {
+  const request = ++state.blastRequest;
+  state.selectedCrId = crId;
+  document.querySelectorAll(".cr-card[data-cr-id]").forEach((card) => {
+    card.classList.toggle("selected", card.dataset.crId === crId);
+  });
+  document.querySelectorAll(".conflict-cr-tag[data-cr-id]").forEach((tag) => {
+    tag.classList.toggle("selected", tag.dataset.crId === crId);
+  });
+  setStatus(`Đang tải chuỗi tác động của ${crId}…`);
+  try {
+    const graph = await api(`/api/v1/cr/${encodeURIComponent(crId)}/blast-radius?include_context=true`);
+    if (request !== state.blastRequest) return;
+    state.blastRadius = graph;
+    if ($("#impact-mode")) $("#impact-mode").disabled = false;
+    setMode("blast");
+    setStatus(`${crId}: tập trung ${graph.nodes.length} nút liên quan trong toàn bộ ${state.master.nodes.length} nút.`);
+  } catch (error) {
+    if (request === state.blastRequest) setStatus(`Không tải được đồ thị ${crId}: ${error.message}`, true);
+  }
 }
 
 function renderKpiBar(queue) {
@@ -462,62 +647,94 @@ function renderKpiBar(queue) {
   $("#conflict-count-pill").textContent = (queue.conflict_groups || []).length;
 }
 
-function renderQueueCards(queue, filter = "REVIEW") {
-  const container = $("#queue-cards-container");
-  if (!container || !queue) return;
+function crLifecycleStage(cr) {
+  const approval = String(cr.approval_status || "PENDING").toUpperCase();
+  const status = String(cr.status || "PENDING").toUpperCase();
+  if (approval === "REJECTED" || ["COMPLETED", "CANCELLED"].includes(status)) return "closed";
+  if (approval === "PENDING" || ["DRAFT", "SUBMITTED", "PENDING"].includes(status)) return "waiting";
+  return "processing";
+}
 
-  let items = queue.items || [];
-  if (filter === "REVIEW") {
-    items = items.filter((it) => it.triage_status === "RED" || it.triage_status === "YELLOW");
-  } else if (filter === "GREEN") {
-    items = items.filter((it) => it.triage_status === "GREEN");
+function allCrListItems(queue) {
+  const items = new Map((queue?.items || []).map((item) => [item.cr_id, item]));
+  for (const cr of state.crs) {
+    items.set(cr.id, { ...(items.get(cr.id) || {}), ...cr, cr_id: cr.id });
   }
+  for (const pkg of state.processedPackages) {
+    if (pkg.status !== "REQUIRES_REVIEW") continue;
+    const crId = pkg.inferred_cr_id || pkg.package_id;
+    if (items.has(crId)) continue;
+    items.set(crId, {
+      cr_id: crId,
+      title: pkg.package_name,
+      action: "Chờ đối soát",
+      target_id: `${pkg.artifacts.length} tệp trong package`,
+      requested_by: pkg.source_system,
+      status: "DRAFT",
+      approval_status: "PENDING",
+      triage_status: "UNKNOWN",
+      package_id: pkg.package_id,
+    });
+  }
+  return [...items.values()];
+}
+
+function renderQueueCards(queue) {
+  const container = $("#queue-cards-container");
+  if (!container) return;
+  const allItems = allCrListItems(queue);
+  const counts = { waiting: 0, processing: 0, closed: 0 };
+  allItems.forEach((item) => { counts[crLifecycleStage(item)] += 1; });
+  $("#cr-list-total").textContent = `${allItems.length} CR`;
+  $("#cr-count-waiting").textContent = counts.waiting;
+  $("#cr-count-processing").textContent = counts.processing;
+  $("#cr-count-closed").textContent = counts.closed;
+  const items = allItems.filter((item) => crLifecycleStage(item) === state.crStage);
 
   if (!items.length) {
-    container.innerHTML = `<p class="loading-text">Không có CR nào trong bộ lọc này.</p>`;
+    container.innerHTML = `<p class="loading-text">Chưa có CR trong mục này.</p>`;
     return;
   }
 
   container.innerHTML = items
     .map((it) => {
-      const triageStatus = String(it.triage_status || "YELLOW").toUpperCase();
-      const statusClass = `status-${triageStatus.toLowerCase()}`;
-      const pillClass = triageStatus.toLowerCase();
-      const mopPillClass = it.mop_status === "PASS" ? "green" : (it.mop_status === "WARNING" ? "yellow" : "red");
-      const timeStr = it.start_time ? `${formatTime(it.start_time)} - ${formatTime(it.end_time)}` : "Chưa xếp lịch";
+      const triageStatus = String(it.triage_status || it.risk_level || "UNKNOWN").toUpperCase();
+      const pillClass = triageStatus === "RED" || triageStatus === "HIGH" || triageStatus === "CRITICAL" ? "red" : triageStatus === "GREEN" || triageStatus === "LOW" ? "green" : "yellow";
+      const timeStr = it.start_time ? `${new Date(it.start_time).toLocaleDateString("vi-VN")} · ${formatTime(it.start_time)}–${formatTime(it.end_time)}` : "Chưa xếp lịch";
       const targetLabel = String(it.target_id || "Chưa xác định").replace(/^[^:]+:/, "");
+      const title = it.title || `${it.action || "CHANGE"} ${targetLabel}`;
+      const owner = it.requested_by || it.owner_team || "Chưa rõ người yêu cầu";
+      const conflict = Boolean(it.conflict_group_id);
 
       return `
-        <div class="cr-card ${statusClass}" data-cr-id="${escapeHtml(it.cr_id)}">
+        <div class="cr-card${state.selectedCrId === it.cr_id ? " selected" : ""}" data-cr-id="${escapeHtml(it.cr_id)}" role="button" tabindex="0" aria-label="Xem đồ thị ${escapeHtml(it.cr_id)}">
           <div class="cr-card-header">
             <span class="cr-id-badge">${escapeHtml(it.cr_id)}</span>
             <span class="tag-pill ${pillClass}">${escapeHtml(triageStatus)}</span>
           </div>
           <div class="cr-card-action">${escapeHtml(it.action || "CHANGE")} ${escapeHtml(targetLabel)}</div>
-          <div class="cr-card-meta">
-            <span>🕒 ${timeStr}</span>
-            <span class="tag-pill ${mopPillClass}">MOP: ${escapeHtml(it.mop_status || "UNKNOWN")}</span>
-          </div>
-          <div class="cr-card-meta">
-            <span>Đơn lẻ: <strong>${escapeHtml(it.single_impact || "UNKNOWN")}</strong></span>
-            <span>Ưu tiên: ${escapeHtml(it.priority || "NORMAL")}</span>
-          </div>
-          <div class="cr-card-footer">
-            <button type="button" class="btn-card-action" data-cr-id="${it.cr_id}">🔍 Phân tích lan truyền</button>
-          </div>
+          <p class="cr-card-description" title="${escapeHtml(title)}">${escapeHtml(title)}</p>
+          <div class="cr-card-meta">${it.package_id ? "Nguồn package" : "Yêu cầu bởi"}: ${escapeHtml(owner)}</div>
+          ${it.package_id ? '<div class="cr-card-meta">Chưa đối soát với Master Graph</div>' : ""}
+          <div class="cr-card-meta"><span>${escapeHtml(timeStr)}</span>${conflict ? '<span class="cr-conflict-tag">Xung đột</span>' : ""}</div>
+          ${it.package_id ? '<div class="cr-card-footer"><span class="cr-card-meta">Đang chờ rà soát</span></div>' : ""}
         </div>
       `;
     })
     .join("");
 
-  container.querySelectorAll(".btn-card-action").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const crId = btn.dataset.crId;
-      const targetCr = state.crs.find((c) => c.id === crId);
-      if (targetCr) runAnalysis([targetCr], false);
-      else setStatus(`Không tìm thấy dữ liệu CR ${crId}`, true);
+  container.querySelectorAll(".cr-card[data-cr-id]").forEach((card) => {
+    if (allItems.find((item) => item.cr_id === card.dataset.crId)?.package_id) return;
+    card.addEventListener("click", () => selectCrBlastRadius(card.dataset.crId));
+    card.addEventListener("keydown", (event) => {
+      if (event.target !== card) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selectCrBlastRadius(card.dataset.crId);
+      }
     });
   });
+
 }
 
 function renderConflictGroups(queue) {
@@ -533,7 +750,7 @@ function renderConflictGroups(queue) {
   container.innerHTML = groups
     .map((g) => {
       const crIds = Array.isArray(g.cr_ids) ? g.cr_ids : [];
-      const crTags = crIds.map((id) => `<span class="conflict-cr-tag">${escapeHtml(id)}</span>`).join(" ");
+      const crTags = crIds.map((id) => `<button type="button" class="conflict-cr-tag${state.selectedCrId === id ? " selected" : ""}" data-cr-id="${escapeHtml(id)}">${escapeHtml(id)}</button>`).join(" ");
       const singleList = Object.entries(g.single_states || {})
         .map(([id, st]) => `<span>${escapeHtml(id)}: <b>${escapeHtml(st)}</b></span>`)
         .join(" · ");
@@ -566,6 +783,10 @@ function renderConflictGroups(queue) {
       `;
     })
     .join("");
+
+  container.querySelectorAll(".conflict-cr-tag[data-cr-id]").forEach((tag) => {
+    tag.addEventListener("click", () => selectCrBlastRadius(tag.dataset.crId));
+  });
 
   container.querySelectorAll(".btn-view-combined").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -607,7 +828,6 @@ function setupTabs() {
   const tabs = [
     { btn: $("#tab-btn-ingest"), pane: $("#tab-pane-ingest") },
     { btn: $("#tab-btn-queue"), pane: $("#tab-pane-queue") },
-    { btn: $("#tab-btn-conflicts"), pane: $("#tab-pane-conflicts") },
     { btn: $("#tab-btn-mop"), pane: $("#tab-pane-mop") },
     { btn: $("#tab-btn-hyperscale"), pane: $("#tab-pane-hyperscale") },
     { btn: $("#tab-btn-ocs"), pane: $("#tab-pane-ocs") },
@@ -643,12 +863,17 @@ function setupTabs() {
     });
   });
 
-  const filterSelect = $("#queue-filter");
-  if (filterSelect) {
-    filterSelect.addEventListener("change", (e) => {
-      renderQueueCards(state.reviewQueue, e.target.value);
+  document.querySelectorAll(".cr-stage-tab").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.crStage = button.dataset.stage;
+      document.querySelectorAll(".cr-stage-tab").forEach((tab) => {
+        const active = tab === button;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-pressed", String(active));
+      });
+      renderQueueCards(state.reviewQueue);
     });
-  }
+  });
 }
 
 /* ==========================================================================
@@ -701,6 +926,7 @@ function setupFolderIntake() {
   const select = $("#btn-select-cr-folder");
   const inspect = $("#btn-inspect-package");
   const process = $("#btn-process-package");
+  const actions = document.querySelector(".folder-intake-actions");
   if (!input || !select || !inspect || !process) return;
   select.addEventListener("click", () => input.click());
   input.addEventListener("change", () => {
@@ -710,6 +936,7 @@ function setupFolderIntake() {
     const total = files.reduce((sum, file) => sum + file.size, 0);
     const root = files[0]?.webkitRelativePath?.split("/")[0] || "CR package";
     $("#folder-intake-empty").hidden = files.length > 0;
+    if (actions) actions.hidden = files.length === 0;
     const summary = $("#folder-intake-summary");
     summary.hidden = files.length === 0;
     summary.textContent = `${root} · ${files.length} tệp · ${(total / 1024 / 1024).toFixed(2)} MB`;
@@ -752,10 +979,37 @@ function setupFolderIntake() {
       state.ingest.package = result.package;
       const targetCount = result.target_nodes.length;
       const commandCount = result.paired_commands.length;
+      const llm = result.llm_parse || { status: "UNAVAILABLE", annotated_steps: 0, total_steps: 0, annotations: [], warnings: ["Không nhận được trạng thái LLM."] };
+      const llmAnnotations = (llm.annotations || []).map((item) => `<li><code>${escapeHtml(item.source_ref)}</code> · <strong>${escapeHtml(item.action_kind)}</strong>${item.phase_suggestion ? ` · ${escapeHtml(item.phase_suggestion)}` : ""} — ${escapeHtml(item.action_description)}<small>Bằng chứng: “${escapeHtml(item.evidence_quote)}” · tin cậy ${Math.round(item.confidence * 100)}%</small></li>`).join("");
+      const llmDetails = `<details class="package-llm-results"><summary>LLM ${escapeHtml(llm.status)} · ${llm.annotated_steps}/${llm.total_steps} bước có chú giải</summary><small>Đây là gợi ý có dẫn chứng; lệnh và giai đoạn gốc từ parser rule không bị thay đổi.</small>${llmAnnotations ? `<ol>${llmAnnotations}</ol>` : ""}${(llm.warnings || []).map((warning) => `<small>${escapeHtml(warning)}</small>`).join("")}</details>`;
       const output = $("#folder-process-result");
       output.hidden = false;
-      output.innerHTML = `<strong>Đã xử lý package</strong><span>${targetCount} node · ${commandCount} cặp lệnh · ${result.kpi_metrics.length} KPI</span><small>${escapeHtml(result.review_blockers.join(" · "))}</small>`;
-      setStatus(`Xử lý hoàn tất; package cần đối soát Master Graph trước khi vào hàng đợi.`);
+      output.innerHTML = `<strong>Đã xử lý package</strong><span>${targetCount} node · ${commandCount} cặp lệnh · ${result.kpi_metrics.length} KPI</span>${llmDetails}<small>${escapeHtml(result.review_blockers.join(" · "))}</small>`;
+      const exportButton = document.createElement("button");
+      exportButton.type = "button";
+      exportButton.className = "secondary-btn package-parser-export";
+      exportButton.textContent = "Tải JSON parser Rule + LLM";
+      exportButton.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(result, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const crName = (result.package.inferred_cr_id || result.package.package_name || "CR")
+          .replace(/[^a-zA-Z0-9._-]+/g, "_");
+        link.href = url;
+        link.download = `${crName}_parser_rule_llm.json`;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+      output.append(exportButton);
+      state.processedPackages = await api("/api/v1/cr-packages");
+      state.crStage = "waiting";
+      document.querySelectorAll(".cr-stage-tab").forEach((tab) => {
+        const active = tab.dataset.stage === "waiting";
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-pressed", String(active));
+      });
+      renderQueueCards(state.reviewQueue);
+      setStatus(`Đã lưu ${result.package.inferred_cr_id || result.package.package_id} vào danh sách CR chờ rà soát Master Graph.`);
     } catch (error) {
       setStatus(`Xử lý package thất bại: ${error.message}`, true);
     } finally {
@@ -1214,10 +1468,21 @@ async function submitStandardizedCR() {
       body: JSON.stringify({ cr: state.ingest.standardizedResult }),
     });
 
-    // Update global state with updated review queue
-    state.reviewQueue = res.queue_summary;
+    // Reload the full records because queue_summary only contains counters.
+    const [crs, reviewQueue] = await Promise.all([
+      api("/api/cr"),
+      api("/api/review-queue"),
+    ]);
+    state.crs = crs;
+    state.reviewQueue = reviewQueue;
+    state.crStage = "waiting";
+    document.querySelectorAll(".cr-stage-tab").forEach((tab) => {
+      const active = tab.dataset.stage === "waiting";
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-pressed", String(active));
+    });
     renderKpiBar(state.reviewQueue);
-    renderQueueCards(state.reviewQueue, "ALL");
+    renderQueueCards(state.reviewQueue);
     renderConflictGroups(state.reviewQueue);
 
     if (btnSubmit) {
@@ -1225,7 +1490,7 @@ async function submitStandardizedCR() {
       btnSubmit.style.background = "#059669";
     }
 
-    setStatus(`Đã nạp thành công ${res.cr_id} vào Hàng đợi Thẩm định CAB (Tổng ${res.queue_summary.total_count} CR).`);
+    setStatus(`Đã nạp thành công ${res.cr_id} vào danh sách CR (tổng ${state.crs.length} CR).`);
 
     // Automatically transition to the BO Review Queue tab
     setTimeout(() => {
@@ -1354,6 +1619,7 @@ Nghiem thu:
 
 async function loadMaster() {
   state.master = await api("/api/graph/master");
+  state.masterPositions = null;
   renderGraph();
 }
 
@@ -1364,7 +1630,7 @@ async function runAnalysis(crs, combined = false) {
     const body = combined ? { crs } : crs[0];
     state.impact = await api(path, { method: "POST", body: JSON.stringify(body) });
     prepareImpactAnimation();
-    $("#impact-mode").disabled = false;
+    if ($("#impact-mode")) $("#impact-mode").disabled = false;
     $("#analysis-id").textContent = `Mã phân tích ${state.impact.analysis_id.slice(0, 8)}`;
     const missing = state.impact.missing_inputs?.length ? ` Thiếu: ${state.impact.missing_inputs.join(", ")}.` : "";
     setStatus(`${state.impact.affected_entities.length} thực thể ảnh hưởng · ${state.impact.impact_state || "HEALTHY"} · ${state.impact.analysis_status || "COMPLETE"}.${missing}`);
@@ -1378,8 +1644,12 @@ async function runAnalysis(crs, combined = false) {
 
 function setupControls() {
   $("#master-mode")?.addEventListener("click", () => setMode("master"));
-  $("#impact-mode")?.addEventListener("click", () => setMode("impact"));
+  $("#impact-mode")?.addEventListener("click", () => setMode(state.blastRadius ? "blast" : "impact"));
   $("#reset-view")?.addEventListener("click", () => {
+    state.blastRequest += 1;
+    state.selectedCrId = null;
+    state.blastRadius = null;
+    document.querySelectorAll(".cr-card.selected").forEach((card) => card.classList.remove("selected"));
     pauseAnimation();
     state.impact = null;
     state.animation.steps = [];
@@ -1419,9 +1689,10 @@ function setupControls() {
     try {
       const result = await api("/api/graph/seed", { method: "POST" });
       await loadMaster();
+      state.crs = await api("/api/cr").catch(() => state.crs);
       state.reviewQueue = await api("/api/review-queue").catch(() => null);
       renderKpiBar(state.reviewQueue);
-      renderQueueCards(state.reviewQueue, "REVIEW");
+      renderQueueCards(state.reviewQueue);
       renderConflictGroups(state.reviewQueue);
       setStatus(result.messages ? result.messages.at(-1) : "Nạp đồ thị thành công.");
     } catch (error) {
@@ -1938,18 +2209,20 @@ async function initialize() {
   }
 
   try {
-    const [crs, master, reviewQueue] = await Promise.all([
+    const [crs, master, reviewQueue, processedPackages] = await Promise.all([
       api("/api/cr").catch((err) => { console.warn("Load /api/cr failed", err); return []; }),
       api("/api/graph/master").catch((err) => { console.warn("Load /api/graph/master failed", err); return { nodes: [], relationships: [] }; }),
       api("/api/review-queue").catch((err) => { console.warn("Load /api/review-queue failed", err); return null; }),
+      api("/api/v1/cr-packages").catch((err) => { console.warn("Load /api/v1/cr-packages failed", err); return []; }),
     ]);
 
     state.crs = crs || [];
     state.master = master || { nodes: [], relationships: [] };
     state.reviewQueue = reviewQueue;
+    state.processedPackages = processedPackages || [];
 
     renderKpiBar(state.reviewQueue);
-    renderQueueCards(state.reviewQueue, "REVIEW");
+    renderQueueCards(state.reviewQueue);
     renderConflictGroups(state.reviewQueue);
     renderGraph();
 

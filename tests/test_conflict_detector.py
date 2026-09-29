@@ -72,3 +72,17 @@ def test_conflict_detector_handles_independent_safe_crs(graph_repository):
     # compute-35 reboot causes Billing to be unavailable (single instance)
     assert item.single_impact == ImpactState.UNAVAILABLE
     assert item.triage_status == "RED"
+
+
+def test_missing_inventory_target_remains_visible_and_requires_review(graph_repository):
+    detector = ConflictDetector(graph_repository)
+    queue = detector.build_review_queue([make_cr("CR-MISSING", "host:not-in-inventory")])
+
+    assert queue.total_count == 1
+    item = queue.items[0]
+    assert item.single_impact == ImpactState.UNKNOWN
+    # The minimal MOP fixture is itself rejected, so RED takes precedence;
+    # the missing inventory target must at least never become GREEN.
+    assert item.triage_status in {"YELLOW", "RED"}
+    assert item.recommendation in {"REQUIRES_BO_REVIEW", "REQUIRES_HUMAN_APPROVAL"}
+    assert queue.green_count == 0

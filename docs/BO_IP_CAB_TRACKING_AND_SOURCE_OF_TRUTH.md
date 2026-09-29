@@ -1,7 +1,7 @@
 # BO IP CAB - PROGRESS TRACKING & SOURCE OF TRUTH
 > **Tài liệu lưu trữ tiến độ, kiến trúc và căn cứ kỹ thuật của Module AutoCAB cho Phòng IP (TT VHKTTC - VTNet)**  
-> *Lần cập nhật cuối:* 16/09/2026  
-> *Phiên bản:* 1.1.0-hardened  
+> *Lần cập nhật cuối:* 23/09/2026
+> *Phiên bản:* 1.2.0-unified
 
 ---
 
@@ -147,9 +147,42 @@ Thực hiện theo chỉ đạo của Principal Cloud & Network Automation Archi
 
 ---
 
-## 6. Nhật Ký Tiến Độ (Changelog)
+## 6. Tiêu Chí Đánh Giá Đối Xứng Ngữ Nghĩa Rollback (Semantic Rollback Principle)
 
-| Thời gian | Nội dung công việc đã hoàn thành | Kết quả kiểm thử |
+> [!IMPORTANT]
+> **Đặc thù mạng IP Viettel:** Lệnh Rollback thường ngắn hơn kịch bản Execute rất nhiều. Một cấu hình tạo mới VRF, BGP neighbor hay VLAN có thể mất hàng chục dòng lệnh, nhưng lệnh hủy bỏ (Rollback) chỉ cần đúng 1 dòng lệnh cấp cha (e.g. `no vrf definition <NAME>` hoặc `no interface <PORT>`).
+
+Vì vậy, hệ thống **không áp dụng tỷ lệ đếm dòng ngây thơ (line-count ratio)** `len(rollback) / len(execute)` mà đánh giá đối xứng dựa trên **3 trụ cột ngữ nghĩa**:
+1. **Parent Object Teardown Coverage:** Kiểm tra xem các đối tượng cấu hình cha (VRF, BGP Peer-group, Interface, Policy-map, Service-instance) tạo mới trong Execute có lệnh phủ định tương ứng (`no ...` trên Cisco/Huawei, `delete ...` trên Juniper) trong Rollback hay không.
+2. **Read-only / Verification Exclusion:** Tự động loại trừ các lệnh `show`, `display`, `ping`, `traceroute` khỏi tập lệnh cần hoàn trả.
+3. **Rollback SLA & Curfew Compliance:** Ước lượng thời lượng rollback để đảm bảo hoàn trả xong trước mốc giới nghiêm T3 (thường là 04h30) theo đúng Quyết định 1703/QĐ-VTNet.
+
+---
+
+## 7. Kết Quả Benchmark 13 File MOP Thực Tế (Parser Audit 22/09/2026)
+
+Hệ thống đã triển khai script benchmark tự động [`scripts/test_all_mock_parsers.py`](file:///home/tu/Documents/AutoCAB/cloud-impact-lab/scripts/test_all_mock_parsers.py) trên 13 file MOP chuẩn (`VNM.BO...xlsx`), xuất chi tiết tại [`docs/parser_audit_results_2026.json`](file:///home/tu/Documents/AutoCAB/cloud-impact-lab/docs/parser_audit_results_2026.json).
+
+* **Tỷ lệ nhận diện Sheet thành công:** **13/13 (100%)**
+* **Số dòng lệnh CLI trích xuất:** Trung bình **15 - 45 lệnh/MOP**, không xảy ra crash hay mất dữ liệu.
+* **Bài học kinh nghiệm thực tiễn (Gotcha):**
+  - Parser cấu trúc tĩnh (`MOPParser` trong `app/mop/parser.py`) bị lỗi đọc chuỗi tiêu đề (`"Khu vực phục vụ"`) làm hostname trên các sheet có header gộp ô (merged cells).
+  - Module tăng cường [`app/parsers/bo_ip_extractor.py`](file:///home/tu/Documents/AutoCAB/cloud-impact-lab/app/parsers/bo_ip_extractor.py) giải quyết triệt để nhờ thuật toán `get_cell_value_merged_safe()` và Dynamic Header Scan (quét linh hoạt 35 dòng).
+
+---
+
+## 8. Sơ Đồ Kiến Trúc Hệ Thống Chuẩn Hóa 2026
+
+Kiến trúc toàn diện bao quát 7 pipeline (5 lõi + 2 mở rộng Enterprise) và hòa nhập mã nguồn giữa nhánh Codex (Cloud Impact Lab) và Antigravity (BO IP AutoCAB) được chuẩn hóa tại:
+* Ảnh kiến trúc: [`docs/images/autocab_architecture_schema_2026.png`](file:///home/tu/Documents/AutoCAB/cloud-impact-lab/docs/images/autocab_architecture_schema_2026.png)
+* Báo cáo phân tích chuyên sâu: [`docs/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md`](file:///home/tu/Documents/AutoCAB/cloud-impact-lab/docs/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md)
+* Tài liệu tổng quan dự án: [`README.md`](file:///home/tu/Documents/AutoCAB/cloud-impact-lab/README.md)
+
+---
+
+## 9. Nhật Ký Tiến Độ (Changelog)
+
+| Thời gian | Nội dung công việc đã hoàn thành | Kết quả kiểm thử / Minh chứng |
 | :---: | :--- | :--- |
 | **16/09/2026 11:00** | Nghiên cứu hồ sơ gốc `PYC_Giai phap ho tro CAB` và 17 bộ kịch bản MOP trong `BO_IP/`. | Hoàn thành phân loại 2 Archetype: VIPA vs Manual. |
 | **16/09/2026 11:45** | Chạy benchmark parser rule-based thuần túy trên 12 file MOP Manual. | Parser cố định chỉ đạt **50%** do lệch cấu trúc bảng. Đề xuất mô hình Hybrid. |
@@ -157,18 +190,24 @@ Thực hiện theo chỉ đạo của Principal Cloud & Network Automation Archi
 | **16/09/2026 15:10** | Xây dựng `bo_ip_models.py`, `bo_ip_extractor.py`, `test_bo_ip_extractor.py`. | **3/3 Passed**, kiểm thử hồi quy QĐ 1703 **31/31 Passed**. |
 | **16/09/2026 15:35** | Bổ sung bóc tách toàn diện tất cả các sheet (`Affected Nodes`, `Tools`, `Executors`, `Materials`, `KPI`). | **4/4 Passed** trên `test_bo_ip_extractor.py`. |
 | **16/09/2026 15:52** | Tạo tài liệu Source of Truth (`BO_IP_CAB_TRACKING_AND_SOURCE_OF_TRUTH.md`). | Khởi tạo tài liệu sống theo dõi toàn bộ dự án. |
-| **16/09/2026 16:30** | **Chaos QA Audit & Gia Cố 12 Edge Cases Toàn Diện**: Merged cells safe resolver, Unicode NFKC, mã lỗi Excel, Regex 4-octet IPv4, chống token cutoff (8192 tokens, 69 steps), regex phát hiện placeholder, kiểm tra pre/post check, giờ giới nghiêm thực tế. | **9/9 Passed** (`test_bo_ip_extractor.py`), **31/31 Passed** (`test_cab_deterministic_engine.py`) -> **40/40 Tests PASSED (100%)**. |
+| **16/09/2026 16:30** | **Chaos QA Audit & Gia Cố 12 Edge Cases Toàn Diện**: Merged cells safe resolver, Unicode NFKC, mã lỗi Excel, Regex 4-octet IPv4, chống token cutoff, regex phát hiện placeholder. | **9/9 Passed** (`test_bo_ip_extractor.py`), **31/31 Passed** (`test_cab_deterministic_engine.py`) -> **40/40 Tests PASSED (100%)**. |
+| **21/09/2026** | Thiết kế và kết xuất Sơ đồ Kiến trúc Chuẩn Hóa AutoCAB 2026 (`autocab_architecture_schema_2026.png`). Đồng bộ 7 pipeline. | Báo cáo kiến trúc [`AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md`](file:///home/tu/Documents/AutoCAB/cloud-impact-lab/docs/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md). |
+| **22/09/2026** | Viết benchmark tự động `scripts/test_all_mock_parsers.py`, rà soát 13 file MOP mẫu. Chuẩn hóa nguyên tắc Semantic Rollback Symmetry. | Commit `ed0a9ec`, báo cáo `docs/parser_audit_results_2026.json`. |
+| **22/09/2026** | Đại tu `README.md` với sơ đồ kiến trúc 2026, bản đồ pipeline, hướng dẫn demo trực tiếp (FastAPI :8000, Neo4j :7474). | Commit `0a44ab2`. |
+| **23/09/2026** | Đồng bộ toàn diện Source of Truth lên phiên bản `1.2.0-unified`. | Kiểm tra môi trường Docker Compose hoạt động ổn định. |
 
 ---
 
-## 7. Lộ Trình Kế Tiếp (Next Steps Backlog)
+## 10. Lộ Trình Kế Tiếp (Next Steps Backlog)
 
+- [x] **Chuẩn hóa kiến trúc và mô hình dữ liệu lõi**: Hoàn thành `BOIPNormalizedCR` và bộ bóc tách OpenPyXL + Dynamic Header Scan.
+- [x] **Xác lập nguyên tắc đối xứng Rollback ngữ nghĩa**: Định nghĩa 3 tiêu chí thay thế tỷ lệ đếm dòng thô sơ.
 - [ ] **Giai đoạn 2: Bộ Rule-Based Thẩm Định Chuyên Biệt BO IP**
   - [ ] Tạo file `data/cab_rules_bo_ip.json` (mã hóa các luật Khung giờ vàng 01h30/03h30, Cô lập trước reboot, Tỷ lệ chồng chéo < 10%).
   - [ ] Tích hợp logic đánh giá trực tiếp đối tượng `BOIPNormalizedCR` vào `cab_deterministic_engine.py`.
 - [ ] **Giai đoạn 3: Module Bóc Tách CR VIPA**
   - [ ] Xây dựng `vipa_extractor.py` bóc tách file kịch bản `SR_VN_...xlsx` và package `.zip`.
   - [ ] Đối chiếu danh mục tham số tự động.
-- [ ] **Giai đoạn 4: REST API & Giao Diện Thẩm Định**
+- [ ] **Giai đoạn 4: REST API & Giao Diện Thẩm Định Trực Tiếp**
   - [ ] Xây dựng endpoint `POST /api/v1/cab/bo-ip/evaluate-manual` nhận upload MOP + GUIDE.
-  - [ ] Trả về Báo cáo thẩm định CAB kèm checklist đạt/không đạt chuẩn VTNet.
+  - [ ] Trả về Báo cáo thẩm định CAB kèm checklist đạt/không đạt chuẩn VTNet trên Cytoscape Web UI.

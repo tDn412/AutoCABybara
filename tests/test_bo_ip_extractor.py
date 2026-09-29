@@ -110,8 +110,8 @@ def test_extract_raw_mop_context():
 
 
 @pytest.mark.skipif(
-    not os.getenv("LLM_API_KEY") and not os.path.exists(".env"),
-    reason="Cần có API Key trong .env để chạy tích hợp với Modal Endpoint",
+    os.getenv("RUN_LIVE_LLM_TESTS") != "1",
+    reason="Đặt RUN_LIVE_LLM_TESTS=1 để gọi Modal Endpoint có tính phí/độ trễ thực tế",
 )
 def test_live_extraction_reboot_mop():
     """Test tích hợp trực tiếp: Trích xuất kịch bản Reboot qua Modal DeepSeek V4.1 Flash"""
@@ -295,4 +295,3 @@ def test_daytime_execution_without_isolation_rejected():
     assert result.decision == CABDecision.REJECTED
     violation_ids = [v.rule_id for v in result.violations]
     assert "RULE-GEN-03" in violation_ids
-

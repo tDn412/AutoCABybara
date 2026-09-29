@@ -3,12 +3,16 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
+import json
+import os
 import re
 import threading
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -25,6 +29,7 @@ from app.intake.models import (
     FileArtifact,
 )
 from app.mop.parser import MOPParser
+from app.parsers.package_llm import annotate_package_steps
 
 
 MAX_FILE_BYTES = 15 * 1024 * 1024
@@ -42,9 +47,35 @@ class _StoredPackage:
 
 
 class CRPackageService:
-    def __init__(self) -> None:
+    def __init__(self, processed_path: Path | None = None) -> None:
         self._packages: dict[str, _StoredPackage] = {}
         self._lock = threading.RLock()
+        self._processed_path = processed_path
+
+    def _processed_packages(self) -> dict[str, CRPackage]:
+        if self._processed_path is None or not self._processed_path.exists():
+            return {}
+        with self._processed_path.open(encoding="utf-8") as source:
+            return {
+                item.package_id: item
+                for item in (CRPackage.model_validate(raw) for raw in json.load(source))
+            }
+
+    def _save_processed(self, package: CRPackage) -> None:
+        if self._processed_path is None:
+            return
+        packages = self._processed_packages()
+        packages[package.package_id] = package
+        self._processed_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary_path = None
+        try:
+            with NamedTemporaryFile("w", encoding="utf-8", dir=self._processed_path.parent, delete=False) as target:
+                temporary_path = Path(target.name)
+                json.dump([item.model_dump(mode="json") for item in packages.values()], target, ensure_ascii=False)
+            os.replace(temporary_path, self._processed_path)
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
 
     @staticmethod
     def _safe_path(relative_path: str, filename: str) -> PurePosixPath:
@@ -133,7 +164,9 @@ class CRPackageService:
 
     def list(self) -> list[CRPackage]:
         with self._lock:
-            return [item.package.model_copy(deep=True) for item in self._packages.values()]
+            packages = self._processed_packages()
+            packages.update((key, item.package) for key, item in self._packages.items())
+            return [item.model_copy(deep=True) for item in packages.values()]
 
     def get(self, package_id: str) -> CRPackage | None:
         with self._lock:
@@ -166,7 +199,12 @@ class CRPackageService:
                     details = parser.parse_workbook_details(content, mop_id=stored.package.inferred_cr_id or package_id, title=stored.package.package_name)
                     metadata.update(details.get("metadata") or {})
                     nodes.extend(details.get("nodes") or [])
-                    commands.extend(details.get("paired_commands") or [])
+                    for command in details.get("paired_commands") or []:
+                        command_data = command.model_dump(mode="json") if isinstance(command, BaseModel) else dict(command)
+                        source_ref = command_data.get("source_ref")
+                        if source_ref:
+                            command_data["source_ref"] = f"{artifact.relative_path}::{source_ref}"
+                        commands.append(command_data)
                     kpis.extend(details.get("kpi_metrics") or [])
                     extracted = {"target_nodes": len(details.get("nodes") or []), "command_pairs": len(details.get("paired_commands") or []), "kpi_metrics": len(details.get("kpi_metrics") or [])}
                 elif artifact.purpose == ArtifactPurpose.GUIDE:
@@ -187,6 +225,7 @@ class CRPackageService:
 
         commands = [as_dict(item) for item in commands]
         kpis = [as_dict(item) for item in kpis]
+        llm_parse = annotate_package_steps(commands)
         # Preserve order while removing parser duplicates.
         unique_nodes = list({(item.get("name"), item.get("ip")): item for item in nodes}.values())
         blockers: list[str] = []
@@ -198,12 +237,15 @@ class CRPackageService:
             stored.package.status = CRPackageStatus.FAILED if failed else CRPackageStatus.REQUIRES_REVIEW
             stored.package.processed_at = datetime.now(timezone.utc)
             package = stored.package.model_copy(deep=True)
+            if not failed:
+                self._save_processed(package)
         return CRPackageProcessResponse(
             package=package,
             metadata=metadata,
             target_nodes=unique_nodes,
             paired_commands=commands,
             kpi_metrics=kpis,
+            llm_parse=llm_parse,
             file_results=results,
             provenance={
                 "source_system": package.source_system,
@@ -217,4 +259,4 @@ class CRPackageService:
         )
 
 
-package_service = CRPackageService()
+package_service = CRPackageService(Path(__file__).resolve().parents[2] / "data" / "processed_cr_packages.json")

@@ -228,7 +228,10 @@ cloud-impact-lab/
 │   └── main.py              # Điểm khởi tạo FastAPI Application
 ├── data/                    # Dữ liệu mẫu (CR mock, Golden Corpus)
 ├── docs/                    # Tài liệu kỹ thuật chi tiết:
+│   ├── design/              # Mẫu thiết kế và prototype giao diện
 │   ├── images/              # Sơ đồ kiến trúc (autocab_architecture_schema_2026.png)
+│   ├── reference/           # Tài liệu nguồn tham khảo
+│   ├── research/            # Nghiên cứu và kịch bản trình bày
 │   ├── AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md  # Báo cáo tiến độ & hiện trạng
 │   ├── AUTOCAB_TECHNICAL_REPORT_2026-09-21.md       # Báo cáo kỹ thuật tổng thể
 │   ├── dcim_netbox317_ingestion.md                  # Đặc tả tích hợp NetBox 3.1.7

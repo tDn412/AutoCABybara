@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/style.css?v=20260917_03" />
+    <link rel="stylesheet" href="/static/style.css?v=20260924_06" />
     <script src="/static/vendor/cytoscape.min.js?v=20260903_01"></script>
   </head>
   <body>
@@ -45,44 +45,44 @@
     <main id="workspace">
       <aside class="controls panel">
         <div class="mode-switch" role="group" aria-label="Graph mode">
-          <button id="master-mode" class="active">Master Graph</button>
-          <button id="impact-mode" disabled>Impact Graph</button>
+          <button id="master-mode" class="active">Hạ tầng hiện tại</button>
+          <button id="impact-mode" disabled>Tác động CR</button>
         </div>
 
         <nav class="queue-nav" role="tablist">
-          <button id="tab-btn-ingest" class="tab-btn active" role="tab" aria-selected="true">📥 Nhập & Chuẩn Hóa CR</button>
-          <button id="tab-btn-queue" class="tab-btn" role="tab" aria-selected="false">Hàng đợi BO</button>
-          <button id="tab-btn-conflicts" class="tab-btn" role="tab" aria-selected="false">
-            Xung đột <span id="conflict-count-pill" class="badge-pill red">0</span>
-          </button>
-          <button id="tab-btn-mop" class="tab-btn" role="tab" aria-selected="false">Linter MOP</button>
-          <button id="tab-btn-hyperscale" class="tab-btn" role="tab" aria-selected="false">Hyperscale Lab</button>
-          <button id="tab-btn-ocs" class="tab-btn" role="tab" aria-selected="false">Checklist OCS (CAB)</button>
+          <div class="primary-workflow" aria-label="Luồng thẩm định chính">
+            <button id="tab-btn-ingest" class="tab-btn" role="tab" aria-selected="false"><span class="nav-step">1</span> Chuẩn hóa CR</button>
+            <button id="tab-btn-queue" class="tab-btn active" role="tab" aria-selected="true"><span class="nav-step">2</span> Danh sách CR</button>
+          </div>
+          <details class="tools-disclosure">
+            <summary>Công cụ chuyên sâu <span aria-hidden="true">⌄</span></summary>
+            <div class="tools-grid">
+              <button id="tab-btn-mop" class="tab-btn" role="tab" aria-selected="false">Linter MOP</button>
+              <button id="tab-btn-hyperscale" class="tab-btn" role="tab" aria-selected="false">Hyperscale Lab</button>
+              <button id="tab-btn-ocs" class="tab-btn" role="tab" aria-selected="false">Checklist OCS</button>
+            </div>
+          </details>
         </nav>
 
         <!-- TAB 0: CR Ingestion & Parser Gate -->
-        <section id="tab-pane-ingest" class="tab-pane active">
+        <section id="tab-pane-ingest" class="tab-pane" hidden>
           <div class="section-intro ingest-intro">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span class="badge-pill red" style="font-size: 11px; text-transform: uppercase;">Cổng Kiểm Soát Đầu Vào</span>
-              <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Quy định 1703 & BO IP</span>
-            </div>
-            <p style="margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--text-secondary);">
-              Mọi kịch bản thay đổi trước khi trình Hội đồng CAB đều phải được chuẩn hóa, phân tách 4 khối lệnh và xác minh tính đối xứng khôi phục (Rollback).
-            </p>
+            <span class="phase-kicker">Mục tiêu giai đoạn này</span>
+            <h2>Biến hồ sơ CR thành dữ liệu đủ tin cậy để phân tích tác động</h2>
+            <p>Chọn một CR package. AutoCAB sẽ kiểm tra cấu trúc, chuẩn hóa MOP và xác minh rollback trước khi chuyển sang thẩm định.</p>
           </div>
 
           <section class="folder-intake-card" aria-labelledby="folder-intake-title">
             <div class="folder-intake-heading">
               <div>
-                <span class="badge-pill red">LUỒNG THỬ NGHIỆM</span>
-                <h3 id="folder-intake-title">Chọn thư mục CR đã tải từ hệ thống</h3>
-                <p>Hệ thống kiểm kê file, nhận diện mục đích và chỉ xử lý các parser đã sẵn sàng.</p>
+                <span class="step-label">Bước tiếp theo</span>
+                <h3 id="folder-intake-title">Đưa hồ sơ CR vào AutoCAB</h3>
+                <p>Chọn thư mục chứa MOP và tài liệu liên quan của một CR.</p>
               </div>
               <input type="file" id="cr-folder-input" webkitdirectory directory multiple hidden>
-              <button type="button" id="btn-select-cr-folder" class="primary-btn">Chọn thư mục CR</button>
+              <button type="button" id="btn-select-cr-folder" class="primary-btn">Chọn CR package</button>
             </div>
-            <div id="folder-intake-empty" class="folder-intake-empty">Chưa chọn thư mục. Mỗi lần xử lý tương ứng một CR package.</div>
+            <div id="folder-intake-empty" class="folder-intake-empty">Chưa có package được chọn</div>
             <div id="folder-intake-summary" class="folder-intake-summary" hidden></div>
             <div id="folder-inventory-wrap" class="folder-inventory-wrap" hidden>
               <table class="folder-inventory-table">
@@ -90,7 +90,7 @@
                 <tbody id="folder-inventory-body"></tbody>
               </table>
             </div>
-            <div class="folder-intake-actions">
+            <div class="folder-intake-actions" hidden>
               <button type="button" id="btn-inspect-package" disabled>Kiểm tra package</button>
               <button type="button" id="btn-process-package" class="primary-btn" disabled>Xử lý file hợp lệ</button>
             </div>
@@ -98,10 +98,8 @@
           </section>
 
           <!-- Quick Presets Bar -->
-          <div class="ingest-presets-box">
-            <label style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; display: block;">
-              Kịch bản mẫu thực tế (Quick Presets):
-            </label>
+          <details class="ingest-presets-box optional-panel">
+            <summary>Dùng kịch bản mẫu thay cho CR package</summary>
             <div class="preset-buttons-grid">
               <button type="button" class="preset-btn active" data-preset="PRESET_BO_IP_CISCO">
                 <span class="preset-tag ip">BO IP</span> Cisco Nexus 3172 (11 Sheets)
@@ -122,7 +120,7 @@
                 <span class="preset-tag bad">Lỗi</span> MOP lỗi Typography & SQL
               </button>
             </div>
-          </div>
+          </details>
 
           <!-- Legacy single-file test path -->
           <details class="legacy-file-intake">
@@ -342,29 +340,26 @@
           </div>
         </section>
 
-        <!-- TAB 1: Review Queue -->
-        <section id="tab-pane-queue" class="tab-pane" hidden>
-          <div class="filter-row">
-            <label for="queue-filter">Lọc theo rủi ro:</label>
-            <select id="queue-filter">
-              <option value="ALL">Tất cả CR</option>
-              <option value="REVIEW" selected>Cần BO xem xét (Vàng & Đỏ)</option>
-              <option value="GREEN">Khuyến nghị tự động duyệt (Xanh)</option>
-            </select>
+        <!-- TAB 1: CR lifecycle list and conflict details -->
+        <section id="tab-pane-queue" class="tab-pane active">
+          <div class="cr-list-heading">
+            <h2>Danh sách CR</h2>
+            <span id="cr-list-total" class="cr-list-total">0 CR</span>
+          </div>
+          <div class="cr-stage-tabs" role="group" aria-label="Trạng thái CR">
+            <button type="button" class="cr-stage-tab active" data-stage="waiting" aria-pressed="true">Chờ duyệt <span id="cr-count-waiting">0</span></button>
+            <button type="button" class="cr-stage-tab" data-stage="processing" aria-pressed="false">Đang xử lý <span id="cr-count-processing">0</span></button>
+            <button type="button" class="cr-stage-tab" data-stage="closed" aria-pressed="false">Đã đóng <span id="cr-count-closed">0</span></button>
           </div>
           <div id="queue-cards-container" class="cards-scroll-area">
-            <p class="loading-text">Đang tải danh sách hàng đợi…</p>
+            <p class="loading-text">Đang tải danh sách CR…</p>
           </div>
-        </section>
-
-        <!-- TAB 2: Conflict Groups -->
-        <section id="tab-pane-conflicts" class="tab-pane" hidden>
-          <div class="section-intro">
-            <p>Hệ thống tự động phát hiện các CR giao nhau về thời gian và chia sẻ chung tài nguyên (Quorum, Fabric, Host, Rack).</p>
-          </div>
-          <div id="conflict-groups-container" class="cards-scroll-area">
-            <p class="loading-text">Đang phân tích các nhóm xung đột…</p>
-          </div>
+          <details class="cr-conflicts-disclosure">
+            <summary>Xung đột giữa các CR <span id="conflict-count-pill" class="badge-pill red">0</span></summary>
+            <div id="conflict-groups-container" class="cards-scroll-area">
+              <p class="loading-text">Đang phân tích các nhóm xung đột…</p>
+            </div>
+          </details>
         </section>
 
         <!-- TAB 3: MOP Linter -->
@@ -695,6 +690,6 @@
     </main>
 
     <script src="/static/impact_animation.js?v=20260909_01"></script>
-    <script src="/static/app.js?v=20260917_03"></script>
+    <script src="/static/app.js?v=20260924_04"></script>
   </body>
 </html>

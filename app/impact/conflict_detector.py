@@ -5,6 +5,7 @@ from collections import defaultdict
 from app.graph.repository import GraphRepository
 from app.impact.models import (
     ChangeRequest,
+    AnalysisStatus,
     ConflictGroup,
     ImpactResult,
     ImpactState,
@@ -48,7 +49,20 @@ class ConflictDetector:
         # 1. Analyze single impact for each CR
         single_results: dict[str, ImpactResult] = {}
         for cr in crs:
-            single_results[cr.id] = self.engine.analyze(cr)
+            try:
+                single_results[cr.id] = self.engine.analyze(cr)
+            except ValueError as error:
+                if not str(error).startswith("Target entity not found:"):
+                    raise
+                # A submitted CR may precede inventory synchronization. Keep it
+                # visible for BO review, but never infer a healthy impact.
+                single_results[cr.id] = ImpactResult(
+                    analysis_id=f"inventory-missing:{cr.id}", cr_ids=[cr.id],
+                    affected_entities=[], analysis_status=AnalysisStatus.PARTIAL,
+                    impact_state=ImpactState.UNKNOWN,
+                    missing_inputs=[f"inventory_entity:{cr.target_id}"],
+                    unsupported_assumptions=["Target is not present in the current topology snapshot"],
+                )
 
         # 2. Compute pairwise conflicts
         conflicts: list[tuple[str, str, str, list[str]]] = []
@@ -190,6 +204,7 @@ class ConflictDetector:
             # YELLOW: Single impact DEGRADED/AT_RISK for non-low risk, or part of a group, or MOP WARNING, or HIGH/CRITICAL risk
             elif (
                 (single.impact_state in {ImpactState.DEGRADED, ImpactState.AT_RISK} and getattr(cr, "risk_level", None) != RiskLevel.LOW)
+                or single.impact_state == ImpactState.UNKNOWN
                 or group is not None
                 or mop_status == "WARNING"
                 or getattr(cr, "risk_level", None) in {RiskLevel.HIGH, RiskLevel.CRITICAL}

@@ -51,6 +51,20 @@ def test_package_classifies_structured_workbook_and_processes() -> None:
     assert "Master Graph" in result.review_blockers[-1]
 
 
+def test_processed_package_remains_listed_after_service_restart(tmp_path: Path) -> None:
+    processed_path = tmp_path / "processed_cr_packages.json"
+    service = CRPackageService(processed_path)
+    package = service.create(_request())
+    result = service.process(package.package_id)
+
+    assert result is not None
+    restored = CRPackageService(processed_path).list()
+    assert len(restored) == 1
+    assert restored[0].package_id == package.package_id
+    assert restored[0].inferred_cr_id == "CR_NORMAL_123"
+    assert restored[0].status == "REQUIRES_REVIEW"
+
+
 def test_package_rejects_path_traversal() -> None:
     service = CRPackageService()
     with pytest.raises(IntakeValidationError, match="không an toàn"):
@@ -71,7 +85,10 @@ def test_unsupported_archive_is_reported_not_parsed() -> None:
     assert package.counts["UNSUPPORTED"] == 1
 
 
-def test_api_create_get_and_process_without_starting_lifespan() -> None:
+def test_api_create_get_and_process_without_starting_lifespan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.api.cr_packages import package_service
+
+    monkeypatch.setattr(package_service, "_processed_path", tmp_path / "processed_cr_packages.json")
     client = TestClient(app)
     response = client.post("/api/v1/cr-packages", json=_request().model_dump())
     assert response.status_code == 201

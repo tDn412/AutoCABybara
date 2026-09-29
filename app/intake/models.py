@@ -96,12 +96,31 @@ class ArtifactProcessResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class LLMStepAnnotation(BaseModel):
+    source_ref: str
+    action_kind: str
+    phase_suggestion: str | None = None
+    action_description: str
+    confidence: float = Field(ge=0, le=1)
+    evidence_quote: str
+
+
+class LLMParseResult(BaseModel):
+    status: str = "SKIPPED"
+    model: str | None = None
+    total_steps: int = 0
+    annotated_steps: int = 0
+    annotations: list[LLMStepAnnotation] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
 class CRPackageProcessResponse(BaseModel):
     package: CRPackage
     metadata: dict[str, Any] = Field(default_factory=dict)
     target_nodes: list[dict[str, Any]] = Field(default_factory=list)
     paired_commands: list[dict[str, Any]] = Field(default_factory=list)
     kpi_metrics: list[dict[str, Any]] = Field(default_factory=list)
+    llm_parse: LLMParseResult = Field(default_factory=LLMParseResult)
     file_results: list[ArtifactProcessResult] = Field(default_factory=list)
     provenance: dict[str, Any] = Field(default_factory=dict)
     ready_for_review_queue: bool = False

@@ -156,6 +156,115 @@ class Neo4jGraphRepository(GraphRepository):
             results.append(values)
         return results
 
+    def get_cr_blast_radius(
+        self,
+        cr_id: str,
+        *,
+        include_context: bool = True,
+    ) -> dict[str, list[dict[str, Any]]] | None:
+        """Return the CR traversal and its one-hop context as Cytoscape elements."""
+        query = """
+        MATCH (cr:CR {id: $cr_id})
+        OPTIONAL MATCH path=(cr)-[:AFFECTS|TARGETS|ROUTES_TO|HAS_INSTANCE|RUNS_ON|
+                                  CONNECTED_TO|CONNECTS_TO|LOCATED_IN*1..8]->(impacted)
+        WHERE all(node IN nodes(path)
+                  WHERE single(other IN nodes(path) WHERE other = node))
+        WITH cr, [item IN collect(path) WHERE item IS NOT NULL] AS paths
+        WITH cr,
+             reduce(path_nodes = [cr], item IN paths | path_nodes + nodes(item)) AS path_nodes,
+             reduce(path_rels = [], item IN paths | path_rels + relationships(item)) AS path_rels
+        OPTIONAL MATCH (context_source)-[context_rel]-(context_target)
+        WHERE $include_context
+          AND context_source IN path_nodes
+          AND NOT context_target:ImpactAnalysis
+          AND NOT context_target:ImpactFinding
+        RETURN path_nodes, path_rels,
+               collect(DISTINCT context_source) + collect(DISTINCT context_target) AS context_nodes,
+               collect(DISTINCT context_rel) AS context_rels
+        """
+        with self.driver.session(database=self.database) as session:
+            record = session.run(
+                query,
+                cr_id=cr_id,
+                include_context=include_context,
+            ).single()
+        if record is None:
+            return None
+
+        path_nodes = [node for node in record["path_nodes"] if node is not None]
+        path_rels = [rel for rel in record["path_rels"] if rel is not None]
+        context_nodes = [node for node in record["context_nodes"] if node is not None]
+        context_rels = [rel for rel in record["context_rels"] if rel is not None]
+        path_node_ids = {node["id"] for node in path_nodes}
+        path_rel_ids = {rel.element_id for rel in path_rels}
+
+        nodes_by_id = {node["id"]: node for node in [*path_nodes, *context_nodes]}
+        rels_by_id = {rel.element_id: rel for rel in [*path_rels, *context_rels]}
+
+        nodes = []
+        for node_id in sorted(nodes_by_id):
+            node = nodes_by_id[node_id]
+            properties = {
+                key: self._json_safe(value) for key, value in dict(node).items()
+            }
+            labels = sorted(node.labels)
+            node_type = labels[0] if labels else "Entity"
+            highlighted = node_id in path_node_ids
+            nodes.append(
+                {
+                    "data": {
+                        **properties,
+                        "id": node_id,
+                        "label": properties.get("name") or node_id,
+                        "type": node_type,
+                        "highlighted": highlighted,
+                    },
+                    "classes": "impact-path" if highlighted else "dimmed",
+                }
+            )
+
+        edges = []
+        for rel_id in sorted(rels_by_id):
+            rel = rels_by_id[rel_id]
+            source = rel.start_node["id"]
+            target = rel.end_node["id"]
+            if source not in nodes_by_id or target not in nodes_by_id:
+                continue
+            highlighted = rel_id in path_rel_ids
+            relationship_type = rel.type
+            edges.append(
+                {
+                    "data": {
+                        **{
+                            key: self._json_safe(value)
+                            for key, value in dict(rel).items()
+                        },
+                        "id": f"{source}|{relationship_type}|{target}",
+                        "source": source,
+                        "target": target,
+                        "label": relationship_type,
+                        "type": relationship_type,
+                        "highlighted": highlighted,
+                    },
+                    "classes": "impact-path" if highlighted else "dimmed",
+                }
+            )
+        return {"nodes": nodes, "edges": edges}
+
+    @classmethod
+    def _json_safe(cls, value: Any) -> Any:
+        if value is None or isinstance(value, (str, int, float, bool)):
+            return value
+        if isinstance(value, (list, tuple)):
+            return [cls._json_safe(item) for item in value]
+        if isinstance(value, dict):
+            return {str(key): cls._json_safe(item) for key, item in value.items()}
+        if hasattr(value, "iso_format"):
+            return value.iso_format()
+        if hasattr(value, "isoformat"):
+            return value.isoformat()
+        return str(value)
+
     def save_batch_run(self, summary) -> None:
         properties = {
             "id": summary.batch_id,

@@ -50,5 +50,15 @@ def test_frontend_has_no_known_stale_loader_reference() -> None:
 def test_primary_navigation_exposes_accessible_tabs() -> None:
     html, _ = _frontend_sources()
     assert 'role="tablist"' in html
-    assert html.count('role="tab"') == 6
+    assert html.count('role="tab"') == 5
+    assert 'aria-label="Trạng thái CR"' in html
     assert 'class="skip-link"' in html
+    assert 'class="primary-workflow"' in html
+    assert 'class="tools-disclosure"' in html
+
+
+def test_secondary_intake_options_use_progressive_disclosure() -> None:
+    html, javascript = _frontend_sources()
+    assert 'class="ingest-presets-box optional-panel"' in html
+    assert '<div class="folder-intake-actions" hidden>' in html
+    assert 'actions.hidden = files.length === 0' in javascript

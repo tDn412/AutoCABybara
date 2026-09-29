@@ -88,6 +88,7 @@ class PairedCommand(BaseModel):
     expected_output: str = ""
     rollback_command: Optional[str] = None
     rollback_expected: Optional[str] = None
+    source_ref: Optional[str] = None
     is_symmetric: bool = True
     execution_seconds: int = 3
 

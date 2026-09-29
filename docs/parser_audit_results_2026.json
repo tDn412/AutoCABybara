@@ -473,7 +473,7 @@
   ],
   "packages_audit": {
     "CR Manual": {
-      "package_id": "cr-package:bae47ca5-6349-4080-8365-94709ff7e145",
+      "package_id": "cr-package:0906a559-4dd4-4155-999a-0dd7bdcf5c4d",
       "inferred_cr_id": null,
       "completeness": 100,
       "status": "REQUIRES_REVIEW",
@@ -485,7 +485,7 @@
       ]
     },
     "CR VIPA": {
-      "package_id": "cr-package:3c8db35c-3954-4ced-8b6d-76b91fd3df51",
+      "package_id": "cr-package:5773d651-b2cc-497a-ba42-392cd0f1dd71",
       "inferred_cr_id": null,
       "completeness": 100,
       "status": "REQUIRES_REVIEW",
