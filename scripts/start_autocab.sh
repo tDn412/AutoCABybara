@@ -12,14 +12,20 @@ PORT="${PORT:-8000}"
 HOST="${HOST:-127.0.0.1}"
 WITH_GRAPH="false"
 
+FOREGROUND="false"
+
 for arg in "$@"; do
     case "${arg}" in
         --with-graph)
             WITH_GRAPH="true"
             ;;
+        --foreground|-f)
+            FOREGROUND="true"
+            ;;
         --help|-h)
-            echo "Usage: $0 [--with-graph] [PORT]"
+            echo "Usage: $0 [--with-graph] [--foreground|-f] [PORT]"
             echo "  --with-graph: Enable Neo4j connection attempt (requires Neo4j running)"
+            echo "  --foreground|-f: Run in foreground (interactive / docker mode)"
             echo "  Default: Core BO CAB workflow always-on (degraded graph mode if Neo4j offline)"
             exit 0
             ;;
@@ -62,13 +68,22 @@ fi
 
 cd "${LAB_DIR}"
 
+if [[ "${FOREGROUND}" == "true" ]]; then
+    echo "Starting in foreground on http://${HOST}:${PORT}..."
+    exec "${VENV_PYTHON}" -m uvicorn app.main:app \
+        --host "${HOST}" \
+        --port "${PORT}" \
+        --log-level info
+fi
+
 nohup "${VENV_PYTHON}" -m uvicorn app.main:app \
     --host "${HOST}" \
     --port "${PORT}" \
     --log-level info \
-    > "${DATA_DIR}/autocab.log" 2>&1 &
+    < /dev/null > "${DATA_DIR}/autocab.log" 2>&1 &
 
 NEW_PID=$!
+disown "${NEW_PID}" 2>/dev/null || true
 echo "${NEW_PID}" > "${PID_FILE}"
 
 # Wait briefly to confirm startup
