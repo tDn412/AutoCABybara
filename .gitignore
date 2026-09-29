@@ -6,6 +6,8 @@ __pycache__/
 
 # Runtime state and generated artifacts
 data/*.db
+data/*.db-shm
+data/*.db-wal
 data/processed_cr_packages.json
 data/artifacts/
 data/cab/
