@@ -1,9 +1,20 @@
-.env
+# Local projects that are not part of AutoCAB
+antigravity-conversation-fix/
+
+# Python/runtime artifacts
 .pytest_cache/
 __pycache__/
 *.py[cod]
 .venv/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+
+# Editor and Office temporary files
+.DS_Store
 .~lock.*#
 *.tmp
 *.bak
-.DS_Store

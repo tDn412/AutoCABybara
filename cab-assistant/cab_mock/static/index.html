@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CAB Studio · Phòng thử nghiệm</title>
+  <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/review.css"><script src="/review-ui.js" defer></script><script src="/app.js" defer></script><script src="/management.js" defer></script><script src="/bundle-ui.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/"><span class="brand-mark">C</span><span>CAB<span class="brand-light"> Studio</span><small>CHANGE ASSURANCE</small></span></a>
+    <div class="workspace-label">KHÔNG GIAN LÀM VIỆC</div>
+    <button id="manage-cr" class="nav-active"><span>▤</span> Quản lý CR <span id="cr-count" class="nav-count">0</span></button>
+    <div class="sidebar-bottom"><span class="pulse"></span> Môi trường cục bộ<small>Không kết nối thiết bị mạng</small></div>
+  </aside>
+  <main>
+    <header class="topbar"><span>Không gian CAB <span class="divider">/</span> <strong>Đánh giá thay đổi</strong></span><span class="mode-pill">◈ MOCK WORKSPACE</span></header>
+    <div class="page">
+      <div class="demo-banner"><span class="banner-icon">i</span><div><strong>Dữ liệu hồ sơ thật. Kết nối hệ thống giả lập.</strong><span>CR từ thư mục hoặc tạo tại máy · Lệnh đọc từ MOP · Output VIPA, alarm IPMS và backup là dữ liệu mô phỏng.</span></div></div>
+      <section class="page-title"><div><div class="eyebrow">CAB REVIEW WORKBENCH</div><h1>Đánh giá một thay đổi.<br><span>Nhìn rõ từng bằng chứng.</span></h1><p>Đối chiếu kịch bản, kiểm tra điều kiện và ghi nhận nhận xét tại một nơi.</p></div><button id="export" class="button secondary" disabled>↓ Xuất báo cáo</button></section>
+      <div class="connections"><div><span class="connector-icon">G</span><span>GNOC<small>CR mẫu / nhập file</small></span><b>MOCK</b></div><div><span class="connector-icon">V</span><span>VIPA<small>Output có kiểm soát</small></span><b>MOCK</b></div><div><span class="connector-icon">I</span><span>IPMS<small>Alarm & tài nguyên</small></span><b>MOCK</b></div><div><span class="connector-icon muted">K</span><span>KMS / LLD<small>Chưa có dữ liệu</small></span><b class="unavailable">CHƯA CÓ</b></div></div>
+      <div id="global-error" class="error-box" role="alert" hidden></div>
+      <section id="management" hidden></section><button id="back-management" class="button secondary" hidden>← Quay lại danh sách CR</button><div id="workspace"><div class="empty">Đang đọc MOP trong thư mục dự án…</div></div>
+      <footer><span>CAB Studio / Local prototype</span><span id="workspace-path"></span></footer>
+    </div>
+  </main>
+  <dialog id="import-dialog"><form id="import-form"><div class="dialog-head"><h2>Nhập hồ sơ MOP</h2><button type="button" class="icon-button" id="close-import" aria-label="Đóng">×</button></div><p>Tạo CR cục bộ từ Excel, thay cho bước tải từ GNOC.</p><label>Tên CR<input name="title" required maxlength="180" placeholder="Ví dụ: Bổ sung route cho dịch vụ mới"></label><label>Người tạo<input name="creator" maxlength="180" placeholder="Họ tên hoặc tài khoản người tạo"></label><label>Người CAB<input name="cab_user" maxlength="180" placeholder="Họ tên hoặc tài khoản người CAB"></label><label>Đơn vị tạo<input name="unit" maxlength="180" placeholder="Ví dụ: BOIP · TT VHKTTC"></label><label>File kịch bản (.xlsx)<input name="file" type="file" accept=".xlsx" required></label><p class="hint">Tối đa 8 MB. Mẫu cần có Check Before Change, Execute, Check After Change. File gốc được giữ nguyên.</p><div id="import-error" role="alert" class="form-error"></div><button type="submit" class="button primary" id="import-submit">Nhập và phân tích MOP</button></form></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

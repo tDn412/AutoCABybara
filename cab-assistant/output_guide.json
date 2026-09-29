@@ -1,0 +1,60 @@
+{
+    "file_name": "VNM.BO.INTRANET.SW_FW.CIS_FTG.CONFIG TENANT IDC_VCM.GUIDE.docx",
+    "title": "",
+    "sections": [
+        {
+            "heading": "Thông tin chung",
+            "level": 0,
+            "content": [
+                "HƯỚNG DẪN NHẬP ĐẦU VÀO VÀ THỰC HIỆN MOP",
+                "VNM.BO.INTRANET.SW_FW.CIS_FTG.CONFIG TENANT IDC_VCM",
+                "A. HƯỚNG DẪN NHẬP ĐẦU VÀO: MOP Manual không thực hiện nhập tham số",
+                "B. HƯỚNG DẪN THỰC HIỆN MOP",
+                "Mô tả chi tiết kịch bản trong MOP và các bước thực hiện tương ứng mỗi kịch bản, cũng như các lưu ý ở từng bước tác động.",
+                "Bổ sung thêm cột tham số:"
+            ],
+            "tables": [
+                [
+                    [
+                        "STT",
+                        "Tên kịch bản mẫu",
+                        "Các bước thực hiện",
+                        "Dịch vụ ảnh hưởng",
+                        "KPI kiểm tra",
+                        "Test case",
+                        "Nhân sự cross-check tại đơn vị",
+                        "LĐP Phê duyệt"
+                    ],
+                    [
+                        "1",
+                        "VNM.BO.INTRANET.SW_FW.CIS_FTG.CONFIG TENANT IDC_VCM",
+                        "MOP chuẩn bao gồm một KB Manual duy nhất: VNM.BO.INTRANET.SW_FW.CIS_FTG.CONFIG TENANT IDC_VCM Các bước thực hiện mop như sau:  B1. Thực hiện kiểm tra node mạng trước tác động tại sheet “Check Before Change”  B2. Thực hiện lần lượt các đầu việc trong sheet \"Excute\": CONFIG TENANT IDC_VCM  B3. Thực hiện kiểm tra node mạng sau tác động tại sheet “Check After Change”  B5. Test dịch vụ CNTT cơ bản, báo noc ip giám sát sau tác động, lấy KPI sơ bộ sau 45p theo kịch bản SAP. Kịch bản rollback có sẵn trong KB tương ứng với các đầu việc.",
+                        "Không ảnh hưởng dịch vụ",
+                        "Lấy KPI CPU, MEM",
+                        "Test DV nội bộ",
+                        "duongvt3@viettel.com.vn",
+                        "taind5@viettel.com.vn"
+                    ]
+                ],
+                [
+                    [
+                        "Parameter",
+                        "description",
+                        "Giá trị",
+                        "Node mạng khai báo",
+                        "Cách lấy",
+                        "Ghi chú"
+                    ],
+                    [
+                        "IP",
+                        "IP khai báo",
+                        "10.224.70.128/25",
+                        "PVN9105VAS01 - 10.58.202.54 PVN9105VAS02 - 10.58.202.62 PVN9103INT01 - 10.240.128.236 PVN9103INT02 - 10.240.128.237 PVN9103CFW08 - 10.210.16.101",
+                        "Theo quy hoạch",
+                        "Tham số quan trọng, sai có thể mất dịch vụ"
+                    ]
+                ]
+            ]
+        }
+    ]
+}

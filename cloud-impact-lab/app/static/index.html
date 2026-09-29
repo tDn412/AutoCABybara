@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AutoCAB — Trung tâm điều hành thay đổi</title>
+    <link rel="icon" type="image/png" href="/static/images/viettel_logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=20260924_06" />
+    <script src="/static/vendor/cytoscape.min.js?v=20260903_01"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Bỏ qua thanh điều hướng</a>
+    <header class="app-header">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true"><span>VT</span></div>
+        <div class="brand-copy">
+          <p class="eyebrow">Viettel Network Operations</p>
+          <div class="brand-title-row">
+            <h1>AutoCAB</h1>
+            <span class="environment-badge">BO IP Pilot</span>
+          </div>
+          <p class="brand-subtitle">Trung tâm điều hành và đánh giá thay đổi</p>
+        </div>
+      </div>
+
+      <div class="kpi-bar" id="kpi-bar" aria-label="Tóm tắt trạng thái duyệt CR">
+        <div class="kpi-pill"><span class="kpi-num" id="kpi-total">—</span> Tổng CR</div>
+        <div class="kpi-pill green"><span class="kpi-num" id="kpi-green">—</span> Khuyến nghị duyệt</div>
+        <div class="kpi-pill yellow"><span class="kpi-num" id="kpi-yellow">—</span> Cần BO duyệt</div>
+        <div class="kpi-pill red"><span class="kpi-num" id="kpi-red">—</span> Xung đột / Chặn</div>
+      </div>
+
+      <div class="header-actions">
+        <a href="/monitoring" class="monitoring-link">
+          <span class="monitoring-icon" aria-hidden="true"></span>
+          Giám sát DCIM
+        </a>
+        <div id="health" class="health" role="status"><span class="health-dot" aria-hidden="true"></span>Đang kiểm tra…</div>
+      </div>
+    </header>
+
+    <main id="workspace">
+      <aside class="controls panel">
+        <div class="mode-switch" role="group" aria-label="Graph mode">
+          <button id="master-mode" class="active">Hạ tầng hiện tại</button>
+          <button id="impact-mode" disabled>Tác động CR</button>
+        </div>
+
+        <nav class="queue-nav" role="tablist">
+          <div class="primary-workflow" aria-label="Luồng thẩm định chính">
+            <button id="tab-btn-ingest" class="tab-btn" role="tab" aria-selected="false"><span class="nav-step">1</span> Chuẩn hóa CR</button>
+            <button id="tab-btn-queue" class="tab-btn active" role="tab" aria-selected="true"><span class="nav-step">2</span> Danh sách CR</button>
+          </div>
+          <details class="tools-disclosure">
+            <summary>Công cụ chuyên sâu <span aria-hidden="true">⌄</span></summary>
+            <div class="tools-grid">
+              <button id="tab-btn-mop" class="tab-btn" role="tab" aria-selected="false">Linter MOP</button>
+              <button id="tab-btn-hyperscale" class="tab-btn" role="tab" aria-selected="false">Hyperscale Lab</button>
+              <button id="tab-btn-ocs" class="tab-btn" role="tab" aria-selected="false">Checklist OCS</button>
+            </div>
+          </details>
+        </nav>
+
+        <!-- TAB 0: CR Ingestion & Parser Gate -->
+        <section id="tab-pane-ingest" class="tab-pane" hidden>
+          <div class="section-intro ingest-intro">
+            <span class="phase-kicker">Mục tiêu giai đoạn này</span>
+            <h2>Biến hồ sơ CR thành dữ liệu đủ tin cậy để phân tích tác động</h2>
+            <p>Chọn một CR package. AutoCAB sẽ kiểm tra cấu trúc, chuẩn hóa MOP và xác minh rollback trước khi chuyển sang thẩm định.</p>
+          </div>
+
+          <section class="folder-intake-card" aria-labelledby="folder-intake-title">
+            <div class="folder-intake-heading">
+              <div>
+                <span class="step-label">Bước tiếp theo</span>
+                <h3 id="folder-intake-title">Đưa hồ sơ CR vào AutoCAB</h3>
+                <p>Chọn thư mục chứa MOP và tài liệu liên quan của một CR.</p>
+              </div>
+              <input type="file" id="cr-folder-input" webkitdirectory directory multiple hidden>
+              <button type="button" id="btn-select-cr-folder" class="primary-btn">Chọn CR package</button>
+            </div>
+            <div id="folder-intake-empty" class="folder-intake-empty">Chưa có package được chọn</div>
+            <div id="folder-intake-summary" class="folder-intake-summary" hidden></div>
+            <div id="folder-inventory-wrap" class="folder-inventory-wrap" hidden>
+              <table class="folder-inventory-table">
+                <thead><tr><th>Tệp</th><th>Mục đích</th><th>Kích thước</th><th>Trạng thái</th></tr></thead>
+                <tbody id="folder-inventory-body"></tbody>
+              </table>
+            </div>
+            <div class="folder-intake-actions" hidden>
+              <button type="button" id="btn-inspect-package" disabled>Kiểm tra package</button>
+              <button type="button" id="btn-process-package" class="primary-btn" disabled>Xử lý file hợp lệ</button>
+            </div>
+            <div id="folder-process-result" class="folder-process-result" hidden></div>
+          </section>
+
+          <!-- Quick Presets Bar -->
+          <details class="ingest-presets-box optional-panel">
+            <summary>Dùng kịch bản mẫu thay cho CR package</summary>
+            <div class="preset-buttons-grid">
+              <button type="button" class="preset-btn active" data-preset="PRESET_BO_IP_CISCO">
+                <span class="preset-tag ip">BO IP</span> Cisco Nexus 3172 (11 Sheets)
+              </button>
+              <button type="button" class="preset-btn" data-preset="PRESET_BO_IP_VIPA">
+                <span class="preset-tag vipa">VIPA</span> Route RechargeMe NX93180
+              </button>
+              <button type="button" class="preset-btn" data-preset="PRESET_BO_IP_F5">
+                <span class="preset-tag f5">F5 LB</span> Xóa Node mBCCS
+              </button>
+              <button type="button" class="preset-btn" data-preset="PRESET_OCS_61_PASS">
+                <span class="preset-tag ocs">OCS 6.1</span> CR-001 Rating 5G (Pass)
+              </button>
+              <button type="button" class="preset-btn" data-preset="PRESET_OCS_61_CONFLICT">
+                <span class="preset-tag ocs-err">OCS 6.1</span> CR-002 Rating Peak (Xung Đột)
+              </button>
+              <button type="button" class="preset-btn" data-preset="PRESET_BAD_MOP">
+                <span class="preset-tag bad">Lỗi</span> MOP lỗi Typography & SQL
+              </button>
+            </div>
+          </details>
+
+          <!-- Legacy single-file test path -->
+          <details class="legacy-file-intake">
+            <summary>Luồng thử một file / nhập thủ công</summary>
+          <div class="file-dropzone" id="cr-dropzone">
+            <input type="file" id="cr-file-input" accept=".xlsx,.docx,.txt,.json" style="display: none;">
+            <div class="dropzone-content">
+              <div class="dropzone-icon">📁</div>
+              <div class="dropzone-text">
+                <strong>Kéo thả tệp MOP vào đây</strong> hoặc <span class="browse-link">chọn tệp từ máy tính</span>
+              </div>
+              <div class="dropzone-hint">
+                Hỗ trợ: Excel MOP 11-sheet (.xlsx), Word GUIDE (.docx), Text (.txt), JSON (.json)
+              </div>
+            </div>
+            <div id="selected-file-info" class="selected-file-pill" hidden>
+              <span id="selected-file-name">tệp_mop.xlsx</span>
+              <button type="button" id="btn-remove-file" class="remove-file-btn">✕</button>
+            </div>
+          </div>
+
+          <!-- Parameters & Text Details (Collapsible) -->
+          <details class="ingest-details-accordion">
+            <summary style="font-size: 11px; font-weight: 600; cursor: pointer; color: var(--primary);">
+              ⚙️ Tuỳ chỉnh Metadata & Kịch bản thủ công (Tùy chọn)
+            </summary>
+            <div class="ingest-form-grid" style="margin-top: 8px;">
+              <div>
+                <label for="ingest-cr-id">Mã CR:</label>
+                <input type="text" id="ingest-cr-id" placeholder="CR-IP-CISCO-01">
+              </div>
+              <div>
+                <label for="ingest-title">Tiêu đề CR:</label>
+                <input type="text" id="ingest-title" placeholder="Reboot switch xử lý cao tải RAM">
+              </div>
+              <div>
+                <label for="ingest-target">Node mạng đích:</label>
+                <input type="text" id="ingest-target" placeholder="host:compute-17">
+              </div>
+              <div>
+                <label for="ingest-action">Hành động:</label>
+                <select id="ingest-action">
+                  <option value="REBOOT" selected>REBOOT (Khởi động lại)</option>
+                  <option value="RESTART">RESTART (Tiến trình)</option>
+                  <option value="ADD_ROUTE">ADD_ROUTE (Khai báo route)</option>
+                  <option value="REMOVE">REMOVE (Xóa node/policy)</option>
+                  <option value="UPDATE_CONFIG">UPDATE_CONFIG (Cấu hình)</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top: 8px;">
+              <label for="ingest-raw-text">Nội dung thô kịch bản (Text / Markdown):</label>
+              <textarea id="ingest-raw-text" rows="3" placeholder="Nhập kịch bản thô nếu không tải file..."></textarea>
+            </div>
+          </details>
+
+          <!-- Primary Standardize Button -->
+          <div style="margin: 12px 0 10px 0;">
+            <button type="button" id="btn-run-standardize" class="primary-btn pulse-glow" style="width: 100%; padding: 10px; font-size: 13px; font-weight: 700;">
+              ⚡ Bắt Đầu Chuẩn Hóa & Bóc Tách Kịch Bản (Standardize & Parse)
+            </button>
+          </div>
+          </details>
+
+          <!-- Animated Multi-Step Progress Container -->
+          <div id="ingest-progress-box" class="ingest-progress-box" hidden>
+            <div class="progress-header">
+              <span style="font-weight: 700; font-size: 11px; text-transform: uppercase;">Tiến Trình Chuẩn Hóa 4 Bước:</span>
+              <span id="ingest-progress-percent" style="font-weight: 800; color: #EE0033;">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="ingest-progress-fill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+
+            <div class="pipeline-steps-list">
+              <!-- Step 1 -->
+              <div class="pipeline-step-item" id="stage-card-1">
+                <div class="step-indicator" id="stage-icon-1">○</div>
+                <div class="step-body">
+                  <div class="step-title-row">
+                    <strong>Bước 1: Trích xuất Metadata & Kiểm tra Schema</strong>
+                    <span class="step-duration" id="stage-time-1">—</span>
+                  </div>
+                  <div class="step-detail-text" id="stage-detail-1">Đang chờ xử lý...</div>
+                </div>
+              </div>
+              <!-- Step 2 -->
+              <div class="pipeline-step-item" id="stage-card-2">
+                <div class="step-indicator" id="stage-icon-2">○</div>
+                <div class="step-body">
+                  <div class="step-title-row">
+                    <strong>Bước 2: Phân tích Cú pháp & Tách 4 Khối Lệnh</strong>
+                    <span class="step-duration" id="stage-time-2">—</span>
+                  </div>
+                  <div class="step-detail-text" id="stage-detail-2">Đang chờ xử lý...</div>
+                </div>
+              </div>
+              <!-- Step 3 -->
+              <div class="pipeline-step-item" id="stage-card-3">
+                <div class="step-indicator" id="stage-icon-3">○</div>
+                <div class="step-body">
+                  <div class="step-title-row">
+                    <strong>Bước 3: Đối soát Tính Đối xứng Rollback (M → 1)</strong>
+                    <span class="step-duration" id="stage-time-3">—</span>
+                  </div>
+                  <div class="step-detail-text" id="stage-detail-3">Đang chờ xử lý...</div>
+                </div>
+              </div>
+              <!-- Step 4 -->
+              <div class="pipeline-step-item" id="stage-card-4">
+                <div class="step-indicator" id="stage-icon-4">○</div>
+                <div class="step-body">
+                  <div class="step-title-row">
+                    <strong>Bước 4: Đóng gói Chuẩn Hóa Đầu Ra (Canonical Normalization)</strong>
+                    <span class="step-duration" id="stage-time-4">—</span>
+                  </div>
+                  <div class="step-detail-text" id="stage-detail-4">Đang chờ xử lý...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Output Dashboard Container -->
+          <div id="ingest-output-dashboard" class="ingest-output-dashboard" hidden>
+            <!-- Header Card -->
+            <div class="standardized-cr-card">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+                <div>
+                  <div style="display: flex; gap: 4px; align-items: center; margin-bottom: 4px;">
+                    <span class="badge-pill green" id="out-status-badge">✓ ĐÃ CHUẨN HÓA</span>
+                    <span class="badge-pill blue" id="out-domain-badge">MẢNG IP</span>
+                  </div>
+                  <h3 id="out-cr-title" style="margin: 4px 0 2px 0; font-size: 14px; color: var(--text-heading);">[VNM.BO] Reboot Switch Nexus 3172</h3>
+                  <p id="out-cr-id" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); margin: 0;">ID: CR-IP-CISCO-01</p>
+                </div>
+                <div style="text-align: right;">
+                  <div style="font-size: 10px; color: var(--text-muted);">Rollback Dự kiến</div>
+                  <div id="out-rollback-time" style="font-size: 15px; font-weight: 800; color: #10B981;">8 Phút</div>
+                </div>
+              </div>
+
+              <div class="cr-meta-chips" style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
+                <span class="meta-chip">🎯 <span id="out-node-count">1</span> Node</span>
+                <span class="meta-chip">⚙️ <span id="out-cmd-count">181</span> Lệnh</span>
+                <span class="meta-chip">🛡️ <span id="out-symmetry-badge">100% Đối xứng</span></span>
+                <span class="meta-chip">⏱️ <span id="out-exec-window">00:00 - 04:30</span></span>
+              </div>
+            </div>
+
+            <!-- Target Nodes Box -->
+            <div class="dashboard-block" style="margin-top: 10px;">
+              <h4 style="font-size: 11px; text-transform: uppercase; color: var(--text-heading); margin: 8px 0 4px 0;">🎯 Node Mạng Tác Động & Phân Vùng:</h4>
+              <div id="out-nodes-list" class="nodes-pills-row"></div>
+            </div>
+
+            <!-- Paired Commands Table -->
+            <div class="dashboard-block" style="margin-top: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin: 8px 0 4px 0;">
+                <h4 style="font-size: 11px; text-transform: uppercase; color: var(--text-heading); margin: 0;">⚡ Bảng Ghép Đôi Lệnh Tác Động & Rollback:</h4>
+                <span style="font-size: 10px; color: var(--text-muted);" id="out-table-info">Hiển thị mẫu</span>
+              </div>
+              <div class="paired-table-wrapper">
+                <table class="paired-table" id="out-paired-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 32px;">STT</th>
+                      <th style="width: 60px;">Khối</th>
+                      <th>Lệnh Tác Động (Execute)</th>
+                      <th>Lệnh Khôi Phục (Rollback)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="out-paired-tbody">
+                    <!-- dynamically injected -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- KPI & Telemetry Box -->
+            <div class="dashboard-block" id="out-kpi-block" hidden style="margin-top: 10px;">
+              <h4 style="font-size: 11px; text-transform: uppercase; color: var(--text-heading); margin: 8px 0 4px 0;">📊 Chỉ Số Telemetry & KPI Giám Sát (IPMS4 Gate):</h4>
+              <div class="kpi-table-wrapper">
+                <table class="paired-table" id="out-kpi-table">
+                  <thead>
+                    <tr>
+                      <th>Chỉ tiêu KPI</th>
+                      <th>Lệnh kiểm tra</th>
+                      <th>Ngưỡng chấp thuận</th>
+                    </tr>
+                  </thead>
+                  <tbody id="out-kpi-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- JSON Output Viewer -->
+            <div class="dashboard-block" style="margin-top: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin: 10px 0 4px 0;">
+                <h4 style="font-size: 11px; text-transform: uppercase; color: var(--text-heading); margin: 0;">📜 Tệp Đầu Ra Chuẩn Hóa (ProductionChangeRequest JSON):</h4>
+                <div style="display: flex; gap: 4px;">
+                  <button type="button" id="btn-copy-json" class="secondary-btn" style="padding: 2px 6px; font-size: 10px;">📋 Sao chép</button>
+                  <button type="button" id="btn-download-json" class="secondary-btn" style="padding: 2px 6px; font-size: 10px;">⬇️ Tải JSON</button>
+                </div>
+              </div>
+              <pre id="out-json-pre" class="json-code-box"></pre>
+            </div>
+
+            <!-- Big Action Button -->
+            <div class="submit-action-banner" style="margin-top: 12px; padding: 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 6px;">
+              <p style="font-size: 11px; color: #065F46; margin: 0 0 6px 0; font-weight: 500;">
+                Kịch bản đã hoàn thành chuẩn hóa 4 bước. Sẵn sàng nạp vào hệ thống để Hội đồng CAB chấm điểm theo Quy định 1703.
+              </p>
+              <button type="button" id="btn-submit-to-queue" class="primary-btn success-btn" style="width: 100%; padding: 10px; font-size: 13px; font-weight: 800; background: #10B981; color: white; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 4px rgba(16, 185, 129, 0.3);">
+                🚀 Đẩy Vào Hàng Đợi Thẩm Định CAB (Send to Review Queue)
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 1: CR lifecycle list and conflict details -->
+        <section id="tab-pane-queue" class="tab-pane active">
+          <div class="cr-list-heading">
+            <h2>Danh sách CR</h2>
+            <span id="cr-list-total" class="cr-list-total">0 CR</span>
+          </div>
+          <div class="cr-stage-tabs" role="group" aria-label="Trạng thái CR">
+            <button type="button" class="cr-stage-tab active" data-stage="waiting" aria-pressed="true">Chờ duyệt <span id="cr-count-waiting">0</span></button>
+            <button type="button" class="cr-stage-tab" data-stage="processing" aria-pressed="false">Đang xử lý <span id="cr-count-processing">0</span></button>
+            <button type="button" class="cr-stage-tab" data-stage="closed" aria-pressed="false">Đã đóng <span id="cr-count-closed">0</span></button>
+          </div>
+          <div id="queue-cards-container" class="cards-scroll-area">
+            <p class="loading-text">Đang tải danh sách CR…</p>
+          </div>
+          <details class="cr-conflicts-disclosure">
+            <summary>Xung đột giữa các CR <span id="conflict-count-pill" class="badge-pill red">0</span></summary>
+            <div id="conflict-groups-container" class="cards-scroll-area">
+              <p class="loading-text">Đang phân tích các nhóm xung đột…</p>
+            </div>
+          </details>
+        </section>
+
+        <!-- TAB 3: MOP Linter -->
+        <section id="tab-pane-mop" class="tab-pane" hidden>
+          <div class="mop-presets">
+            <button type="button" id="btn-load-bad-mop" class="secondary-btn">Mẫu: MOP lỗi (En-dash, SQL, rm -rf)</button>
+            <button type="button" id="btn-load-clean-mop" class="secondary-btn">Mẫu: Thay SFP chuẩn</button>
+          </div>
+          <div class="mop-input-group">
+            <label for="mop-raw-text">Dán nội dung MOP hoặc Checklist:</label>
+            <textarea id="mop-raw-text" rows="7" placeholder="Dán nội dung MOP vào đây để kiểm tra cú pháp 5 tầng..."></textarea>
+            <button type="button" id="btn-run-mop-lint" class="primary">Kiểm Tra Cú Pháp MOP (5 Tầng)</button>
+          </div>
+          <div id="mop-lint-results" class="mop-results-area" hidden>
+            <div id="mop-summary-box" class="mop-summary"></div>
+            <div id="mop-sanitized-box" class="mop-sanitized" hidden>
+              <strong>Lệnh đã tự động sửa lỗi Typography:</strong>
+              <pre id="mop-sanitized-code"></pre>
+            </div>
+            <div id="mop-findings-list" class="mop-findings"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: Hyperscale Lab -->
+        <section id="tab-pane-hyperscale" class="tab-pane" hidden>
+          <div class="section-intro">
+            <p><strong>Hyperscale Engineering Lab:</strong> Kiểm nghiệm các chuẩn công nghệ Google SCM, AWS Cellular Blast Radius & NetBox Event-Driven Sync.</p>
+          </div>
+          
+          <div class="hyperscale-block">
+            <h3>1. N-1 Contingency Analysis (Sự Cố Kép)</h3>
+            <p class="sub-text">Mô phỏng đứt cáp quang ngẫu nhiên trên Fabric B trong lúc đang bảo dưỡng Fabric A.</p>
+            <button type="button" id="btn-run-contingency" class="primary">Chạy Phân Tích N-1 Contingency</button>
+            <div id="contingency-result-box" class="hyperscale-result-box" hidden></div>
+          </div>
+
+          <div class="hyperscale-block">
+            <h3>2. Pre-flight Telemetry Gate (Chốt Chặn Đo Quang)</h3>
+            <p class="sub-text">Kiểm tra công suất thu Rx/Tx và lỗi CRC trên cổng quang dự phòng trước khi cho phép rút cáp.</p>
+            <div class="mop-presets">
+              <button type="button" id="btn-telemetry-pass" class="secondary-btn">Test: Cáp Quang Chuẩn (-7.8 dBm)</button>
+              <button type="button" id="btn-telemetry-fail" class="secondary-btn">Test: Cáp Bị Suy Hao (-18.5 dBm)</button>
+            </div>
+            <div id="telemetry-result-box" class="hyperscale-result-box" hidden></div>
+          </div>
+
+          <div class="hyperscale-block">
+            <h3>3. NetBox Event-Driven Sync (Bắt vMotion)</h3>
+            <p class="sub-text">Giả lập NetBox 3.1.7 webhook báo máy ảo payment-vm-01 vừa vMotion sang host khác.</p>
+            <button type="button" id="btn-trigger-netbox-webhook" class="secondary-btn">Gửi Webhook vMotion Di Trú</button>
+            <div id="netbox-sync-result-box" class="hyperscale-result-box" hidden></div>
+          </div>
+
+          <div class="hyperscale-block">
+            <h3>4. GraphRAG Knowledge Assistant (Truy Vấn Đồ Thị & Hỏi Đáp AI)</h3>
+            <p class="sub-text">Graph-based Retrieval-Augmented Generation: Trích xuất tri thức từ đồ thị Neo4j để trả lời tự nhiên, trích dẫn đường đi topo, 0% ảo giác.</p>
+            <div class="mop-presets" style="margin-bottom:8px;">
+              <button type="button" id="btn-rag-preset-1" class="secondary-btn">Hỏi: Duyệt CR-001 & CR-002 cùng lúc?</button>
+              <button type="button" id="btn-rag-preset-2" class="secondary-btn">Hỏi: Thay SFP Fabric A có an toàn không?</button>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="input-graphrag" placeholder="Đặt câu hỏi về hạ tầng, topo mạng hoặc kịch bản thay đổi..." style="flex:1; background:#0b121c; border:1px solid #2b405f; color:#FFF; padding:8px 12px; border-radius:6px; font-size:11px;" />
+              <button type="button" id="btn-submit-graphrag" class="primary" style="white-space:nowrap;">Hỏi GraphRAG</button>
+            </div>
+            <div id="graphrag-result-box" class="hyperscale-result-box" hidden style="margin-top:10px;"></div>
+          </div>
+        </section>
+
+        <!-- TAB 5: OCS CAB Checklist -->
+        <section id="tab-pane-ocs" class="tab-pane" hidden>
+          <div class="section-intro">
+            <p><strong>Mục 6.1: OCS Triển Khai Mới (Mảng Ứng Dụng CNTT)</strong></p>
+            <p class="sub-text" style="font-size: 10px; color: #8da4be; margin-top:2px;">Thẩm định tự động: Tiến trình T0-T3, Rollback &lt;=10p, Phân tích Rating &amp; Runbook Đổ tải liên hệ thống.</p>
+          </div>
+
+          <div class="mop-presets" style="margin-bottom: 8px;">
+            <button type="button" id="btn-ocs-preset-th1-pass" class="secondary-btn" style="font-size:10px;">Mẫu: TH1 Đạt (Gói 5G)</button>
+            <button type="button" id="btn-ocs-preset-th1-fail" class="secondary-btn" style="font-size:10px;">Mẫu: TH1 Lỗi (Rollback &gt; 10p)</button>
+            <button type="button" id="btn-ocs-preset-th2-mig" class="secondary-btn" style="font-size:10px;">Mẫu: TH2 Đổ Tải (Cần Lãnh Đạo)</button>
+          </div>
+
+          <div class="ocs-scroll-area">
+            <!-- 1. Thông tin chung & Thời gian -->
+            <div class="ocs-card">
+              <h3>1. Tiến trình thời gian (T0 - T3)</h3>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="ocs-cr-id" placeholder="Mã CR" value="CR-OCS-2026-081" style="width: 40%; background:#0b121c; border:1px solid #2b405f; color:#FFF; padding:5px 8px; border-radius:6px; font-size:11px;" />
+                <input type="text" id="ocs-title" placeholder="Tên tác động CR" value="Khai báo gói cước 5G FastData Ultra" style="width: 60%; background:#0b121c; border:1px solid #2b405f; color:#FFF; padding:5px 8px; border-radius:6px; font-size:11px;" />
+              </div>
+              <div class="ocs-time-grid">
+                <div class="ocs-time-col">
+                  <label for="ocs-t0">T0: Sắp lịch tác động</label>
+                  <input type="datetime-local" id="ocs-t0" value="2026-09-10T00:30" />
+                </div>
+                <div class="ocs-time-col">
+                  <label for="ocs-t1">T1: Bắt đầu tác động</label>
+                  <input type="datetime-local" id="ocs-t1" value="2026-09-10T01:00" />
+                </div>
+                <div class="ocs-time-col">
+                  <label for="ocs-t2">T2: Xong post-check MOP</label>
+                  <input type="datetime-local" id="ocs-t2" value="2026-09-10T01:40" />
+                </div>
+                <div class="ocs-time-col">
+                  <label for="ocs-t3">T3: Kết thúc (+ Rollback)</label>
+                  <input type="datetime-local" id="ocs-t3" value="2026-09-10T02:00" />
+                </div>
+              </div>
+              <div class="ocs-timeline-bar" id="ocs-timeline-indicator">
+                <span id="ocs-span-window">Cửa sổ: 60 phút</span>
+                <span id="ocs-span-exec">Thực thi: 40 phút</span>
+                <span id="ocs-span-rollback" style="color:#81c784;">Rollback: 20 phút (&gt;= 10p)</span>
+              </div>
+            </div>
+
+            <!-- 2. Lựa chọn trường hợp -->
+            <div class="ocs-card">
+              <h3>2. Phân loại trường hợp</h3>
+              <div class="ocs-scenario-toggle">
+                <button type="button" id="btn-scenario-th1" class="active">TH1: Khai báo cấu hình Rating</button>
+                <button type="button" id="btn-scenario-th2">TH2: Đổ tải, cắt chuyển</button>
+              </div>
+
+              <!-- Chi tiết TH1 -->
+              <div id="ocs-scenario-th1-panel" style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+                <label class="ocs-field-row">
+                  <input type="checkbox" id="ocs-th1-affects-other" />
+                  <span>Object thay đổi có a/h gói cước khác không?</span>
+                </label>
+                <input type="text" id="ocs-th1-shared-objs" placeholder="Tên object bị trùng nếu có (phân cách bằng dấu phẩy)..." style="background:#0b121c; border:1px solid #2b405f; color:#FFF; padding:5px 8px; border-radius:6px; font-size:10px;" />
+
+                <label class="ocs-field-row">
+                  <input type="checkbox" id="ocs-th1-logic-req" checked />
+                  <span>Logic khai báo đã đáp ứng đúng yêu cầu (BRD)?</span>
+                </label>
+                <label class="ocs-field-row">
+                  <input type="checkbox" id="ocs-th1-biz-notified" checked />
+                  <span>Gói bị thay đổi đã thông báo test nghiệp vụ / QA?</span>
+                </label>
+                <label class="ocs-field-row">
+                  <input type="checkbox" id="ocs-th1-guideline" checked />
+                  <span>Trường hợp có HD đã làm đúng hướng dẫn?</span>
+                </label>
+                <label class="ocs-field-row">
+                  <input type="checkbox" id="ocs-th1-rollback-ready" checked />
+                  <span>Kịch bản rollback đầy đủ và xong trong 10p?</span>
+                </label>
+                <div style="display:flex; align-items:center; gap:6px; margin-left:24px;">
+                  <span style="font-size:10px; color:#90a4ae;">Thời gian rollback ước tính:</span>
+                  <input type="number" id="ocs-th1-rollback-min" value="8" min="1" max="60" style="width:60px; background:#0b121c; border:1px solid #2b405f; color:#FFF; padding:3px 6px; border-radius:4px; font-size:11px;" />
+                  <span style="font-size:10px; color:#90a4ae;">phút</span>
+                </div>
+              </div>
+
+              <!-- Chi tiết TH2 -->
+              <div id="ocs-scenario-th2-panel" style="display:none; flex-direction:column; gap:6px; margin-top:6px;">
+                <label class="ocs-field-row">
+                  <input type="checkbox" id="ocs-th2-has-rollback" checked />
+                  <span>Có phương án rollback hoàn trả lưu lượng?</span>
+                </label>
+                <label class="ocs-field-row">
+                  <input type="checkbox" id="ocs-th2-is-piloted" checked />
+                  <span>Đã thử nghiệm trước (Pilot subset)?</span>
+                </label>
+                <label class="ocs-field-row">
+                  <input type="checkbox" id="ocs-th2-tested-testbed" checked />
+                  <span>Đã test trên môi trường testbed?</span>
+                </label>
+                <input type="text" id="ocs-th2-testbed-url" placeholder="URL / Mã phiếu nghiệm thu testbed..." value="http://jira.viettel.vn/browse/TEST-9921" style="background:#0b121c; border:1px solid #2b405f; color:#FFF; padding:5px 8px; border-radius:6px; font-size:10px;" />
+
+                <label class="ocs-field-row">
+                  <input type="checkbox" id="ocs-th2-has-runbook" checked />
+                  <span>Có kịch bản Runbook phối hợp liên hệ thống (DRA/BSS)?</span>
+                </label>
+                <input type="text" id="ocs-th2-runbook-crs" placeholder="Mã các CR liên quan (e.g. CR-DRA-102, CR-BSS-504)..." value="CR-DRA-102, CR-BSS-504, CR-F5-08" style="background:#0b121c; border:1px solid #2b405f; color:#FFF; padding:5px 8px; border-radius:6px; font-size:10px;" />
+
+                <label class="ocs-field-row">
+                  <input type="checkbox" id="ocs-th2-impact-prevented" checked />
+                  <span>Phương án đảm bảo không ảnh hưởng dịch vụ?</span>
+                </label>
+                <label class="ocs-field-row" style="background:rgba(255,167,38,0.1); padding:4px; border-radius:4px; border:1px dashed #ffa726;">
+                  <input type="checkbox" id="ocs-th2-lead-approved" />
+                  <span style="color:#ffb74d; font-weight:700;">Đã CAB với Lãnh đạo phòng (Ký số)?</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 3. Trang 8: Đo kiểm & Chất lượng -->
+            <div class="ocs-card">
+              <h3>3. Chất lượng &amp; Giám sát (Trang 8)</h3>
+              <label class="ocs-field-row">
+                <input type="checkbox" id="ocs-q-error-code" checked />
+                <span>Có checklist thăng giáng mã lỗi Diameter (Gy/Ro)?</span>
+              </label>
+              <div style="display:flex; align-items:center; gap:6px; margin-left:24px;">
+                <span style="font-size:10px; color:#90a4ae;">Baseline mã lỗi:</span>
+                <input type="number" step="0.01" id="ocs-q-error-baseline" value="0.08" style="width:70px; background:#0b121c; border:1px solid #2b405f; color:#FFF; padding:3px 6px; border-radius:4px; font-size:11px;" />
+                <span style="font-size:10px; color:#90a4ae;">% (Prometheus live)</span>
+              </div>
+
+              <label class="ocs-field-row">
+                <input type="checkbox" id="ocs-q-service-impact" />
+                <span>Xác định có ảnh hưởng dịch vụ khách hàng không?</span>
+              </label>
+              <input type="text" id="ocs-q-impact-detail" placeholder="Nêu chi tiết ảnh hưởng nếu có..." style="background:#0b121c; border:1px solid #2b405f; color:#FFF; padding:5px 8px; border-radius:6px; font-size:10px;" />
+
+              <label class="ocs-field-row">
+                <input type="checkbox" id="ocs-q-sizing-affected" />
+                <span>Tác động có ảnh hưởng thiết kế, sizing (TPS/CPU)?</span>
+              </label>
+              <div style="margin-left:24px; display:flex; flex-direction:column; gap:4px;">
+                <label class="ocs-field-row">
+                  <input type="checkbox" id="ocs-q-sizing-proven" checked />
+                  <span style="font-size:10px;">Đã chứng minh bằng kết quả đo/test cụ thể</span>
+                </label>
+                <input type="text" id="ocs-q-sizing-summary" placeholder="Tóm tắt minh chứng sizing (e.g. 45k TPS, Latency &lt; 8ms)..." value="Tải rating bổ sung tăng &lt; 1.2% CPU blade" style="background:#0b121c; border:1px solid #2b405f; color:#FFF; padding:5px 8px; border-radius:6px; font-size:10px;" />
+              </div>
+
+              <label class="ocs-field-row">
+                <input type="checkbox" id="ocs-q-kpi-monitoring" checked />
+                <span>Đã có phương án đảm bảo giám sát KPI &amp; HDXL lỗi?</span>
+              </label>
+
+              <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+                <label for="ocs-q-testcase-coverage" style="font-size:11px; margin:0; white-space:nowrap;">Kịch bản test theo phụ lục testcase:</label>
+                <select id="ocs-q-testcase-coverage" style="flex:1; margin:0; min-height:30px; font-size:11px; padding:4px 8px;">
+                  <option value="DAM_BAO" selected>Đảm bảo (Voice/SMS/Data/VAS)</option>
+                  <option value="KHONG_DAM_BAO">Không đảm bảo (Thiếu kịch bản)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Nút Thực Hiện -->
+            <button type="button" id="btn-run-ocs-eval" class="primary" style="padding:10px; font-size:12px; font-weight:800; background:#d32f2f; border-color:#f44336;">
+              🔍 ĐÁNH GIÁ CHECKLIST CAB OCS (TỰ ĐỘNG)
+            </button>
+
+            <!-- Hộp Kết Quả -->
+            <div id="ocs-evaluation-result" class="ocs-card" hidden style="border-top:3px solid #64b5f6;">
+              <div id="ocs-result-badge" class="ocs-badge-status approved">ĐẠT (KHUYẾN NGHỊ PHÊ DUYỆT)</div>
+              <p id="ocs-result-summary" style="font-size:11px; color:#e0e0e0; font-weight:500;"></p>
+              
+              <div style="font-size:11px; font-weight:700; color:#90caf9; margin-top:4px;">BẢNG ĐỐI SOÁT CHI TIẾT TỪNG TIÊU CHÍ:</div>
+              <table class="ocs-audit-table">
+                <thead>
+                  <tr>
+                    <th>Tiêu chí</th>
+                    <th style="width:70px;">Kết quả</th>
+                    <th>Chi tiết &amp; Bằng chứng</th>
+                  </tr>
+                </thead>
+                <tbody id="ocs-findings-tbody"></tbody>
+              </table>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                <span style="font-size:11px; font-weight:700; color:#90caf9;">TRÍCH YẾU BIÊN BẢN HỌP CAB:</span>
+                <button type="button" id="btn-copy-ocs-minutes" class="secondary-btn" style="padding:3px 8px; font-size:9px;">📋 Sao chép biên bản</button>
+              </div>
+              <div id="ocs-minutes-text" class="ocs-minutes-box"></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="button-row">
+          <button id="reset-view">Reset Góc Nhìn</button>
+          <button id="seed-graph">Nạp Lại Dữ Liệu</button>
+        </div>
+
+        <p id="status" class="status" aria-live="polite"></p>
+
+        <section class="legend">
+          <h2>Mức độ tác động</h2>
+          <span><i class="dot unavailable"></i>Mất dịch vụ (Unavailable)</span>
+          <span><i class="dot degraded"></i>Suy giảm dự phòng (Degraded)</span>
+          <span><i class="dot potential"></i>Rủi ro tiềm ẩn (At Risk)</span>
+          <span><i class="dot unaffected"></i>Bình thường (Unaffected)</span>
+        </section>
+      </aside>
+
+      <section class="graph-shell panel">
+        <div class="graph-heading">
+          <div>
+            <p class="eyebrow" id="mode-label">Topology gốc từ DCIM</p>
+            <h2 id="graph-title">Master Knowledge Graph</h2>
+          </div>
+          <span id="analysis-id" class="analysis-id"></span>
+        </div>
+
+        <section id="animation-panel" class="animation-panel" aria-label="Impact propagation playback" hidden>
+          <div class="animation-copy">
+            <div class="step-meta">
+              <span id="step-counter">Bước 0 / 0</span>
+              <strong id="step-title">Lan truyền sẵn sàng</strong>
+            </div>
+            <p id="step-description">Nhấn Play để xem hoạt họa quy tắc lan truyền.</p>
+            <div id="step-track" class="step-track" aria-label="Các bước lan truyền"></div>
+          </div>
+          <div class="animation-controls">
+            <button id="step-previous" type="button" aria-label="Bước trước">←</button>
+            <button id="animation-play" type="button" class="playback-primary">Tạm dừng</button>
+            <button id="step-next" type="button" aria-label="Bước kế">→</button>
+            <button id="animation-finish" type="button">Kết quả cuối</button>
+            <label for="animation-speed">Tốc độ</label>
+            <select id="animation-speed">
+              <option value="2000">Chậm</option>
+              <option value="1250" selected>Vừa</option>
+              <option value="700">Nhanh</option>
+            </select>
+          </div>
+        </section>
+
+        <div id="cy" aria-label="Interactive impact graph"></div>
+      </section>
+
+      <aside class="details panel">
+        <p class="eyebrow">Thực thể đang chọn</p>
+        <h2 id="detail-name">Chọn một nút trên đồ thị</h2>
+        <dl id="detail-fields">
+          <div><dt>ID</dt><dd>—</dd></div>
+          <div><dt>Loại</dt><dd>—</dd></div>
+          <div><dt>Tác động</dt><dd>—</dd></div>
+          <div><dt>Nguồn</dt><dd>—</dd></div>
+          <div><dt>Độ quan trọng</dt><dd>—</dd></div>
+          <div><dt>Lý do</dt><dd>—</dd></div>
+          <div><dt>Đường lan truyền</dt><dd>—</dd></div>
+          <div><dt>Tất cả thuộc tính</dt><dd class="property-json">—</dd></div>
+        </dl>
+      </aside>
+    </main>
+
+    <script src="/static/impact_animation.js?v=20260909_01"></script>
+    <script src="/static/app.js?v=20260924_04"></script>
+  </body>
+</html>

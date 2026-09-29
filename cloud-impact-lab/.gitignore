@@ -1,0 +1,16 @@
+.env
+.pytest_cache/
+__pycache__/
+*.py[cod]
+.venv/
+
+# Runtime state and generated artifacts
+data/*.db
+data/processed_cr_packages.json
+outputs/
+
+# Editor and Office temporary files
+.DS_Store
+.~lock.*#
+*.tmp
+*.bak
