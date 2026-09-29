@@ -24,8 +24,16 @@ from app.impact.batch import BatchRunner
 
 router = APIRouter(prefix="/api", tags=["impact"])
 
+_GRAPH_503 = "Graph topology service is unavailable. Set AUTOCAB_GRAPH_ENABLED=true and ensure Neo4j is running."
+
+
+def _require_graph(request: Request) -> None:
+    if not getattr(request.app.state, "graph_available", False):
+        raise HTTPException(status_code=503, detail=_GRAPH_503)
+
 
 def _service(request: Request) -> ImpactAnalysisService:
+    _require_graph(request)
     return ImpactAnalysisService(
         request.app.state.graph_repository,
         request.app.state.analysis_store,
@@ -34,6 +42,7 @@ def _service(request: Request) -> ImpactAnalysisService:
 
 @router.get("/cr", response_model=list[ProductionChangeRequest])
 def list_change_requests(request: Request) -> list[ProductionChangeRequest]:
+    _require_graph(request)
     allowed = set(ProductionChangeRequest.model_fields)
     return [
         ProductionChangeRequest.model_validate(

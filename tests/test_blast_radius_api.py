@@ -19,7 +19,7 @@ class StubRepository:
 
 def request_with(repository):
     return SimpleNamespace(
-        app=SimpleNamespace(state=SimpleNamespace(graph_repository=repository))
+        app=SimpleNamespace(state=SimpleNamespace(graph_repository=repository, graph_available=True))
     )
 
 

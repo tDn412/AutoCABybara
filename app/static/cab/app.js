@@ -1,0 +1,252 @@
+'use strict';
+const $ = (s) => document.querySelector(s);
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const e = escapeHtml;
+const state = {crs: [], active: null, data: null, tab: 'findings', scenario: 'normal', phase: 'all', node: 'all', query: '', mopScenario: 'all', findingLimit: 100, busy: false, loading: false, request: 0};
+const phaseNames = {before:'Check trước',change:'Thay đổi',rollback:'Rollback',after:'Check sau',manual:'Thủ công',unknown:'Chưa phân loại'};
+const kindNames = {WRITE:'Lệnh ghi', READ_CANDIDATE:'Lệnh đọc cần kiểm tra', SESSION:'Thiết lập phiên', MANUAL:'Thủ công'};
+const actionNames = {PRECHECK:'Precheck',HEALTHCHECK:'Healthcheck',AFTERCHECK:'Aftercheck',CHANGE:'Change',ROLLBACK:'Rollback',SESSION:'Thiết lập phiên',UNCLASSIFIED:'Chưa có tiền tố'};
+const evidenceNames = {
+  STANDARD_PREFIX:'Khớp tiền tố mô tả',
+  RULE_SHEET:'Theo sheet MOP',
+  RULE_ROLLBACK_COLUMN:'Theo cột Rollback',
+  RULE_TASK:'Theo đầu việc',
+  RULE_COMMAND_WRITE:'Fallback: lệnh ghi',
+  RULE_SEQUENCE:'Fallback: vị trí trước/sau lệnh ghi',
+  RULE_FALLBACK_UNRESOLVED:'Fallback: chưa suy ra được',
+  MISSING:'Thiếu mô tả',
+  UNRECOGNIZED_DESCRIPTION:'Mô tả chưa theo chuẩn',
+};
+const statusNames = {PASS:'Đạt mô phỏng',FAIL:'Không đạt mô phỏng',UNKNOWN:'Chưa đủ dữ liệu',ERROR:'Lỗi kết nối mẫu',BLOCKED:'Đã chặn',MANUAL_REVIEW:'Kiểm tra thủ công'};
+const date = (v) => new Date(v).toLocaleString('vi-VN');
+const badge = (name, label) => `<span class="badge ${e(name.toLowerCase())}">${e(label || name)}</span>`;
+
+async function api(path, data) {
+  const response = await fetch(path, data ? {method:'POST', headers:{'Content-Type':'application/json','X-CAB-Demo':'1'},body:JSON.stringify(data)} : {});
+  const value = await response.json();
+  if (!response.ok) throw new Error(value.error || 'Không xử lý được yêu cầu.');
+  return value;
+}
+function error(message) {$('#global-error').textContent=message; $('#global-error').hidden=!message;}
+let toastTimer;
+function toast(message) {clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').hidden=false;toastTimer=setTimeout(()=>$('#toast').hidden=true,4500);}
+function sidebar() {
+  $('#cr-count').textContent=state.crs.length;
+}
+async function selectCr(id, retain=false) {
+  if(state.busy) return;
+  showDetailLayout();
+  const request=++state.request;
+  state.loading=true;state.active=id;state.data=null;
+  if(!retain){state.tab=state.crs.find(c=>c.id===id)?.origin==='LOCAL_FOLDER'?'overview':'findings';state.phase='all';state.node='all';state.query='';state.mopScenario='all';state.findingLimit=100;}
+  sidebar();error('');$('#export').disabled=true;$('#workspace').innerHTML='<div class="empty">Đang phân tích hồ sơ…</div>';
+  try {
+    const data=await api('/api/crs/'+encodeURIComponent(id));
+    if(request!==state.request)return;
+    state.data=data;render();$('#export').disabled=false;
+  } catch(err){if(request===state.request){error(err.message);$('#workspace').innerHTML='<div class="empty">Không đọc được hồ sơ. Hãy chọn lại hoặc nhập một MOP hợp lệ.</div>';}}
+  finally{if(request===state.request)state.loading=false;}
+}
+function render() {
+  const {cr,mop,latest}=state.data;
+  const high=mop.findings.filter(f=>f.severity==='HIGH').length;
+  const gnoc=state.data.gnoc||{};
+  const serviceNames=[...new Set(state.data.tests.flatMap(file=>file.cases.map(item=>item.service)).filter(Boolean))];
+  const reference=gnoc.source_request||((cr.title.match(/\b(?:SR|KH|TT)[_-][A-Za-z0-9_-]+/i)||[])[0])||'Chưa có trong nguồn';
+  const description=gnoc.description||cr.title||'Chưa có mô tả CR';
+  const cabUser=gnoc.cab_user||cr.cab_user||'Chưa có trong nguồn';
+  $('#workspace').innerHTML=`
+  <section class="cr-header"><div><div class="cr-meta"><span class="mono">${e(cr.id)}</span>${badge('manual_review',cr.origin==='LOCAL_FOLDER'?'GNOC: '+cr.status:'CHỜ CAB XEM XÉT')}${badge('file','MOP THẬT')}</div><h2>${e(cr.title)}</h2><p class="filename" title="${e(mop.filename)}">▤ ${e(mop.filename)}</p></div><span class="version" title="${e(mop.hash)}">SHA ${e(mop.hash.slice(0,10))}</span></section>
+  <section class="cr-summary" aria-label="Thông tin chung CR"><div class="cr-summary-heading"><div><p class="eyebrow">THÔNG TIN CHUNG CR</p><h3>Thông tin CAB cần xác nhận</h3></div><span class="cr-summary-status">${e(gnoc.status||cr.status||'Chưa có trạng thái')}</span></div><dl class="cr-summary-grid"><div><dt>Mã CR</dt><dd class="mono">${e(cr.id)}</dd></div><div><dt>Sở cứ CR</dt><dd>${e(reference)}</dd></div><div><dt>Người tạo</dt><dd>${e(gnoc.creator||cr.creator||'Chưa có trong nguồn')}</dd></div><div><dt>Người CAB</dt><dd>${e(cabUser)}</dd></div><div><dt>Dịch vụ ảnh hưởng</dt><dd class="summary-tags">${serviceNames.length?serviceNames.map(name=>`<span>${e(name)}</span>`).join(''):'<span>Chưa có file test dịch vụ</span>'}</dd></div><div><dt>Node mạng tác động</dt><dd><strong>${mop.nodes.length}</strong> thiết bị</dd></div><div class="summary-description"><dt>Tên và mô tả CR</dt><dd><strong>${e(cr.title)}</strong><p>${e(description)}</p></dd></div></dl></section>
+  <div class="stats"><div><span>NODE TRONG MOP</span><strong>${mop.nodes.length}<small>thiết bị</small></strong><p>Trích xuất từ file nguồn</p></div><div><span>ĐẦU VIỆC / BƯỚC</span><strong>${mop.tasks?.length||0}<small>đầu việc · ${mop.steps.length} bước</small></strong><p>Giữ theo dòng tiêu đề Execute</p></div><div class="stat-warning"><span>CẦN RÀ SOÁT TỪ FILE</span><strong>${mop.findings.length}<small>phát hiện</small></strong><p>${high} mức cao · Quy tắc xác định</p></div><div><span>LẦN CHẠY GẦN NHẤT</span><strong class="stat-text">${latest?e(latest.scenario_label):'Chưa chạy'}</strong><p>${latest?e(date(latest.created_at)):'Chọn tình huống ở bên dưới'}</p></div></div>
+  <section class="simulation"><div><span class="lab-icon">◈</span><div><strong>Phòng thử nghiệm kết nối</strong><p>Chỉ mô phỏng sheet Check Before Change · Không chạy lệnh mạng</p></div></div><div class="simulation-controls"><label class="sr-only" for="scenario">Tình huống</label><select id="scenario"><option value="normal">01 · Bình thường</option><option value="warning">02 · Có bất thường</option><option value="offline">03 · Mất kết nối</option></select><button id="run" class="button primary">▷ Chạy giả lập</button></div></section>
+  ${latest?.stale?'<div class="error-box">File đã thay đổi từ lần chạy gần nhất. Kết quả cũ không còn tương ứng phiên bản hồ sơ hiện tại.</div>':''}
+  <nav class="tabs" aria-label="Chi tiết hồ sơ">${[...(state.data.gnoc?[['overview','Thông tin CR','GNOC'],['tests','Test dịch vụ',state.data.tests.reduce((n,t)=>n+t.cases.length,0)]]:[]),['nodes','Node mạng tác động',mop.nodes.length],['findings','Phát hiện',mop.findings.length],['documents','Guide thực hiện',state.data.guides.length],['steps','Kịch bản MOP',state.data.mops?.length||1],['realtime','VIPA & IPMS',latest?'MOCK':'—'],['history','Lịch sử',state.data.history.length]].map(([id,label,count])=>`<button data-tab="${id}" class="${state.tab===id?'active':''}" aria-current="${state.tab===id?'page':'false'}">${label}<span>${count}</span></button>`).join('')}</nav>
+  <div id="tab-content"></div>
+  <section class="review-panel"><div><div class="eyebrow">GHI NHẬN TẠI MÁY</div><h3>Nhận xét của người đánh giá</h3><p>Nhận xét gắn với phiên bản hồ sơ và lần chạy hiện tại.<br>Không cập nhật trạng thái hoặc phê duyệt trên GNOC.</p></div><form id="review-form"><label class="sr-only" for="review-note">Nhận xét CAB</label><textarea id="review-note" required minlength="3" maxlength="4000" placeholder="Ghi nhận vấn đề cần BOIP bổ sung hoặc nội dung đã rà soát…"></textarea><div class="review-actions"><label class="sr-only" for="decision">Kết quả rà soát tại máy</label><select id="decision"><option value="NEEDS_UPDATE">Yêu cầu bổ sung hồ sơ</option><option value="REVIEWED_DEMO">Đã xem bản mô phỏng</option></select><button class="button secondary" id="save-review">Lưu nhận xét</button></div></form></section>`;
+  $('#scenario').value=state.scenario;
+  $('#scenario').addEventListener('change',ev=>state.scenario=ev.target.value);
+  $('#run').addEventListener('click',run);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+    state.tab=b.dataset.tab;
+    document.querySelectorAll('[data-tab]').forEach(t=>{t.classList.toggle('active',t.dataset.tab===state.tab);t.setAttribute('aria-current',t.dataset.tab===state.tab?'page':'false');});
+    renderTab();
+  }));
+  $('#review-form').addEventListener('submit',saveReview);
+  renderTab();
+}
+function renderTab() {
+  const d=state.data, target=$('#tab-content');
+  if(['overview','tests'].includes(state.tab)){renderBundleTab(target,d);return;}
+  if(state.tab==='nodes'){
+    const nodes=[...d.mop.nodes].sort((a,b)=>a.name.localeCompare(b.name));
+    const verifiedIps=new Set((d.gnoc?.nodes||[]).map(node=>node.ip).filter(Boolean));
+    const ipmsByNode=new Map((d.latest?.metrics||[]).map(metric=>[metric.name,metric]));
+    const vipaNodes=new Set((d.latest?.results||[]).map(result=>result.node).filter(Boolean));
+    const unknown=label=>badge('unknown',label);
+    const ipmsStatus=node=>{const metric=ipmsByNode.get(node.name);if(!metric)return unknown('Chưa kết nối IPMS');return metric.status==='ERROR'?badge('error','Lỗi kết nối · MOCK'):badge('mock','Có dữ liệu · MOCK');};
+    const vipaStatus=node=>vipaNodes.has(node.name)?badge('mock','Có phản hồi · MOCK'):unknown('Chưa kết nối VIPA');
+    const verifyStatus=node=>verifiedIps.has(node.ip)?badge('file','Đối chiếu GNOC / MOP'):unknown('Chưa xác minh');
+    target.innerHTML=`<div class="section-heading"><div><h3>Node mạng tác động</h3><p>Trạng thái theo từng node; các trạng thái thực tế chỉ có khi tích hợp hệ thống nguồn.</p></div>${badge('file','NGUỒN: MOP')}</div><div class="table-wrap"><table class="node-table node-status-table"><thead><tr><th>Node mạng</th><th>IP quản trị</th><th>TACACS</th><th>IPMS</th><th>Verify node</th><th>Backup DCIM</th><th>Dự phòng</th><th>VIPA</th><th>VMSA</th></tr></thead><tbody>${nodes.map(node=>`<tr><td><strong>${e(node.name)}</strong></td><td class="mono">${e(node.ip)||'Chưa có trong MOP'}</td><td>${unknown('Chưa tích hợp TACACS')}</td><td>${ipmsStatus(node)}</td><td>${verifyStatus(node)}</td><td>${unknown('Chưa tích hợp DCIM')}</td><td>${unknown('Cần LLD xác minh')}</td><td>${vipaStatus(node)}</td><td>${unknown('Chưa tích hợp VMSA')}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">Không trích xuất được node từ MOP.</td></tr>'}</tbody></table></div><div class="scope-note">IPMS và VIPA hiện là dữ liệu mô phỏng theo lần chạy gần nhất. TACACS, DCIM, dự phòng và VMSA chưa có kết nối nguồn nên không được suy diễn là đạt hoặc không đạt.</div>`;
+    mountTopologyTools(target);
+    return;
+  }
+  if(state.tab==='findings'){
+    const normalizedSheets=new Set((d.mop.sheets||[]).map(sheet=>sheet.trim().toLowerCase()));
+    const requiredSheets=['Affected Nodes','Check Before Change','Execute','Check After Change'];
+    const missingSheets=requiredSheets.filter(sheet=>!normalizedSheets.has(sheet.toLowerCase()));
+    const attachments=[['MOP tác động',Boolean(d.mop.filename),d.mop.filename||'Chưa có file MOP'],['Guide',d.guides.length>0,d.guides.map(file=>file.filename).join(', ')||'Chưa có guide'],['Test dịch vụ',d.tests.length>0,d.tests.map(file=>file.filename).join(', ')||'Chưa có file test'],['Thông tin CR GNOC',Boolean(d.gnoc),d.gnoc?.source_document||'Chưa có tài liệu thông tin CR']];
+    const parsed=missingSheets.length===0&&d.mop.nodes.length>0&&d.mop.steps.length>0;
+    const legacy=d.mop.steps.filter(step=>String(step.classification_evidence||'').startsWith('RULE_')).length;
+    const advisory=d.autocab?.latest;
+    const advisoryFindings=(advisory?.findings||[]).filter(f=>f.origin!=='BO_RULE');
+    const shownAdvisoryFindings=limitedFindings(advisoryFindings);
+    const shownBoFindings=limitedFindings(d.mop.findings);
+    const stageText=(advisory?.stages||[]).map(stage=>`${stage.stage}: ${stage.status}`).join(' · ');
+    const advisoryPanel=`<section class="autocab-panel"><div><p class="eyebrow">AUTOCAB ADVISOR</p><h3>${advisory?`Kết quả ${e(advisory.status)}${advisory.stale?' · đã cũ':''}`:'Chưa có kết quả bổ sung'}</h3><p>${advisory?e(stageText):(d.autocab?.configured?'Có thể chạy lint và kiểm tra dữ liệu CAB trên đúng phiên bản hồ sơ này.':'Server BO chưa cấu hình kết nối AutoCAB advisor.')}</p></div><button class="button secondary" id="run-autocab" ${!d.autocab?.configured||state.busy?'disabled':''}>${advisory?'Cập nhật hỗ trợ CAB':'Chạy hỗ trợ CAB'}</button></section>${shownAdvisoryFindings.length?`<p class="table-count">Hiển thị ${shownAdvisoryFindings.length}/${advisoryFindings.length} phát hiện AutoCAB.</p><div class="findings autocab-findings">${shownAdvisoryFindings.map(f=>`<article class="finding"><span class="finding-icon ${String(f.severity).toLowerCase()}">A</span><div><div class="finding-title"><h4>${e(f.title)}</h4>${badge(f.severity,e(f.origin))}</div><p>${e(f.detail)}</p><div class="finding-source"><code>${e((f.evidence_refs||[]).join(', ')||f.step_uid||'Snapshot')}</code>${f.step_uid?`<button class="evidence-link" data-step-uid="${e(f.step_uid)}">Xem bước nguồn</button>`:''}</div></div></article>`).join('')}</div>`:''}`;
+    const allBoFindings=d.mop.findings;
+    d.mop.findings=shownBoFindings;
+    target.innerHTML=`<div class="section-heading"><div><h3>Kiểm tra tính đầy đủ hồ sơ</h3><p>Tóm tắt file đầu vào và khả năng parser đọc cấu trúc MOP trước khi CAB xem phát hiện chi tiết.</p></div>${badge('file','KIỂM TRA RULE-BASED')}</div><section class="completeness-grid"><article class="completeness-card"><div><h4>File của CR</h4><p>${attachments.filter(([,ok])=>ok).length}/${attachments.length} loại file đã có tại máy</p></div>${attachments.map(([label,ok,detail])=>`<div class="completeness-row"><span>${e(label)}<small>${e(detail)}</small></span>${badge(ok?'pass':'fail',ok?'Đủ':'Thiếu')}</div>`).join('')}</article><article class="completeness-card"><div><h4>Cấu trúc MOP</h4><p>${parsed?'Parser đã đọc được cấu trúc bắt buộc.':'Parser chưa có đủ cấu trúc bắt buộc.'}</p></div><div class="completeness-row"><span>Sheet bắt buộc<small>${missingSheets.length?'Thiếu: '+missingSheets.join(', '):requiredSheets.join(' · ')}</small></span>${badge(missingSheets.length?'fail':'pass',missingSheets.length?'Thiếu sheet':'Đủ sheet')}</div><div class="completeness-row"><span>Dữ liệu parser<small>${d.mop.nodes.length} node · ${d.mop.tasks?.length||0} đầu việc · ${d.mop.steps.length} bước</small></span>${badge(parsed?'pass':'fail',parsed?'Đọc được':'Chưa đọc được')}</div><div class="completeness-row"><span>Phân loại theo mô tả<small>${legacy?legacy+' bước dùng rule fallback do thiếu mô tả chuẩn':'Tất cả bước có nguồn phân loại xác định'}</small></span>${badge(legacy?'unknown':'pass',legacy?'Cần rà soát':'Đủ quy ước')}</div></article></section><div class="section-heading findings-heading"><div><h3>Những điểm cần CAB xác minh</h3><p>Phát hiện trực tiếp từ MOP. Chưa đối chiếu LLD hoặc thiết bị thực tế.</p></div>${badge('file','NGUỒN: FILE THẬT')}</div><div class="findings">${d.mop.findings.length?d.mop.findings.map(f=>`<article class="finding"><span class="finding-icon ${f.severity.toLowerCase()}">${f.severity==='HIGH'?'!':'?'}</span><div><div class="finding-title"><h4>${e(f.title)}</h4>${badge(f.severity,f.severity==='HIGH'?'Mức cao':'Cần xem xét')}</div><p>${e(f.detail)}</p><div class="finding-source"><code>${e(f.source)}</code><span>·</span><span>${e(f.node)}</span></div></div></article>`).join(''):'<div class="empty">Chưa phát hiện theo các quy tắc hiện có. Điều này không đồng nghĩa hồ sơ đã đạt CAB.</div>'}</div><div class="scope-note">Phạm vi hiện tại: lệnh ghi trong check, tham số chưa thay, ngưỡng thiếu nghĩa, node thiếu check trước và một số bất nhất next-hop cùng node/prefix/VRF. Chưa đánh giá đầy đủ cú pháp, dự phòng hoặc rollback.</div>`;
+    d.mop.findings=allBoFindings;
+    target.insertAdjacentHTML('afterbegin',advisoryPanel);
+    if(Math.max(advisoryFindings.length,d.mop.findings.length)>state.findingLimit){
+      target.insertAdjacentHTML('beforeend',`<button class="button secondary" id="more-findings">Hiển thị thêm 100 phát hiện · đang xem tối đa ${state.findingLimit}</button>`);
+    }
+    mountReviewTools(target);
+    $('#run-autocab')?.addEventListener('click',runAutocab);
+    $('#more-findings')?.addEventListener('click',()=>{state.findingLimit+=100;renderTab();});
+    document.querySelectorAll('[data-step-uid]').forEach(button=>button.addEventListener('click',()=>openEvidenceStep(button.dataset.stepUid)));
+  } else if(state.tab==='steps') {
+    const mops=effectiveMops(d);
+    const scopedMops=selectedMops(mops);
+    const scopedNodes=[...new Map(scopedMops.flatMap(mop=>mop.nodes).map(node=>[node.name,node])).values()].sort((a,b)=>a.name.localeCompare(b.name));
+    target.innerHTML=`<div class="section-heading"><div><h3>Các kịch bản tác động</h3><p>Đọc Guide thực hiện trước để xác định thứ tự tác động, rồi mở từng kịch bản bên dưới.</p></div>${badge('file',mops.length+' MOP')}</div><div class="scope-note">Check Before Change và Check After Change được xác định theo sheet. Trong Execute, hệ thống ưu tiên Mô tả hành động, sau đó dùng đầu việc và rule fallback. Các bước GatePro do VIPA sinh tự động đã được loại khỏi kịch bản.</div><div class="filters scenario-filters"><label class="sr-only" for="mop-scenario">Kịch bản</label><select id="mop-scenario"><option value="all">Tất cả kịch bản theo thứ tự</option>${orderedMops(mops).map((m,index)=>`<option value="${e(m.filename)}">${String(index+1).padStart(2,'0')} · ${e(m.filename)}</option>`).join('')}</select><label class="sr-only" for="phase">Giai đoạn</label><select id="phase"><option value="all">Tất cả giai đoạn</option>${Object.entries(phaseNames).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select><label class="sr-only" for="node">Node</label><select id="node"><option value="all">Tất cả node trong kịch bản</option>${scopedNodes.map(n=>`<option value="${e(n.name)}">${e(n.name)} · ${e(n.ip)||'Chưa có IP'}</option>`).join('')}</select><label class="sr-only" for="search-command">Tìm lệnh</label><input id="search-command" placeholder="Tìm đầu việc, lệnh hoặc kết quả…"></div><div id="steps-table"></div>`;
+    $('#phase').value=state.phase;$('#node').value=state.node;$('#search-command').value=state.query;if($('#mop-scenario'))$('#mop-scenario').value=state.mopScenario;
+    $('#mop-scenario')?.addEventListener('change',ev=>{state.mopScenario=ev.target.value;state.node='all';renderTab();});
+    $('#phase').addEventListener('change',ev=>{state.phase=ev.target.value;stepRows();});
+    $('#node').addEventListener('change',ev=>{state.node=ev.target.value;stepRows();});
+    $('#search-command').addEventListener('input',ev=>{state.query=ev.target.value;stepRows();});stepRows();
+  } else if(state.tab==='realtime') {
+    if(!d.latest){target.innerHTML='<div class="empty"><span class="empty-symbol">◈</span><h3>Chưa có lần chạy giả lập</h3><p>Chọn tình huống và bấm “Chạy giả lập” để xem output VIPA và trạng thái IPMS mẫu.</p></div>';return;}
+    const r=d.latest;
+    target.innerHTML=`<div class="section-heading"><div><h3>Trạng thái trong tình huống “${e(r.scenario_label)}”</h3><p>${e(date(r.created_at))} · Tất cả dữ liệu dưới đây là giả lập, kể cả PASS.</p></div>${badge('mock','100% MOCK')}</div><div class="result-counts">${Object.entries(r.counts).map(([s,c])=>`<div>${badge(s,statusNames[s])}<strong>${c}</strong></div>`).join('')}</div><h4 class="sub-heading">IPMS & backup mô phỏng</h4><div class="table-wrap"><table><thead><tr><th>Node</th><th>CPU</th><th>Memory</th><th>Cảnh báo mẫu</th><th>Backup mẫu</th></tr></thead><tbody>${r.metrics.map(m=>`<tr><td><strong>${e(m.name)}</strong><small>${e(m.ip)} · ${m.status==='ERROR'?'Không có dữ liệu':'MOCK'}</small></td><td>${m.cpu==null?'—':badge(m.cpu>=80?'fail':'pass',m.cpu+'%')}</td><td>${m.memory==null?'—':m.memory+'%'}</td><td>${m.status==='ERROR'?badge('error','Kết nối lỗi'):m.alarms.length?m.alarms.map(a=>`<div class="alarm">${e(a)}</div>`).join(''):'Không có trong mẫu'}</td><td>${badge(m.backup==='STALE'?'fail':'mock',{STALE:'Quá hạn · MOCK',UNKNOWN:'Chưa biết',MOCK_AVAILABLE:'Có bản mẫu'}[m.backup])}</td></tr>`).join('')}</tbody></table></div><h4 class="sub-heading">Output VIPA mô phỏng · check trước</h4><div class="outputs">${r.results.map(s=>`<details class="output"><summary><span>${badge(s.status,statusNames[s.status])}<strong>${e(s.node)}</strong><code>${e(s.command)}</code></span><span class="source-small">${e(s.source)} ▾</span></summary><div class="output-body"><p><b>Điều kiện trong MOP:</b> ${e(s.expected)||'Chưa có'}</p><p>${e(s.reason)}</p><pre>${e(s.output||'Không có output. Bước chưa chạy hoặc đã bị chặn.')}</pre></div></details>`).join('')}</div>`;
+  } else if(state.tab==='documents') {
+    target.innerHTML=`<div class="section-heading"><div><h3>Thông tin từ Guide</h3><p>Chỉ trích xuất các trường phục vụ CAB từ bảng Guide.</p></div>${badge(d.gnoc?'file':'unknown',d.gnoc?'CÙNG THƯ MỤC CR':'CHƯA XÁC NHẬN LIÊN KẾT')}</div>${d.guides.map(g=>`<article class="guide-card"><h4>${e(g.filename)}</h4><p class="scope-note">${e(g.notice)}</p><dl class="guide-fields">${(g.guide_fields||[]).map(field=>`<div><dt>${e(field.label)}</dt><dd>${field.value?`<p class="preserve-lines">${e(field.value)}</p>`:'<span class="guide-missing">Chưa có trong Guide</span>'}</dd></div>`).join('')}</dl></article>`).join('')||'<div class="empty">Chưa có guide .docx trong thư mục.</div>'}<div class="scope-note">LLD / SR / thiết kế được phê duyệt: chưa được cung cấp để đối chiếu. Mọi kết luận thiết kế cần CAB xác minh.</div>`;
+  } else {
+    target.innerHTML=`<div class="section-heading"><div><h3>Lịch sử thử nghiệm</h3><p>Lưu trong SQLite tại máy này; không đồng bộ đến GNOC.</p></div>${badge('mock','LOCAL ONLY')}</div><h4 class="sub-heading">Lần chạy giả lập</h4>${d.history.map(h=>`<article class="history-entry"><span class="history-dot"></span><div><strong>${e(h.scenario_label)}</strong><p>${e(date(h.created_at))} · ${e(h.id.slice(0,10))}</p></div><div>${h.stale?badge('fail','Khác phiên bản file'):badge('mock','Mô phỏng')}<small>PASS ${h.counts.PASS} · FAIL ${h.counts.FAIL} · ERROR ${h.counts.ERROR} · BLOCKED ${h.counts.BLOCKED}</small></div></article>`).join('')||'<p class="scope-note">Chưa có lần chạy.</p>'}<h4 class="sub-heading">Nhận xét CAB tại máy</h4>${d.reviews.map(r=>`<article class="review-entry"><strong>${r.decision==='NEEDS_UPDATE'?'Yêu cầu bổ sung':'Đã xem bản mô phỏng'}</strong><small>${e(date(r.created_at))} · SHA ${e(r.file_hash.slice(0,10))}${r.file_hash!==d.mop.hash?' · KHÁC PHIÊN BẢN HIỆN TẠI':''}</small><p>${e(r.note)}</p></article>`).join('')||'<p class="scope-note">Chưa lưu nhận xét.</p>'}`;
+  }
+}
+function openEvidenceStep(uid){
+  const match=effectiveMops(state.data).flatMap(mop=>mop.steps.map(step=>({mop,step}))).find(item=>item.step.uid===uid);
+  if(!match)return;
+  state.tab='steps';state.mopScenario=match.mop.filename;state.phase=match.step.phase||'all';state.node=match.step.node||'all';state.query=match.step.command||'';
+  document.querySelectorAll('[data-tab]').forEach(tab=>{tab.classList.toggle('active',tab.dataset.tab==='steps');tab.setAttribute('aria-current',tab.dataset.tab==='steps'?'page':'false');});
+  renderTab();
+}
+function sheetName(step) {
+  if(step.source_phase==='before') return 'Check Before Change';
+  if(step.source_phase==='after') return 'Check After Change';
+  return 'Execute';
+}
+function taskName(step, sheet) {
+  if(sheet==='Check Before Change') return 'Các lệnh check trước';
+  if(sheet==='Check After Change') return 'Các lệnh check sau';
+  return step.task_name || 'Chưa xác định đầu việc';
+}
+function commandTable(steps) {
+  const sourceRow=step=>Number((step.source||'').match(/![A-Z]+(\d+)/)?.[1]||Number.MAX_SAFE_INTEGER);
+  // execution_order is produced by the parser from the MOP workflow. Do not
+  // group by classification here: a task can legitimately be precheck,
+  // change, aftercheck in adjacent Excel rows. Rollback is assigned last.
+  const ordered=[...steps].sort((left,right)=>(left.execution_order??sourceRow(left))-(right.execution_order??sourceRow(right))||sourceRow(left)-sourceRow(right));
+  return `<div class="table-wrap"><table class="step-table command-table"><thead><tr><th>Lệnh thực hiện</th><th>Kết quả mong muốn</th><th>Phân loại</th><th>Mô tả hành động</th><th>Rule áp dụng</th></tr></thead><tbody>${ordered.map(s=>`<tr><td><code>${e(s.command)}</code><small class="${s.kind==='WRITE'?'text-warning':''}">${e(kindNames[s.kind])}</small></td><td><span class="${s.kind==='WRITE'?'text-warning':''}">${e(s.expected)||'—'}</span></td><td>${badge(s.phase||'unknown',phaseNames[s.phase]||'Chưa phân loại')}</td><td>${e(s.action)||'—'}${correctionEvidence(s)}</td><td><strong>${e(evidenceNames[s.classification_evidence]||'Chưa có rule')}</strong><small class="mono">${e(s.classification_evidence||'—')}${s.action_keyword?` · ${e(s.action_keyword)}`:''}</small></td></tr>`).join('')}</tbody></table></div>`;
+}
+function nodeGroups(steps) {
+  const nodes=new Map();
+  steps.forEach(step=>{const key=`${step.node}\u001f${step.ip||''}`;if(!nodes.has(key))nodes.set(key,{node:step.node,items:[]});nodes.get(key).items.push(step);});
+  return [...nodes.values()].map(group=>[group.node,group.items]);
+}
+function checkSheet(title, steps) {
+  const body=nodeGroups(steps).map(([node,items])=>`<details class="check-node" open><summary><span><strong>${e(node)}</strong><small>${e(items[0].ip)||'Chưa có IP quản trị'}${node==='Chung / chưa xác định'?' · cần CAB xác định node':''}</small></span><span>${items.length} lệnh check</span></summary>${commandTable(items,false)}</details>`).join('')||'<div class="empty">Không có lệnh check phù hợp bộ lọc.</div>';
+  return `<details class="scenario-sheet" open><summary><span><strong>${title}</strong><small>Hiển thị cả lệnh chưa xác định node để CAB không bỏ sót bằng chứng.</small></span><span>${steps.length} lệnh</span></summary><div class="check-nodes">${body}</div></details>`;
+}
+function executeTasks(steps) {
+  const tasks=new Map();
+  steps.forEach(step=>{const key=step.task_uid||step.task_id||step.task_name||'unknown-task';if(!tasks.has(key))tasks.set(key,{name:step.task_name||'Chưa xác định đầu việc',items:[]});tasks.get(key).items.push(step);});
+  const phases=['before','change','after','rollback'];
+  return [...tasks.values()].map(({name:task,items:taskSteps})=>{
+    const nodeHtml=nodeGroups(taskSteps).map(([node,nodeSteps])=>{
+      return `<details class="execute-node" open><summary><span><strong>${e(node)}</strong><small>${e(nodeSteps[0].ip)||'Chưa có IP quản trị'}</small></span><span>${nodeSteps.length} lệnh</span></summary><div class="execute-phases">${commandTable(nodeSteps)}</div></details>`;
+    }).join('');
+    return `<details class="scenario-task" open><summary><span><strong>${e(task)}</strong><small>${nodeGroups(taskSteps).length} node tác động</small></span><span>${taskSteps.length} lệnh</span></summary><div class="execute-nodes">${nodeHtml}</div></details>`;
+  }).join('')||'<div class="empty">Không có đầu việc Execute phù hợp bộ lọc.</div>';
+}
+function scenarioOrder(mop){const match=mop.filename.match(/_(\d+)_/);return match?Number(match[1]):Number.MAX_SAFE_INTEGER;}
+function orderedMops(mops){return [...mops].sort((a,b)=>scenarioOrder(a)-scenarioOrder(b)||a.filename.localeCompare(b.filename));}
+function selectedMops(mops){return orderedMops(mops).filter(mop=>state.mopScenario==='all'||mop.filename===state.mopScenario);}
+function stepRows() {
+  const selected=selectedMops(effectiveMops(state.data));
+  if(scenarioIndexRequired(state.mopScenario)){
+    const mops=orderedMops(selected);
+    $('#steps-table').innerHTML=`<p class="table-count">${mops.length} kịch bản. Chọn một kịch bản để tải chi tiết, tránh dựng hàng nghìn dòng cùng lúc.</p><div class="scenario-index">${mops.map((mop,index)=>`<article class="scenario-card"><header><div><p class="eyebrow">KỊCH BẢN ${String(index+1).padStart(2,'0')} · THEO SỐ THỨ TỰ FILE</p><h4>${e(mop.filename)}</h4><p>${mop.steps.length} bước · ${(mop.tasks||[]).length} đầu việc · ${mop.nodes.length} node</p></div><button class="button secondary" data-open-mop="${e(mop.filename)}">Mở kịch bản</button></header></article>`).join('')}</div>`;
+    document.querySelectorAll('[data-open-mop]').forEach(button=>button.addEventListener('click',()=>{state.mopScenario=button.dataset.openMop;renderTab();}));
+    return;
+  }
+  const cards=selected.map((mop,index)=>{
+    const steps=mop.steps.filter(s=>(state.phase==='all'||s.phase===state.phase)&&(state.node==='all'||s.node===state.node)&&(`${s.task_name} ${s.action} ${s.command} ${s.expected}`.toLowerCase().includes(state.query.toLowerCase())));
+    const before=steps.filter(step=>step.source_phase==='before'),after=steps.filter(step=>step.source_phase==='after'),execute=steps.filter(step=>step.source_phase!=='before'&&step.source_phase!=='after');
+    const taskCount=new Set(execute.map(step=>step.task_uid||step.task_id||step.task_name||'unknown-task')).size;
+    return `<section class="scenario-card"><header><div><p class="eyebrow">KỊCH BẢN ${String(index+1).padStart(2,'0')} · THEO SỐ THỨ TỰ FILE</p><h4>${e(mop.filename)}</h4><p>${steps.length} bước phù hợp · ${taskCount} đầu việc Execute · ${nodeGroups(steps).length} node. Thứ tự thực hiện cuối cùng theo Guide.</p></div><span>${badge('file','MOP THẬT')}</span></header><div class="scenario-content">${checkSheet('Sheet Check Before Change',before)}<details class="scenario-sheet execute-sheet" open><summary><span><strong>Sheet Execute</strong><small>Đầu việc → node → lệnh kiểm tra trước, tác động, kiểm tra sau và rollback.</small></span><span>${execute.length} lệnh</span></summary><div class="scenario-tasks">${executeTasks(execute)}</div></details>${checkSheet('Sheet Check After Change',after)}</div></section>`;
+  }).join('');
+  $('#steps-table').innerHTML=`<p class="table-count">${selected.length} kịch bản đang hiển thị. Thứ tự được lấy từ số thứ tự trong tên file; CAB cần đối chiếu Guide trước khi thực hiện.</p>${cards||'<div class="empty">Không có kịch bản phù hợp bộ lọc.</div>'}`;
+}
+async function run() {
+  if(state.busy)return;
+  state.busy=true;sidebar();error('');$('#run').disabled=true;$('#run').textContent='Đang tạo kết quả…';$('#save-review').disabled=true;$('#scenario').disabled=true;
+  try{
+    await api(`/api/crs/${state.active}/simulate`,{scenario:state.scenario,file_hash:state.data.mop.hash});
+    state.busy=false;state.tab='realtime';await selectCr(state.active,true);toast('Đã lưu kết quả giả lập. Không có lệnh nào được gửi lên mạng.');
+  }catch(err){error(err.message);}
+  finally{state.busy=false;sidebar();if($('#run')){$('#run').disabled=false;$('#run').textContent='▷ Chạy giả lập';$('#save-review').disabled=false;$('#scenario').disabled=false;}}
+}
+async function runAutocab() {
+  if(state.busy||!state.data?.snapshot)return;
+  const activeCr=state.active;
+  state.busy=true;error('');const btn=$('#run-autocab');if(btn){btn.disabled=true;btn.textContent='Đang phân tích…';}
+  try{
+    let job=await api(`/api/crs/${activeCr}/autocab/jobs`,{source_revision:state.data.snapshot.source_revision});
+    while(job.status==='QUEUED'||job.status==='RUNNING'){
+      await new Promise(resolve=>setTimeout(resolve,350));
+      if(state.active!==activeCr)return;
+      job=await api(`/api/crs/${activeCr}/autocab/jobs/${job.job_id}`);
+    }
+    if(job.status!=='COMPLETE')throw new Error('AutoCAB không hoàn tất được phân tích.');
+    if(job.stale)throw new Error('Hồ sơ đã thay đổi trong lúc phân tích. Hãy chạy lại trên phiên bản mới.');
+    state.busy=false;await selectCr(activeCr,true);toast('Đã lưu kết quả hỗ trợ CAB theo phiên bản hồ sơ hiện tại.');
+  }catch(err){error(err.message);}
+  finally{state.busy=false;if($('#run-autocab'))$('#run-autocab').disabled=false;}
+}
+async function saveReview(ev) {
+  ev.preventDefault();if(state.busy)return;state.busy=true;sidebar();$('#save-review').disabled=true;$('#run').disabled=true;error('');
+  const note=$('#review-note').value;
+  try{
+    await api(`/api/crs/${state.active}/review`,{decision:$('#decision').value,note,file_hash:state.data.mop.hash,run_id:state.data.latest?.id||null,advisory_id:state.data.autocab?.latest?.advisory_id||null,source_revision:state.data.snapshot?.source_revision||null});
+    state.busy=false;state.tab='history';await selectCr(state.active,true);toast('Đã lưu nhận xét tại máy. GNOC không được cập nhật.');
+  }catch(err){error(err.message);}
+  finally{state.busy=false;sidebar();if($('#save-review')){$('#save-review').disabled=false;$('#run').disabled=false;}}
+}
+function openImport(){if(!state.busy){$('#import-error').textContent='';$('#import-dialog').showModal();}}
+$('#close-import').addEventListener('click',()=>$('#import-dialog').close());
+$('#export').addEventListener('click',()=>{if(state.active&&!state.loading)window.location.href=`/api/crs/${state.active}/report`;});
+$('#import-form').addEventListener('submit',async(ev)=>{
+  ev.preventDefault();const form=ev.target,file=form.elements.file.files[0];if(!file)return;
+  if(file.size>8000000){$('#import-error').textContent='File tối đa 8 MB.';return;}
+  $('#import-submit').disabled=true;$('#import-error').textContent='';
+  try{
+    const content=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(new Error('Không đọc được file.'));reader.readAsDataURL(file);});
+    const result=await api('/api/import',{filename:file.name,title:form.elements.title.value,creator:form.elements.creator.value,cab_user:form.elements.cab_user.value,unit:form.elements.unit.value,content});
+    state.crs=await api('/api/crs');$('#import-dialog').close();form.reset();await selectCr(result.id);toast('Đã nhập MOP và tạo CR tại máy.');
+  }catch(err){$('#import-error').textContent=err.message;}
+  finally{$('#import-submit').disabled=false;}
+});
+window.addEventListener('load',async()=>{try{const [crs,health]=await Promise.all([api('/api/crs'),api('/api/health')]);state.crs=crs;$('#workspace-path').textContent=health.workspace;sidebar();showManagement();}catch(err){error(err.message);$('#workspace').innerHTML='<div class="empty">Không kết nối được server cục bộ. Hãy chạy Start-CAB.ps1 rồi tải lại trang.</div>';}});

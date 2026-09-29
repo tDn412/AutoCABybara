@@ -23,8 +23,12 @@ from app.mop.copilot import LLMSemanticCopilot
 
 router = APIRouter(prefix="/api", tags=["hyperscale-advancements"])
 
+_GRAPH_503 = "Graph topology service is unavailable. Set AUTOCAB_GRAPH_ENABLED=true and ensure Neo4j is running."
+
 
 def get_repository(request: Request) -> GraphRepository:
+    if not getattr(request.app.state, "graph_available", False):
+        raise HTTPException(status_code=503, detail=_GRAPH_503)
     return request.app.state.graph_repository
 
 

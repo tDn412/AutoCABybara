@@ -7,6 +7,11 @@ __pycache__/
 # Runtime state and generated artifacts
 data/*.db
 data/processed_cr_packages.json
+data/artifacts/
+data/cab/
+data/backups/
+data/*.log
+data/*.pid
 outputs/
 
 # Editor and Office temporary files

@@ -33,12 +33,6 @@ router = APIRouter(prefix="/api", tags=["review-queue"])
 
 def get_repository(request: Request) -> GraphRepository:
     repo = getattr(request.app.state, "graph_repository", None)
-    if repo is None:
-        try:
-            from tests.conftest import InMemoryGraphRepository
-            return InMemoryGraphRepository()
-        except Exception:
-            return None
     return repo
 
 
@@ -72,6 +66,13 @@ def get_review_queue(
     repository: GraphRepository = Depends(get_repository),
 ) -> ReviewQueueResponse:
     """Returns triaged BO review queue with smart conflict groups."""
+    # When graph is unavailable, return an empty queue (core BO workflow still works)
+    if repository is None:
+        return ReviewQueueResponse(
+            total_count=0, green_count=0, yellow_count=0, red_count=0,
+            conflict_groups=[], items=[],
+            notice="Graph topology service unavailable; review queue requires Neo4j.",
+        )
     engine = ImpactPropagationEngine(repository)
     detector = ConflictDetector(repository, engine)
 

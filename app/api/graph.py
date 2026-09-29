@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 
 from app.graph.neo4j_repository import Neo4jGraphRepository
 from app.graph.seed import GraphSeeder
@@ -8,9 +8,16 @@ from app.graph.seed import GraphSeeder
 
 router = APIRouter(prefix="/api/graph", tags=["graph"])
 
+_GRAPH_503 = "Graph topology service is unavailable. Set AUTOCAB_GRAPH_ENABLED=true and ensure Neo4j is running."
+
 
 def _repository(request: Request) -> Neo4jGraphRepository:
-    return request.app.state.graph_repository
+    if not getattr(request.app.state, "graph_available", False):
+        raise HTTPException(status_code=503, detail=_GRAPH_503)
+    repo = request.app.state.graph_repository
+    if repo is None:
+        raise HTTPException(status_code=503, detail=_GRAPH_503)
+    return repo
 
 
 @router.post("/reset")

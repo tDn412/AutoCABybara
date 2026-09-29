@@ -419,13 +419,14 @@ class ReviewQueueItem(BaseModel):
 
 
 class ReviewQueueResponse(BaseModel):
-    queue_date: date
+    queue_date: date = Field(default_factory=date.today)
     total_count: int
     green_count: int
     yellow_count: int
     red_count: int
     conflict_groups: list[ConflictGroup] = Field(default_factory=list)
     items: list[ReviewQueueItem] = Field(default_factory=list)
+    notice: str | None = None
 
 
 # ==============================================================================

@@ -1,35 +1,58 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager
 import json
 import logging
+import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.blast_radius import router as blast_radius_router
+from app.api.cab_compat import router as cab_compat_router
+from app.api.cab_workflow import router as cab_workflow_router
 from app.api.cr_packages import router as cr_packages_router
 from app.api.graph import router as graph_router
 from app.api.hyperscale import router as hyperscale_router
 from app.api.impact import router as impact_router
 from app.api.review_queue import router as review_queue_router
+from app.api.advisories import router as advisories_router
+from app.advisor.store import AdvisorStore
+from app.advisor.service import AdvisorService
+from app.advisor.worker import AdvisorWorker
+from app.cr.repository import CRRepository
+from app.storage.artifact_store import ArtifactStore
 from app.config import get_settings
-from app.graph.neo4j_analysis_store import Neo4jAnalysisStore
-from app.graph.neo4j_repository import Neo4jGraphRepository
-from app.graph.schema import constraint_queries
 
 
 logger = logging.getLogger("uvicorn.error")
 
+# ---------------------------------------------------------------------------
+# Graph capability — optional: startup succeeds even without Neo4j.
+# Routes that depend on Neo4j should read request.app.state.graph_available.
+# ---------------------------------------------------------------------------
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    settings = get_settings()
+_GRAPH_UNAVAILABLE_DETAIL = (
+    "Graph topology service is not available. "
+    "Start with Neo4j enabled (AUTOCAB_GRAPH_ENABLED=true) for this feature."
+)
+
+
+def _graph_enabled() -> bool:
+    return os.getenv("AUTOCAB_GRAPH_ENABLED", "true").lower() not in {"false", "0", "no", "off"}
+
+
+async def _try_connect_graph(app: FastAPI, settings) -> bool:
+    """Attempt Neo4j connection; return True on success, False on degraded mode."""
+    from app.graph.neo4j_repository import Neo4jGraphRepository
+    from app.graph.schema import constraint_queries
+    from app.graph.neo4j_analysis_store import Neo4jAnalysisStore
+
     repository = Neo4jGraphRepository.from_settings(settings)
     last_error: Exception | None = None
     for _ in range(30):
@@ -37,37 +60,102 @@ async def lifespan(app: FastAPI):
             repository.ping()
             last_error = None
             break
-        except Exception as error:  # Neo4j may still be applying startup migrations.
+        except Exception as error:
             last_error = error
             await asyncio.sleep(2)
     if last_error is not None:
         repository.close()
-        raise RuntimeError("Neo4j did not become ready") from last_error
-    app.state.settings = settings
+        logger.warning(
+            json.dumps(
+                {"event": "graph_unavailable", "reason": str(last_error)},
+                separators=(",", ":"),
+            )
+        )
+        return False
+
     app.state.graph_repository = repository
     for query in constraint_queries():
         repository.execute_write(query)
     app.state.analysis_store = Neo4jAnalysisStore(repository)
+    return True
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+    app.state.settings = settings
+
+    # ---- CR Repository (always-on, single business DB) --------------------
+    default_cr_db = Path(__file__).resolve().parents[1] / "data" / "autocab.db"
+    cr_db_path = Path(os.getenv("AUTOCAB_CR_DB", str(default_cr_db)))
+    app.state.cr_repository = CRRepository(cr_db_path)
+
+    # ---- Artifact Storage (always-on, content-addressable) -----------------
+    default_artifact_root = Path(__file__).resolve().parents[1] / "data" / "artifacts"
+    artifact_root = Path(os.getenv("AUTOCAB_ARTIFACT_DIR", str(default_artifact_root)))
+    app.state.artifact_store = ArtifactStore(artifact_root)
+
+    # ---- Advisor (always-on, no Neo4j required) ---------------------------
+    default_advisor_db = Path(__file__).resolve().parents[1] / "data" / "advisor.db"
+    advisor_db_path = Path(os.getenv("AUTOCAB_ADVISOR_DB", str(default_advisor_db)))
+    app.state.advisor_store = AdvisorStore(advisor_db_path)
+    app.state.advisor_service = AdvisorService()
+    app.state.advisor_worker = AdvisorWorker(app.state.advisor_store, app.state.advisor_service)
+    app.state.advisor_worker.start()
+
+    # ---- Graph topology (optional) ----------------------------------------
+    app.state.graph_available = False
+    app.state.graph_repository = None
+    app.state.analysis_store = None
+    if _graph_enabled():
+        app.state.graph_available = await _try_connect_graph(app, settings)
+
+    logger.info(
+        json.dumps(
+            {"event": "startup_complete", "graph_available": app.state.graph_available},
+            separators=(",", ":"),
+        )
+    )
+
     yield
-    repository.close()
+
+    # ---- Shutdown ----------------------------------------------------------
+    app.state.advisor_worker.stop()
+    if app.state.graph_repository is not None:
+        app.state.graph_repository.close()
 
 
 app = FastAPI(
-    title="Cloud Change Impact Lab",
-    version="0.3.0",
-    description="Deterministic multi-change CR/CAB blast-radius and scheduling over a Neo4j knowledge graph.",
+    title="AutoCAB",
+    version="1.0.0",
+    description=(
+        "Unified BO CAB review and deterministic impact analysis. "
+        "BO workflow (hồ sơ, lint, CAB rules, review) always available; "
+        "graph topology features require Neo4j."
+    ),
     lifespan=lifespan,
 )
+
+# Core routers — always available
+app.include_router(advisories_router)    # /api/v1/bo-snapshots, advisories, jobs
+app.include_router(cab_workflow_router)  # /api/workflow/* — unified pipeline
+app.include_router(cab_compat_router)    # /api/crs, /api/import — CAB Studio compat
+app.include_router(review_queue_router)  # /api/mop/lint, /api/standardize-cr, …
+app.include_router(cr_packages_router)   # /api/cr-packages
+app.include_router(hyperscale_router)    # /api/hyperscale
+
+# Graph-dependent routers — will return 503 when graph unavailable (handled inside)
 app.include_router(graph_router)
 app.include_router(blast_radius_router)
-app.include_router(cr_packages_router)
 app.include_router(impact_router)
-app.include_router(review_queue_router)
-app.include_router(hyperscale_router)
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
+
+# ---------------------------------------------------------------------------
+# Middleware
+# ---------------------------------------------------------------------------
 
 @app.middleware("http")
 async def request_context(request: Request, call_next):
@@ -96,21 +184,61 @@ async def request_context(request: Request, call_next):
         )
 
 
-@app.get("/api/health/live")
+# ---------------------------------------------------------------------------
+# Health endpoints — three levels per plan §5
+# ---------------------------------------------------------------------------
+
+@app.get("/api/health/live", tags=["health"])
 def liveness() -> dict[str, str]:
+    """App process is alive."""
     return {"status": "ok"}
 
 
-@app.get("/api/health/ready")
-def readiness(request: Request) -> dict[str, str]:
-    request.app.state.graph_repository.ping()
-    return {"status": "ok", "neo4j": "connected"}
+@app.get("/api/health/ready", tags=["health"])
+def readiness(request: Request) -> dict:
+    """Core workflow (advisor) ready; graph status reported separately."""
+    return {
+        "status": "ok",
+        "advisor": "ready",
+        "graph": "ready" if request.app.state.graph_available else "unavailable",
+    }
 
 
-@app.get("/api/health")
-def health(request: Request) -> dict[str, str]:
-    return readiness(request)
+@app.get("/api/health", tags=["health"])
+def health(request: Request) -> dict:
+    """Combined health — never fails; satisfies both AutoCAB and CAB Studio contracts."""
+    root = Path(__file__).resolve().parents[2]
+    graph_avail = getattr(request.app.state, "graph_available", False)
+    return {
+        "status": "ok",
+        "mode": "AUTOCAB_UNIFIED",
+        "advisor": "ready",
+        "graph": "ready" if graph_avail else "unavailable",
+        "graph_available": graph_avail,
+        "network_execution": False,
+        "advisor_integrated": True,
+        "workspace": str(root),
+    }
 
+
+@app.get("/api/health/graph", tags=["health"])
+def graph_health(request: Request) -> JSONResponse:
+    """Graph-specific health. Returns 503 when unavailable."""
+    if not request.app.state.graph_available:
+        return JSONResponse(
+            {"status": "unavailable", "detail": _GRAPH_UNAVAILABLE_DETAIL},
+            status_code=503,
+        )
+    try:
+        request.app.state.graph_repository.ping()
+        return JSONResponse({"status": "ok", "neo4j": "connected"})
+    except Exception as exc:
+        return JSONResponse({"status": "error", "detail": str(exc)}, status_code=503)
+
+
+# ---------------------------------------------------------------------------
+# Static / UI
+# ---------------------------------------------------------------------------
 
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon() -> FileResponse:
