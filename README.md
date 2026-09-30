@@ -1,6 +1,6 @@
-# AutoCAB — Hệ thống Tự động hóa Thẩm định CAB Mạng IP
+# Retrieval-Augmented Change Review and Topology-Aware Risk Assessment for Hyperscale Networks
 
-> **Nền tảng thẩm định rủi ro thay đổi tự động (Deterministic Change Advisory Board)**  
+> **AutoCAB — Nền tảng thẩm định rủi ro thay đổi tự động (Deterministic Change Advisory Board)**  
 > Phân mảng Mạng IP (Back Office IP — TT VHKTTC, Viettel Networks) bao quát các phân mạng: **IPBN, MPBN, DCN, INTRANET, METRO và Cloud Interconnect**, tuân thủ nghiêm ngặt **Quy định số 1703/QĐ-VTNet**.
 
 ---
