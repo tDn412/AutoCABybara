@@ -247,10 +247,16 @@ def favicon() -> FileResponse:
 
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(
+        STATIC_DIR / "index.html",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"},
+    )
 
 
 @app.get("/monitoring", include_in_schema=False)
 @app.get("/dcim", include_in_schema=False)
 def dcim_dashboard() -> FileResponse:
-    return FileResponse(STATIC_DIR / "dcim_dashboard.html")
+    return FileResponse(
+        STATIC_DIR / "dcim_dashboard.html",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"},
+    )

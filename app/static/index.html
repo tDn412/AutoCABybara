@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/style.css?v=20260924_06" />
+    <link rel="stylesheet" href="/static/style.css?v=20260930_05" />
     <script src="/static/vendor/cytoscape.min.js?v=20260903_01"></script>
   </head>
   <body>
@@ -21,6 +21,7 @@
           <div class="brand-title-row">
             <h1>AutoCAB</h1>
             <span class="environment-badge">BO IP Pilot</span>
+            <a href="/cab/" class="brand-cab-pill" title="Chuyển sang Bàn thẩm định CAB Studio">📋 Sang CAB Studio</a>
           </div>
           <p class="brand-subtitle">Trung tâm điều hành và đánh giá thay đổi</p>
         </div>
@@ -51,6 +52,19 @@
         <div class="mode-switch" role="group" aria-label="Graph mode">
           <button id="master-mode" class="active">Hạ tầng hiện tại</button>
           <button id="impact-mode" disabled>Tác động CR</button>
+        </div>
+
+        <!-- Fast Switch to CAB Studio Workbench -->
+        <div class="cab-workbench-card">
+          <div class="cab-workbench-content">
+            <span class="cab-workbench-badge">BÀN THẨM ĐỊNH</span>
+            <strong>CAB Studio</strong>
+            <p>Rà soát MOP 5 tầng, đối soát an toàn &amp; ký duyệt CR</p>
+          </div>
+          <a href="/cab/" class="cab-workbench-btn" id="btn-goto-cab" title="Chuyển sang Bàn thẩm định CAB Studio">
+            <span>📋 Mở CAB Studio</span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
         </div>
 
         <nav class="queue-nav" role="tablist">
@@ -694,6 +708,6 @@
     </main>
 
     <script src="/static/impact_animation.js?v=20260909_01"></script>
-    <script src="/static/app.js?v=20260924_04"></script>
+    <script src="/static/app.js?v=20260930_05"></script>
   </body>
 </html>

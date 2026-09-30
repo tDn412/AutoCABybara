@@ -595,7 +595,10 @@ async def submit_review(cr_id: str, request: Request):
 def cab_index():
     """Serve the CAB Studio UI shell."""
     static_dir = Path(__file__).resolve().parents[1] / "static" / "cab"
-    return FileResponse(static_dir / "index.html")
+    return FileResponse(
+        static_dir / "index.html",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"},
+    )
 
 
 # Note: /styles.css, /app.js etc are served from /cab/ path to avoid conflicts
