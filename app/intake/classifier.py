@@ -59,19 +59,21 @@ def classify_artifact(relative_path: str, content: bytes) -> Classification:
         metadata = {"sheet_names": sheets, "sheet_count": len(sheets)}
         if has_execute and has_nodes:
             purpose = ArtifactPurpose.VIPA_SCRIPT if "vipa" in relative_path.lower() or "sr_vn" in name else ArtifactPurpose.MOP
-            return Classification(purpose, ArtifactSupport.READY, "mop-xlsx-v1", ["Nhận diện theo cấu trúc sheet MOP"], metadata)
+            return Classification(purpose, ArtifactSupport.READY, "mop-xlsx-v1", ["Nhận diện theo cấu trúc sheet MOP chuẩn"], metadata)
+        if "form file mop" in name or name.endswith("mop.xlsx"):
+            return Classification(ArtifactPurpose.MOP, ArtifactSupport.READY, "mop-xlsx-v1", ["Kịch bản MOP theo mẫu chuẩn"], metadata)
         if "formtest" in name or "form test" in name or "flow run information" in normalized:
-            return Classification(ArtifactPurpose.FORM_TEST, ArtifactSupport.PARTIAL, "xlsx-form-test-v1", ["Workbook kiểm thử/KPI phụ trợ"], metadata)
+            return Classification(ArtifactPurpose.FORM_TEST, ArtifactSupport.READY, "xlsx-form-test-v1", ["Biểu mẫu kiểm thử nghiệp vụ sau tác động / rollback"], metadata)
         if "kpi" in name or any("kpi" in sheet for sheet in normalized):
             return Classification(ArtifactPurpose.KPI, ArtifactSupport.PARTIAL, "xlsx-kpi-v1", ["Workbook KPI phụ trợ"], metadata)
         if "checklist" in name:
-            return Classification(ArtifactPurpose.CHECKLIST, ArtifactSupport.PARTIAL, "xlsx-checklist-v1", [], metadata)
+            return Classification(ArtifactPurpose.CHECKLIST, ArtifactSupport.READY, "xlsx-checklist-v1", ["Bảng kiểm tra điều kiện và tham số an toàn"], metadata)
         return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.PARTIAL, "openpyxl", ["Workbook chưa khớp chữ ký MOP/KPI"], metadata)
     if extension == ".docx":
         if "hướng dẫn" in name or "huong dan" in name or "guide" in name:
-            return Classification(ArtifactPurpose.GUIDE, ArtifactSupport.READY, "mop-docx-v1")
+            return Classification(ArtifactPurpose.GUIDE, ArtifactSupport.READY, "mop-docx-v1", ["Hướng dẫn thực hiện và tham số đầu vào"])
         if "checklist" in name:
-            return Classification(ArtifactPurpose.CHECKLIST, ArtifactSupport.PARTIAL, "mop-docx-v1")
+            return Classification(ArtifactPurpose.CHECKLIST, ArtifactSupport.READY, "mop-docx-v1", ["Checklist kiểm tra điều kiện an toàn"])
         if "thông tin cr" in name or "thong tin cr" in name:
             return Classification(ArtifactPurpose.CR_EXPORT, ArtifactSupport.PARTIAL, "docx-text-v1", ["Có thể là tài liệu ảnh/chụp màn hình"])
         return Classification(ArtifactPurpose.GUIDE, ArtifactSupport.PARTIAL, "mop-docx-v1", ["DOCX được coi là tài liệu hướng dẫn phụ trợ"])
