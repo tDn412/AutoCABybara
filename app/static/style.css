@@ -108,6 +108,33 @@ body {
   text-transform: uppercase;
 }
 .header-actions { gap: 9px; justify-content: flex-end; }
+.cab-studio-link {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid #1a73e8;
+  border-radius: 9px;
+  background: #1a73e8;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 1px 3px rgba(26, 115, 232, 0.3);
+  transition: all 140ms ease;
+}
+.cab-studio-link:hover {
+  background: #1557b0;
+  border-color: #1557b0;
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(26, 115, 232, 0.35);
+}
+.cab-studio-icon {
+  font-size: 13px;
+}
+
 .monitoring-link {
   min-height: 36px;
   display: inline-flex;

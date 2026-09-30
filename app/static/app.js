@@ -657,10 +657,10 @@ function crLifecycleStage(cr) {
 
 function allCrListItems(queue) {
   const items = new Map((queue?.items || []).map((item) => [item.cr_id, item]));
-  for (const cr of state.crs) {
+  for (const cr of (Array.isArray(state.crs) ? state.crs : [])) {
     items.set(cr.id, { ...(items.get(cr.id) || {}), ...cr, cr_id: cr.id });
   }
-  for (const pkg of state.processedPackages) {
+  for (const pkg of (Array.isArray(state.processedPackages) ? state.processedPackages : [])) {
     if (pkg.status !== "REQUIRES_REVIEW") continue;
     const crId = pkg.inferred_cr_id || pkg.package_id;
     if (items.has(crId)) continue;
@@ -1708,7 +1708,8 @@ async function checkHealth() {
   try {
     const health = await api("/api/health");
     if (healthEl) {
-      healthEl.innerHTML = `<span class="health-dot" aria-hidden="true"></span>API online · Neo4j ${escapeHtml(health.neo4j)}`;
+      const graphStatus = health.neo4j || health.graph || (health.graph_available ? "connected" : "offline");
+      healthEl.innerHTML = `<span class="health-dot" aria-hidden="true"></span>API online · Neo4j ${escapeHtml(graphStatus)}`;
       healthEl.classList.add("online");
     }
   } catch (error) {
