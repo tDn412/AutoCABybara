@@ -4,6 +4,26 @@ __pycache__/
 *.py[cod]
 .venv/
 
+# ==============================================================================
+# Personal Files, Reports & Internship Documents (Tệp cá nhân & Báo cáo thực tập)
+# ==============================================================================
+*[bB]ao [cC]ao*
+*[bB]áo [cC]áo*
+*[bB]aocao*
+*[tT]huc [tT]ap*
+*[tT]hực [tT]ập*
+*[tT]huctap*
+*[iI]ntern*
+*TT tai cong ty*
+*.doc
+*.docx
+*.pdf
+*.pptx
+*.ppt
+
+# EXCEPTION: Preserve operational CR Manual templates
+!BO_IP/CR Manual/**/*.docx
+
 # Runtime state and generated artifacts
 data/*.db
 data/*.db-shm
@@ -21,3 +41,4 @@ outputs/
 .~lock.*#
 *.tmp
 *.bak
+~$*
