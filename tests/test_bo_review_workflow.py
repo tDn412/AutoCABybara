@@ -22,7 +22,8 @@ def test_bo_confirm_review_topology_export_restart(tmp_path, monkeypatch):
     monkeypatch.setenv('AUTOCAB_ADVISOR_DB', str(tmp_path / 'advisor.db'))
     monkeypatch.setenv('AUTOCAB_ADVISOR_TOKEN', 'workflow-test-token')
     monkeypatch.setenv('AUTOCAB_ADVISOR_URL', 'http://test-advisor')
-    def annotate(commands):
+    monkeypatch.setenv('LLM_API_KEY', '')
+    def annotate(commands, progress=None, cache=None):
         return LLMParseResult(status='COMPLETE', total_steps=len(commands), annotated_steps=len(commands),
             annotations=[LLMStepAnnotation(source_ref=c['source_ref'], action_kind='OTHER',
                 action_description='Review command', evidence_quote=c['command'], confidence=0.5) for c in commands])

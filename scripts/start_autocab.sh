@@ -10,7 +10,13 @@ VENV_PYTHON="${LAB_DIR}/.venv/bin/python"
 # Default configuration
 PORT="${PORT:-8000}"
 HOST="${HOST:-127.0.0.1}"
-WITH_GRAPH="false"
+# Auto-detect Neo4j on default port
+if (echo > /dev/tcp/127.0.0.1/7687) 2>/dev/null; then
+    DEFAULT_GRAPH="true"
+else
+    DEFAULT_GRAPH="false"
+fi
+WITH_GRAPH="${AUTOCAB_GRAPH_ENABLED:-$DEFAULT_GRAPH}"
 
 FOREGROUND="false"
 
@@ -19,14 +25,18 @@ for arg in "$@"; do
         --with-graph)
             WITH_GRAPH="true"
             ;;
+        --no-graph|--without-graph)
+            WITH_GRAPH="false"
+            ;;
         --foreground|-f)
             FOREGROUND="true"
             ;;
         --help|-h)
-            echo "Usage: $0 [--with-graph] [--foreground|-f] [PORT]"
+            echo "Usage: $0 [--with-graph|--no-graph] [--foreground|-f] [PORT]"
             echo "  --with-graph: Enable Neo4j connection attempt (requires Neo4j running)"
+            echo "  --no-graph: Run in degraded mode without Neo4j"
             echo "  --foreground|-f: Run in foreground (interactive / docker mode)"
-            echo "  Default: Core BO CAB workflow always-on (degraded graph mode if Neo4j offline)"
+            echo "  Default: Auto-detect Neo4j on 127.0.0.1:7687 (current: ${WITH_GRAPH})"
             exit 0
             ;;
         *)

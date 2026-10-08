@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from app.impact.conflict_detector import ConflictDetector
 from app.impact.models import (
     ChangeAction,
@@ -86,3 +86,32 @@ def test_missing_inventory_target_remains_visible_and_requires_review(graph_repo
     assert item.triage_status in {"YELLOW", "RED"}
     assert item.recommendation in {"REQUIRES_BO_REVIEW", "REQUIRES_HUMAN_APPROVAL"}
     assert queue.green_count == 0
+
+
+def test_stagger_uses_requested_dates_and_recovery_buffer(graph_repository):
+    detector = ConflictDetector(graph_repository)
+    start = datetime(2026, 10, 7, 1, tzinfo=timezone.utc)
+    crs = [make_cr("CR-001", "host:compute-17"), make_cr("CR-002", "host:compute-22")]
+    for cr in crs:
+        cr.start_time = start
+        cr.end_time = start + timedelta(hours=1)
+    schedule = detector.build_review_queue(crs).conflict_groups[0].staggered_schedule
+    assert schedule["CR-001"]["start_time"] == start.isoformat()
+    assert schedule["CR-002"]["start_time"] == (start + timedelta(hours=1, minutes=15)).isoformat()
+
+
+def test_stagger_does_not_start_before_a_requested_window(graph_repository):
+    detector = ConflictDetector(graph_repository)
+    early = make_cr("CR-001", "host:compute-17")
+    late = make_cr("CR-002", "host:compute-22")
+    late.start_time = early.start_time + timedelta(hours=4)
+    late.end_time = late.start_time + timedelta(hours=1)
+    schedule = detector._compute_stagger([early, late])
+    assert schedule[late.id]["start_time"] == late.start_time.isoformat()
+
+
+def test_conflict_component_has_stable_breadth_first_order(graph_repository):
+    detector = ConflictDetector(graph_repository)
+    crs = [make_cr(cid, "host:compute-17") for cid in ["CR-004", "CR-003", "CR-001", "CR-002"]]
+    group = detector.build_review_queue(crs).conflict_groups[0]
+    assert group.cr_ids == ["CR-004", "CR-001", "CR-002", "CR-003"]

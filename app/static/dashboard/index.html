@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AutoCAB — Tổng quan</title>
+    <link rel="icon" type="image/png" href="/static/images/viettel_logo.png" />
+    <link rel="stylesheet" href="/static/shared/nav.css?v=20261007_03" />
+    <link rel="stylesheet" href="/static/dashboard/dashboard.css?v=20261007_03" />
+  </head>
+  <body data-nav="overview">
+    <header class="db-header">
+      <div class="db-brand"><div><h1>Tổng quan</h1><p>CR cần BO xử lý · Quyết định 1703/QĐ-VTNet</p></div></div>
+      <div id="health" class="db-health" role="status">Đang kiểm tra…</div>
+    </header>
+
+    <main class="db-main">
+      <section class="db-panel" aria-labelledby="action-title">
+        <h2 id="action-title">Việc cần xử lý <span id="action-total" class="db-pill">0</span></h2>
+        <div id="bucket-bar" class="db-buckets" role="group" aria-label="Lọc theo trạng thái xử lý"></div>
+      </section>
+
+      <section class="db-panel" aria-labelledby="queue-title">
+        <div class="db-panel-head">
+          <h2 id="queue-title">Hàng đợi CR <small id="queue-hint"></small></h2>
+          <label class="db-toggle"><input type="checkbox" id="show-all" /> Hiện cả CR không cần xử lý</label>
+        </div>
+        <div class="db-table-wrap">
+          <table class="db-table">
+            <thead><tr><th>CR</th><th>Thời gian thay đổi</th><th>Trạng thái AutoCAB</th><th>Cổng đánh giá</th><th>Lý do</th><th></th></tr></thead>
+            <tbody id="queue-body"><tr><td colspan="6" class="db-empty">Đang tải…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <p id="status" class="db-status" role="status"></p>
+    </main>
+    <script src="/static/shared/nav.js?v=20261007_03"></script>
+    <script src="/static/dashboard/dashboard.js?v=20261007_03"></script>
+  </body>
+</html>

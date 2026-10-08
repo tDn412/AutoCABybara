@@ -1,7 +1,7 @@
 """Offline inventory resolution and evidence-bound dependency traversal."""
 from ipaddress import ip_address
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 
 class Asset(BaseModel):
@@ -17,6 +17,8 @@ class Asset(BaseModel):
 
     @model_validator(mode='after')
     def valid_ip(self):
+        if not self.id.strip() or not self.name.strip():
+            raise ValueError('Asset ID/name must not be blank')
         if self.ip:
             self.ip = str(ip_address(self.ip))
         if self.confirmed and (not self.evidence_refs or any(not ref.strip() for ref in self.evidence_refs)):
@@ -38,11 +40,17 @@ class OfflineTopology(BaseModel):
     model_config = ConfigDict(extra='forbid')
     version: str = Field(min_length=1)
     source: str = Field(min_length=1)
+    scope: str = ''
+    coverage_complete: StrictBool = False
     assets: list[Asset] = Field(default_factory=list, max_length=10000)
     dependencies: list[Dependency] = Field(default_factory=list, max_length=30000)
 
     @model_validator(mode='after')
     def validate_graph(self):
+        if not self.source.strip() or not self.version.strip():
+            raise ValueError("Source and version must not be blank")
+        if self.coverage_complete and not self.scope.strip():
+            raise ValueError("Complete coverage requires an explicit scope")
         ids = {asset.id for asset in self.assets}
         if len(ids) != len(self.assets):
             raise ValueError('Duplicate asset id')

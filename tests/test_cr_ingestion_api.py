@@ -1,4 +1,6 @@
 import pytest
+import json
+from pathlib import Path
 from fastapi.testclient import TestClient
 from app.main import app
 
@@ -28,7 +30,20 @@ def test_standardize_bo_ip_vipa_preset():
     assert len(data["paired_commands"]) > 0
 
 
-def test_standardize_ocs_preset_and_submit():
+def test_standardize_ocs_preset_and_submit(tmp_path, monkeypatch):
+    from app.api import review_queue
+
+    source_path = Path(__file__).resolve().parents[1] / "data" / "cr.json"
+    original = source_path.read_bytes()
+    test_cr_path = tmp_path / "cr.json"
+    test_cr_path.write_bytes(original)
+
+    def isolated_path(value):
+        if str(value) in {"/workspace/data/cr.json", "data/cr.json"}:
+            return test_cr_path
+        return Path(value)
+
+    monkeypatch.setattr(review_queue, "Path", isolated_path)
     # 1. Standardize OCS 6.1 Pass
     res1 = client.post("/api/cr/standardize", json={"preset_key": "PRESET_OCS_61_PASS"})
     assert res1.status_code == 200
@@ -42,6 +57,8 @@ def test_standardize_ocs_preset_and_submit():
     assert submit_res["success"] is True
     assert submit_res["cr_id"] == "CR-001"
     assert "queue_summary" in submit_res
+    assert any(cr["id"] == "CR-001" for cr in json.loads(test_cr_path.read_text()))
+    assert source_path.read_bytes() == original
 
 
 def test_standardize_bad_mop_detects_flaws():

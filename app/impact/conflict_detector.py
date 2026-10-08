@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from collections import defaultdict
+from datetime import date, datetime, timedelta, timezone
+from collections import defaultdict, deque
+from typing import Any
 from app.graph.repository import GraphRepository
 from app.impact.models import (
     ChangeRequest,
@@ -31,7 +32,7 @@ class ConflictDetector:
         self.mop_linter = MOPLinter()
         self.mop_parser = MOPParser()
 
-    def build_review_queue(self, crs: list[ChangeRequest], queue_date: datetime.date | None = None) -> ReviewQueueResponse:
+    def build_review_queue(self, crs: list[ChangeRequest], queue_date: date | None = None) -> ReviewQueueResponse:
         now = datetime.now(timezone.utc)
         effective_date = queue_date or now.date()
 
@@ -96,12 +97,12 @@ class ConflictDetector:
             if cr.id not in visited and cr.id in adj:
                 # Component BFS
                 component = []
-                queue = [cr.id]
+                queue = deque([cr.id])
                 visited.add(cr.id)
                 while queue:
-                    curr = queue.pop(0)
+                    curr = queue.popleft()
                     component.append(curr)
-                    for neighbor in adj[curr]:
+                    for neighbor in sorted(adj[curr]):
                         if neighbor not in visited:
                             visited.add(neighbor)
                             queue.append(neighbor)
@@ -143,7 +144,7 @@ class ConflictDetector:
                     staggered_sched = self._compute_stagger(group_crs)
 
                     # Title
-                    shared_services = [s for s in group_shared if "service:" in s]
+                    shared_services = sorted(s for s in group_shared if "service:" in s)
                     if shared_services:
                         title = f"Xung đột Quorum dịch vụ {', '.join(s.replace('service:', '') for s in shared_services)}"
                     elif any("storage-port" in s for s in group_shared):
@@ -316,7 +317,8 @@ class ConflictDetector:
     def _compute_stagger(self, crs: list[ChangeRequest]) -> dict[str, Any]:
         """Calculates a safe staggered schedule with a 15-minute recovery buffer."""
         staggered: dict[str, Any] = {}
-        current_time = datetime(2026, 9, 3, 0, 0, tzinfo=timezone.utc)
+        starts = [cr.start_time for cr in crs if cr.start_time is not None]
+        current_time = min(starts) if starts else datetime.now(timezone.utc)
         buffer = timedelta(minutes=15)
 
         for cr in crs:
@@ -324,7 +326,7 @@ class ConflictDetector:
             if duration.total_seconds() <= 0:
                 duration = timedelta(minutes=30)
 
-            slot_start = current_time
+            slot_start = max(current_time, cr.start_time) if cr.start_time else current_time
             slot_end = slot_start + duration
             staggered[cr.id] = {
                 "start_time": slot_start.isoformat(),

@@ -10,28 +10,19 @@ from urllib.parse import urlparse
 import httpx
 
 from app.intake.models import LLMParseResult, LLMStepAnnotation
+from app.advisor.llm import post_json, load_project_env
 
 
 DEFAULT_BASE_URL = "https://inference.us-west.modal.direct/v1"
 DEFAULT_MODEL = ""
 CHUNK_SIZE = 16
-MAX_ANNOTATED_STEPS = 240
 ACTION_KINDS = {
     "SESSION_SETUP", "HEALTH_CHECK", "CONFIG", "ISOLATION", "RESTORE", "REBOOT", "OTHER"
 }
 PHASES = {"PRE_CHECK", "EXECUTE", "POST_CHECK", "ROLLBACK"}
 
 
-def _load_project_env() -> None:
-    env_path = Path(__file__).resolve().parents[2] / ".env"
-    if not env_path.is_file():
-        return
-    for line in env_path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+_load_project_env = load_project_env
 
 
 def _failure(status: str, model: str | None, total: int, warning: str) -> LLMParseResult:
@@ -56,7 +47,7 @@ def _json_content(response: httpx.Response) -> dict[str, Any]:
     return result
 
 
-def annotate_package_steps(commands: list[dict[str, Any]]) -> LLMParseResult:
+def annotate_package_steps(commands: list[dict[str, Any]], progress=None, cache=None) -> LLMParseResult:
     """Add grounded, non-authoritative LLM annotations to deterministic parser output."""
     _load_project_env()
     model = os.getenv("LLM_MODEL_NAME", DEFAULT_MODEL).strip()
@@ -84,14 +75,15 @@ def annotate_package_steps(commands: list[dict[str, Any]]) -> LLMParseResult:
             "Modal proxy token trong LLM_API_KEY chưa ở dạng token ID kèm token secret; parser rule vẫn được giữ nguyên.",
         )
 
-    limit = min(total, MAX_ANNOTATED_STEPS)
-    pending = steps[:limit]
+    pending = steps  # Complete coverage; each provider request remains bounded.
     annotations: list[LLMStepAnnotation] = []
     warnings: list[str] = []
     url = _chat_url(base_url)
 
     for start in range(0, len(pending), CHUNK_SIZE):
         chunk = pending[start : start + CHUNK_SIZE]
+        if progress:
+            progress(f"Đang xử lý nhóm {start // CHUNK_SIZE + 1}/{(len(pending)+CHUNK_SIZE-1)//CHUNK_SIZE}.", "INFO")
         payload_steps = [
             {
                 "source_ref": item["source_ref"],
@@ -130,24 +122,28 @@ def annotate_package_steps(commands: list[dict[str, Any]]) -> LLMParseResult:
             "steps": payload_steps,
         }
         try:
-            with httpx.Client(timeout=httpx.Timeout(90.0, connect=10.0)) as client:
-                response = client.post(
-                    url,
-                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                    json={
-                        "model": model,
-                        "temperature": 0,
-                        "max_tokens": 4096,
-                        "thinking": {"type": "enabled"},
-                        "response_format": {"type": "json_object"},
-                        "messages": [
-                            {"role": "system", "content": "You are a careful network MOP annotation assistant. Return valid JSON only."},
-                            {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)},
-                        ],
-                    },
-                )
-                response.raise_for_status()
-                parsed = _json_content(response)
+            def request_chunk():
+                with httpx.Client(timeout=httpx.Timeout(90.0, connect=10.0)) as client:
+                    response = post_json(
+                        client, url,
+                        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                        payload={
+                            "model": model,
+                            "temperature": 0,
+                            "max_tokens": 4096,
+                            "thinking": {"type": "enabled"},
+                            "response_format": {"type": "json_object"},
+                            "messages": [
+                                {"role": "system", "content": "You are a careful network MOP annotation assistant. Return valid JSON only."},
+                                {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)},
+                            ],
+                        },
+                        progress=progress,
+                    )
+                    response.raise_for_status()
+                    parsed = _json_content(response)
+                return parsed
+            parsed = cache(f"llm-chunk-{start // CHUNK_SIZE + 1}", request_chunk) if cache else request_chunk()
             expected_by_ref = {item["source_ref"]: item for item in chunk}
             seen: set[str] = set()
             for raw in parsed["annotations"]:
@@ -199,8 +195,9 @@ def annotate_package_steps(commands: list[dict[str, Any]]) -> LLMParseResult:
         except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError, json.JSONDecodeError) as error:
             warnings.append(f"Không xử lý được phản hồi LLM ở chunk {start // CHUNK_SIZE + 1} ({type(error).__name__}).")
 
-    if total > limit:
-        warnings.append(f"Giới hạn phiên này: đã gửi {limit}/{total} bước; phần còn lại chưa được LLM chú giải.")
+        if progress:
+            progress(f"Đã xử lý nhóm {start // CHUNK_SIZE + 1}; tổng {len(annotations)}/{total} bước có chú giải hợp lệ.", "INFO")
+
     status = "COMPLETE" if len(annotations) == total else "PARTIAL" if annotations else "FAILED"
     return LLMParseResult(
         status=status,

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -28,7 +28,7 @@ from app.intake.models import (
     CRPackageStatus,
     FileArtifact,
 )
-from app.mop.parser import MOPParser
+from app.parsers.manual_package import parse_document, command_pairs, kpi_records, reconcile
 from app.parsers.package_llm import annotate_package_steps
 
 
@@ -139,7 +139,9 @@ class CRPackageService:
 
         package_kind = "VIPA" if any(item.purpose == ArtifactPurpose.VIPA_SCRIPT for item in artifacts) else "MANUAL"
         required = {ArtifactPurpose.VIPA_SCRIPT if package_kind == "VIPA" else ArtifactPurpose.MOP, ArtifactPurpose.GUIDE}
-        available = {item.purpose for item in artifacts if item.support_status in {ArtifactSupport.READY, ArtifactSupport.PARTIAL}}
+        if package_kind == "MANUAL":
+            required.update({ArtifactPurpose.CHECKLIST, ArtifactPurpose.FORM_TEST})
+        available = {item.purpose for item in artifacts if item.support_status == ArtifactSupport.READY}
         missing = sorted(item.value for item in required - available)
         completeness = round(100 * (len(required) - len(missing)) / len(required))
         counts = Counter(item.support_status.value for item in artifacts)
@@ -171,7 +173,8 @@ class CRPackageService:
     def get(self, package_id: str) -> CRPackage | None:
         with self._lock:
             stored = self._packages.get(package_id)
-            return stored.package.model_copy(deep=True) if stored else None
+            package = stored.package if stored else self._processed_packages().get(package_id)
+            return package.model_copy(deep=True) if package else None
 
     def process(self, package_id: str) -> CRPackageProcessResponse | None:
         with self._lock:
@@ -180,7 +183,7 @@ class CRPackageService:
                 return None
             stored.package.status = CRPackageStatus.PROCESSING
 
-        parser = MOPParser()
+        documents = []
         metadata: dict[str, object] = {}
         nodes: list[dict] = []
         commands: list[dict] = []
@@ -195,24 +198,28 @@ class CRPackageService:
                 continue
             content = stored.contents[artifact.id]
             try:
-                if artifact.purpose in {ArtifactPurpose.MOP, ArtifactPurpose.VIPA_SCRIPT, ArtifactPurpose.ROLLBACK_SCRIPT}:
-                    details = parser.parse_workbook_details(content, mop_id=stored.package.inferred_cr_id or package_id, title=stored.package.package_name)
-                    metadata.update(details.get("metadata") or {})
-                    nodes.extend(details.get("nodes") or [])
-                    for command in details.get("paired_commands") or []:
-                        command_data = command.model_dump(mode="json") if isinstance(command, BaseModel) else dict(command)
-                        source_ref = command_data.get("source_ref")
-                        if source_ref:
-                            command_data["source_ref"] = f"{artifact.relative_path}::{source_ref}"
-                        commands.append(command_data)
-                    kpis.extend(details.get("kpi_metrics") or [])
-                    extracted = {"target_nodes": len(details.get("nodes") or []), "command_pairs": len(details.get("paired_commands") or []), "kpi_metrics": len(details.get("kpi_metrics") or [])}
+                with TemporaryDirectory(prefix="autocab-intake-") as directory:
+                    path = Path(directory) / artifact.filename
+                    path.write_bytes(content)
+                    document = parse_document(path, artifact.purpose, stored.package.inferred_cr_id or package_id)
+                document["relative_path"] = artifact.relative_path
+                documents.append(document)
+                if "mop" in document:
+                    mop = document["mop"]
+                    metadata["title"] = mop["mop_code"]
+                    nodes.extend(mop["nodes"])
+                    pairs = command_pairs(mop, artifact.relative_path + "::")
+                    commands.extend(pairs)
+                    metrics = kpi_records(document)
+                    kpis.extend(metrics)
+                    extracted = {"target_nodes": len(mop["nodes"]), "command_pairs": len(pairs), "kpi_metrics": len(metrics)}
                 elif artifact.purpose == ArtifactPurpose.GUIDE:
-                    bundle = parser.parse_docx(content, mop_id=stored.package.inferred_cr_id or package_id, title=artifact.filename)
-                    extracted = {"steps": sum(len(items) for items in [bundle.pre_checks, bundle.execution_steps, bundle.post_checks, bundle.rollback_steps])}
+                    extracted = {"parameters": len(document["parameters"]), "guide_fields": sum(f["state"] == "EXTRACTED" for f in document["guide_fields"])}
                 else:
-                    extracted = {}
-                results.append(ArtifactProcessResult(artifact_id=artifact.id, filename=artifact.filename, status="PROCESSED", extracted=extracted))
+                    extracted = {"checklist_rows" if artifact.purpose == ArtifactPurpose.CHECKLIST else "test_cases": len(document["records"])}
+                warnings = [f"{f['code']} · {f['source']}: {f['detail']}" for f in document["findings"]]
+                results.append(ArtifactProcessResult(artifact_id=artifact.id, filename=artifact.filename,
+                                                     status=document["extraction_status"], extracted=extracted, warnings=warnings))
             except Exception as error:
                 results.append(ArtifactProcessResult(artifact_id=artifact.id, filename=artifact.filename, status="FAILED", warnings=[str(error)]))
 
@@ -225,12 +232,20 @@ class CRPackageService:
 
         commands = [as_dict(item) for item in commands]
         kpis = [as_dict(item) for item in kpis]
-        llm_parse = annotate_package_steps(commands)
+        metadata["documents"] = documents
+        metadata["cross_checks"] = reconcile(documents)
+        llm_parse = annotate_package_steps([c for c in commands if c.get("field_states", {}).get("command") == "EXTRACTED"])
         # Preserve order while removing parser duplicates.
         unique_nodes = list({(item.get("name"), item.get("ip")): item for item in nodes}.values())
         blockers: list[str] = []
         if not unique_nodes:
             blockers.append("Không trích xuất được node đích")
+        if any(item.status != "PROCESSED" for item in results):
+            blockers.append("Có tài liệu chưa được trích xuất đầy đủ")
+        if any(doc["content_status"] == "INCOMPLETE" for doc in documents):
+            blockers.append("Hồ sơ còn dữ liệu thiếu, chưa điền hoặc cần xác minh")
+        if metadata["cross_checks"]:
+            blockers.append("Có đối soát liên tài liệu cần BO xác minh")
         blockers.append("Node đích chưa được đối soát với Master Graph")
         failed = any(item.status == "FAILED" for item in results)
         with self._lock:

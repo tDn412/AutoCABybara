@@ -6,6 +6,7 @@ import zipfile
 from pathlib import Path
 
 from openpyxl import load_workbook
+from app.parsers.manual_contract import value_state
 
 
 class MopError(ValueError):
@@ -49,7 +50,7 @@ ACTION_PREFIXES = (
     ("AFTERCHECK", "aftercheck", r"^(?:after\s*check|aftercheck|afercheck|post\s*check|postcheck|check\s*sau|kiểm\s*tra\s*sau)\b"),
     ("PRECHECK", "precheck", r"^(?:pre\s*check|precheck|check\s*trước|kiểm\s*tra\s*trước)\b"),
     ("HEALTHCHECK", "healthcheck", r"^(?:health\s*check|healthcheck)\b"),
-    ("CHANGE", "change", r"^(?:change|thay\s*đổi|tác\s*động|khai\s*báo|thực\s*hiện)\b"),
+    ("CHANGE", "change", r"^(?:change|thay\s*đổi|tác\s*động|cấu\s*hình|khai\s*báo|thực\s*hiện)\b"),
 )
 
 # Vendor-independent union of commands that enter, change, apply, save, or
@@ -174,7 +175,7 @@ def split_nodes(value):
         match = re.match(r"^(.*?)(?:\s*-\s*)(\d{1,3}(?:\.\d{1,3}){3})$", line.strip())
         name = (match.group(1) if match else line).strip()
         ip = match.group(2) if match else ""
-        if name and name.lower() != "thực hiện chung":
+        if name and name.lower() != "thực hiện chung" and value_state(name) == "EXTRACTED":
             nodes.append({"name": name, "ip": ip})
     return nodes
 
@@ -339,14 +340,15 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                                     if "ten node" in normalized_label(affected.cell(header_row, column).value) or "node mang" in normalized_label(affected.cell(header_row, column).value)), 2)
             for row in affected.iter_rows(min_row=header_row + 1):
                 for node in split_nodes(row[node_column - 1].value):
-                    inventory[node["name"]] = node
+                    inventory[node["name"]] = node | {"source": f"{affected.title}!{row[node_column - 1].coordinate}"}
+        declared_nodes = list(inventory.values())
         info = sheets.get("mop info")
         mop_code = txt(info["E4"].value) if info else path.stem
         steps, issues, tasks = [], [], []
 
         ignored_rows = []
 
-        def add_step(sheet, row, col, expected_col, source_phase, action, nodes, task, action_col=4, change_seen=False, write_block_active=False):
+        def add_step(sheet, row, col, expected_col, source_phase, action, nodes, task, action_col=4, change_seen=False, write_block_active=False, common_scope=False):
             command = txt(sheet.cell(row, col).value)
             if not command or command.upper() == "N/A":
                 return
@@ -395,6 +397,8 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                     "kind": "WRITE" if evidence == "RULE_WRITE_BLOCK" else classify(command), "source": source, "action_source": f"{sheet.title}!{sheet.cell(row, action_col).coordinate}",
                     "expected_source": f"{sheet.title}!{sheet.cell(row, expected_col).coordinate}", "row": row,
                     "execution_order": WORKFLOW_ORDER[source_phase] + row,
+                    "field_states": {"command": value_state(command), "expected": value_state(sheet.cell(row, expected_col).value),
+                                     "action": value_state(action), "node": "DECLARED_COMMON" if common_scope else "MISSING" if resolved["name"] == UNKNOWN_NODE else value_state(resolved["name"])},
                 })
 
         for key, source_phase in (("check before change", "before"), ("execute", "change"), ("check after change", "after")):
@@ -404,6 +408,7 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
             merged_nodes = _merged_values(sheet, columns["node"])
             merged_actions = _merged_values(sheet, columns["action"])
             current_nodes, current_action, current_rollback_action, current_task = [], "", "", None
+            common_scope = False
             # Tracks the main Execute sequence per node. It resets at a green
             # task heading because each task has its own pre/change/post flow.
             change_seen_by_node = {}
@@ -416,11 +421,13 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                                     "artifact_uid": artifact_uid, "name": label, "source": task_source}
                     current_task["classification"] = classify_task(label, False)
                     tasks.append(current_task); current_nodes, current_action, current_rollback_action = [], "", ""
+                    common_scope = False
                     write_block_by_node = {}
                     continue
                 raw_node = merged_nodes.get(row, sheet.cell(row, columns["node"]).value)
                 if raw_node is not None:
                     current_nodes = split_nodes(raw_node)
+                    common_scope = normalized_label(raw_node) == "thuc hien chung"
                 # A blank row is only layout in many VIPA/manual MOPs.  Keep
                 # the last merged/current node until a new node or task header
                 # appears; otherwise commands in the same visual block lose
@@ -439,7 +446,7 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                 command = txt(sheet.cell(row, columns["command"]).value)
                 expected = txt(sheet.cell(row, columns["expected"]).value)
                 add_step(sheet, row, columns["command"], columns["expected"], source_phase, current_action,
-                         current_nodes, task, columns["action"], change_seen_by_node, write_block_by_node)
+                         current_nodes, task, columns["action"], change_seen_by_node, write_block_by_node, common_scope)
                 # A context transition (such as FortiOS `config vdom` / `edit`
                 # with expected NO CHECK) remains an Execute action, but does
                 # not mark the node as changed. The first `get`/`show` after it
@@ -456,7 +463,7 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                     for node in current_nodes:
                         write_block_by_node[node["name"]] = False
                 if source_phase == "change":
-                    add_step(sheet, row, columns["rollback"].get("command", 12), columns["rollback"].get("expected", 13), "rollback", current_rollback_action, current_nodes, current_task, columns["rollback"].get("action", 11))
+                    add_step(sheet, row, columns["rollback"].get("command", 12), columns["rollback"].get("expected", 13), "rollback", current_rollback_action, current_nodes, current_task, columns["rollback"].get("action", 11), common_scope=common_scope)
 
         # Preserve the CAB runbook sequence in the canonical output.  This is
         # deliberately done after classification: fallback needs to observe
@@ -470,6 +477,9 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
 
         expected = {"before": {"before", "manual"}, "after": {"after", "manual"}, "change": {"before", "change", "after", "manual"}, "rollback": {"rollback", "manual"}}
         for s in steps:
+            incomplete = [key for key in ("command", "expected", "node") if s["field_states"][key] not in {"EXTRACTED", "DECLARED_COMMON"}]
+            if incomplete:
+                finding("INCOMPLETE_STEP", "HIGH", "Bước còn dữ liệu chưa điền hoặc chưa xác định", ", ".join(incomplete), s)
             if s["classification_evidence"] == "MISSING":
                 finding("ACTION_PREFIX_MISSING", "HIGH", "Mô tả hành động chưa có tiền tố bắt buộc", "Bổ sung Healthcheck, Precheck, Aftercheck, Change hoặc Rollback (hoặc cụm tiếng Việt quy định) ở đầu mô tả hành động.", s)
             elif s["classification_evidence"] == "UNRECOGNIZED_DESCRIPTION":
@@ -503,7 +513,7 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
         for node in inventory:
             if not any(s["node"] == node and s["phase"] == "before" and s["kind"] == "READ_CANDIDATE" for s in steps):
                 finding("MISSING_PRECHECK", "MEDIUM", "Node chưa có lệnh ở sheet check trước", node + " — xem thêm các bước kiểm tra trong Execute và bổ sung phạm vi nếu cần.")
-        return {"filename": display_name or path.name, "hash": file_hash, "artifact_uid": artifact_uid, "mop_code": mop_code,
+        return {"filename": display_name or path.name, "hash": file_hash, "artifact_uid": artifact_uid, "mop_code": mop_code, "declared_nodes": declared_nodes,
                 "nodes": list(inventory.values()), "tasks": tasks, "steps": steps, "findings": issues, "sheets": [s.title for s in book],
                 "ignored_rows": ignored_rows,
                 "coverage": {"parsed_steps": len(steps), "ignored_rows": len(ignored_rows)},

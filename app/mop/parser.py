@@ -110,8 +110,8 @@ class MOPParser:
         try:
             with zipfile.ZipFile(io.BytesIO(file_bytes)) as docx_zip:
                 xml_content = docx_zip.read("word/document.xml")
-        except Exception as e:
-            return self.parse_text(f"Error reading docx: {e}", mop_id=mop_id, title=title)
+        except (zipfile.BadZipFile, KeyError) as e:
+            raise ValueError("DOCX không hợp lệ hoặc thiếu word/document.xml") from e
 
         root = ET.fromstring(xml_content)
         paragraphs = []

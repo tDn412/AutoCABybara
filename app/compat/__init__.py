@@ -10,11 +10,9 @@ from app.compat.bo_parser import MopError, parse_mop, safe_office
 from app.compat.bo_canonical import build_snapshot, review_suggestions
 from app.compat.bo_review_store import (
     ReviewConflict,
-    append_review,
-    initialize_review_store,
-    read_review,
+    fold_review_events,
+    prepare_review_event,
 )
-from app.compat.bo_snapshot_store import save_snapshot
 
 __all__ = [
     "MopError",
@@ -23,8 +21,6 @@ __all__ = [
     "build_snapshot",
     "review_suggestions",
     "ReviewConflict",
-    "append_review",
-    "initialize_review_store",
-    "read_review",
-    "save_snapshot",
+    "fold_review_events",
+    "prepare_review_event",
 ]

@@ -829,7 +829,6 @@ function setupTabs() {
     { btn: $("#tab-btn-ingest"), pane: $("#tab-pane-ingest") },
     { btn: $("#tab-btn-queue"), pane: $("#tab-pane-queue") },
     { btn: $("#tab-btn-mop"), pane: $("#tab-pane-mop") },
-    { btn: $("#tab-btn-hyperscale"), pane: $("#tab-pane-hyperscale") },
     { btn: $("#tab-btn-ocs"), pane: $("#tab-pane-ocs") },
   ].filter(({ btn, pane }) => btn && pane);
 
@@ -916,7 +915,7 @@ function renderFolderInventory(artifacts = null) {
       <td title="${escapeHtml(item.relative_path)}">${escapeHtml(item.relative_path)}</td>
       <td>${escapeHtml(item.purpose_label)}</td>
       <td>${(Number(item.size_bytes || 0) / 1024).toFixed(1)} KB</td>
-      <td><span class="artifact-status status-${escapeHtml(String(item.support_status).toLowerCase())}">${escapeHtml(item.support_status)}</span></td>
+      <td><span class="artifact-status status-${escapeHtml(String(item.support_status).toLowerCase())}">${escapeHtml(item.support_status === "READY" ? "Đọc được cấu trúc" : item.support_status)}</span></td>
     </tr>`).join("");
   wrap.hidden = rows.length === 0;
 }
@@ -960,7 +959,7 @@ function setupFolderIntake() {
       const result = await api("/api/v1/cr-packages", { method: "POST", body: JSON.stringify({ package_name: packageName, files: uploads }) });
       state.ingest.package = result;
       renderFolderInventory(result.artifacts);
-      $("#folder-intake-summary").textContent = `${result.package_name} · ${result.package_kind} · Đầy đủ ${result.completeness_percent}% · ${result.status}`;
+      $("#folder-intake-summary").textContent = `${result.package_name} · ${result.package_kind} · Thành phần nhận diện ${result.completeness_percent}% · Chưa xác nhận nội dung đầy đủ`;
       process.disabled = !result.artifacts.some((item) => item.support_status === "READY");
       setStatus(`Đã kiểm tra ${result.artifacts.length} tệp trong ${result.package_name}.`);
     } catch (error) {
@@ -977,6 +976,7 @@ function setupFolderIntake() {
     try {
       const result = await api(`/api/v1/cr-packages/${encodeURIComponent(state.ingest.package.package_id)}/process`, { method: "POST" });
       state.ingest.package = result.package;
+      $("#folder-intake-summary").textContent = `${result.package.package_name} · ${result.package.package_kind} · ${result.package.status === "FAILED" ? "Có lỗi cần xử lý" : "Chờ BO rà soát nội dung"}`;
       const targetCount = result.target_nodes.length;
       const commandCount = result.paired_commands.length;
       const llm = result.llm_parse || { status: "UNAVAILABLE", annotated_steps: 0, total_steps: 0, annotations: [], warnings: ["Không nhận được trạng thái LLM."] };
@@ -984,7 +984,10 @@ function setupFolderIntake() {
       const llmDetails = `<details class="package-llm-results"><summary>LLM ${escapeHtml(llm.status)} · ${llm.annotated_steps}/${llm.total_steps} bước có chú giải</summary><small>Đây là gợi ý có dẫn chứng; lệnh và giai đoạn gốc từ parser rule không bị thay đổi.</small>${llmAnnotations ? `<ol>${llmAnnotations}</ol>` : ""}${(llm.warnings || []).map((warning) => `<small>${escapeHtml(warning)}</small>`).join("")}</details>`;
       const output = $("#folder-process-result");
       output.hidden = false;
-      output.innerHTML = `<strong>Đã xử lý package</strong><span>${targetCount} node · ${commandCount} cặp lệnh · ${result.kpi_metrics.length} KPI</span>${llmDetails}<small>${escapeHtml(result.review_blockers.join(" · "))}</small>`;
+      const fileDetails = (result.file_results || []).map((file) => `<details><summary>${escapeHtml(file.filename)} · ${escapeHtml({PROCESSED: "Đã trích xuất", PARTIAL: "Trích xuất một phần", FAILED: "Lỗi trích xuất", INVALID: "File không hợp lệ"}[file.status] || file.status)}</summary><p>${Object.entries(file.extracted || {}).map(([key, count]) => `${escapeHtml({target_nodes: "Node", command_pairs: "Cặp lệnh", kpi_metrics: "KPI", parameters: "Tham số", guide_fields: "Trường hướng dẫn", checklist_rows: "Dòng Checklist", test_cases: "Testcase"}[key] || key)}: ${count}`).join(" · ")}</p>${file.warnings.length ? `<ul>${file.warnings.map(w => `<li>${escapeHtml(w)}</li>`).join("")}</ul>` : ""}</details>`).join("");
+      const crossChecks = result.metadata?.cross_checks || [];
+      const crossDetails = crossChecks.length ? `<details><summary>${crossChecks.length} đối soát cần BO xác minh</summary><ul>${crossChecks.map(f => `<li>${escapeHtml(f.detail)}<small>${escapeHtml(f.source)}</small></li>`).join("")}</ul></details>` : "";
+      output.innerHTML = `<strong>${result.package.status === "FAILED" ? "Có lỗi trích xuất hồ sơ" : "Kết quả trích xuất · chờ BO rà soát"}</strong><span>${targetCount} node · ${commandCount} bước/cặp lệnh · ${result.kpi_metrics.length} KPI</span>${fileDetails}${crossDetails}${llmDetails}<small>${escapeHtml(result.review_blockers.join(" · "))}</small>`;
       const exportButton = document.createElement("button");
       exportButton.type = "button";
       exportButton.className = "secondary-btn package-parser-export";
@@ -1617,12 +1620,6 @@ Nghiem thu:
   });
 }
 
-async function loadMaster() {
-  state.master = await api("/api/graph/master");
-  state.masterPositions = null;
-  renderGraph();
-}
-
 async function runAnalysis(crs, combined = false) {
   setStatus("Đang thực thi lan truyền xác định (BFS Multi-source)…");
   try {
@@ -1684,21 +1681,6 @@ function setupControls() {
     state.animation.speed = Number(event.target.value);
     if (state.animation.playing) scheduleAnimationStep();
   });
-  $("#seed-graph")?.addEventListener("click", async () => {
-    setStatus("Đang nạp dữ liệu đồ thị chuẩn hóa…");
-    try {
-      const result = await api("/api/graph/seed", { method: "POST" });
-      await loadMaster();
-      state.crs = await api("/api/cr").catch(() => state.crs);
-      state.reviewQueue = await api("/api/review-queue").catch(() => null);
-      renderKpiBar(state.reviewQueue);
-      renderQueueCards(state.reviewQueue);
-      renderConflictGroups(state.reviewQueue);
-      setStatus(result.messages ? result.messages.at(-1) : "Nạp đồ thị thành công.");
-    } catch (error) {
-      setStatus(error.message, true);
-    }
-  });
 }
 
 async function checkHealth() {
@@ -1719,190 +1701,6 @@ async function checkHealth() {
       healthEl.classList.remove("online");
     }
     setStatus(`Không thể kết nối API Health: ${error.message}`, true);
-  }
-}
-
-function setupHyperscaleLab() {
-  const btnContingency = $("#btn-run-contingency");
-  const contingencyBox = $("#contingency-result-box");
-  if (btnContingency && contingencyBox) {
-    btnContingency.addEventListener("click", async () => {
-      btnContingency.disabled = true;
-      btnContingency.textContent = "Đang mô phỏng N-1...";
-      try {
-        const payload = {
-          cr: {
-            id: "CR-HYPER-SFP-01",
-            action: "DISABLE",
-            target_type: "STORAGE_PORT",
-            target_id: "storage-port:oceanstor-ctl-a-fc0",
-            start_time: new Date().toISOString(),
-            end_time: new Date(Date.now() + 1800000).toISOString(),
-            requested_by: "sre.core@viettel.vn",
-            owner_team: "SRE-Core",
-            reason: "Bảo dưỡng cổng quang Fabric A",
-            rollback_plan: "portenable 1/12",
-            parameters: { fabric: "A" }
-          }
-        };
-        const data = await api("/api/impact/contingency-analysis", {
-          method: "POST",
-          body: JSON.stringify(payload)
-        });
-        const verdictBadge = data.is_n_minus_one_safe 
-          ? `<span class="tag-pill green">${escapeHtml(data.fragility_verdict)}</span>`
-          : `<span class="tag-pill red">🚨 ${escapeHtml(data.fragility_verdict)}</span>`;
-        
-        let scenHtml = (data.vulnerable_scenarios || []).map(s => `
-          <div class="mop-finding-item error" style="margin-top:8px;">
-            <strong>${escapeHtml(s.description)}</strong>
-            <p style="margin:4px 0;">${escapeHtml(s.fragility_details)}</p>
-          </div>
-        `).join("");
-
-        let mitigHtml = (data.mitigation_advice || []).map(m => `<li>${escapeHtml(m)}</li>`).join("");
-
-        contingencyBox.innerHTML = `
-          <div style="margin-bottom:8px;"><strong>Kết luận N-1:</strong> ${verdictBadge} (Đã thử nghiệm ${escapeHtml(data.total_scenarios_evaluated)} kịch bản sự cố kép)</div>
-          ${scenHtml}
-          <div style="margin-top:8px;"><strong>Khuyến nghị SRE:</strong><ul>${mitigHtml}</ul></div>
-        `;
-        contingencyBox.hidden = false;
-      } catch (err) {
-        contingencyBox.innerHTML = `<p class="danger">Lỗi: ${escapeHtml(err.message)}</p>`;
-        contingencyBox.hidden = false;
-      } finally {
-        btnContingency.disabled = false;
-        btnContingency.textContent = "Chạy Phân Tích N-1 Contingency";
-      }
-    });
-  }
-
-  const btnPass = $("#btn-telemetry-pass");
-  const btnFail = $("#btn-telemetry-fail");
-  const telemBox = $("#telemetry-result-box");
-
-  const runTelem = async (rxPower, crcDelta, label) => {
-    if (!telemBox) return;
-    telemBox.innerHTML = "Đang kiểm tra chốt chặn telemetry...";
-    telemBox.hidden = false;
-    try {
-      const payload = {
-        cr_id: "CR-HYPER-TELEM",
-        target_id: "storage-port:oceanstor-ctl-a-fc0",
-        redundant_port_id: "storage-port:oceanstor-ctl-b-fc0",
-        telemetry: [{
-          port_id: "storage-port:oceanstor-ctl-b-fc0",
-          rx_power_dbm: rxPower,
-          tx_power_dbm: -2.4,
-          temperature_celsius: 42.0,
-          crc_errors_delta: crcDelta,
-          link_state: "UP"
-        }]
-      };
-      const data = await api("/api/impact/preflight-check", {
-        method: "POST",
-        body: JSON.stringify(payload)
-      });
-      const badge = data.gate_passed 
-        ? `<span class="tag-pill green">✅ CHO PHÉP THI CÔNG</span>`
-        : `<span class="tag-pill red">⛔ CHẶN LỆNH: BẢO VỆ MẠNG</span>`;
-      
-      const reasons = (data.reasons || []).map(r => `<li>${escapeHtml(r)}</li>`).join("");
-      telemBox.innerHTML = `
-        <div style="margin-bottom:8px;">Kết quả Pre-flight: ${badge}</div>
-        <ul>${reasons}</ul>
-      `;
-    } catch (err) {
-      telemBox.innerHTML = `<p class="danger">Lỗi: ${escapeHtml(err.message)}</p>`;
-    }
-  };
-
-  if (btnPass) btnPass.addEventListener("click", () => runTelem(-7.8, 0, "Chuẩn"));
-  if (btnFail) btnFail.addEventListener("click", () => runTelem(-18.5, 12, "Suy hao"));
-
-  const btnWebhook = $("#btn-trigger-netbox-webhook");
-  const syncBox = $("#netbox-sync-result-box");
-  if (btnWebhook && syncBox) {
-    btnWebhook.addEventListener("click", async () => {
-      btnWebhook.disabled = true;
-      try {
-        const payload = {
-          event: "updated",
-          model: "virtualmachine",
-          data: {
-            id: 101,
-            name: "payment-vm-01",
-            host: { name: "compute-22" },
-            cluster: { name: "payment-cluster" }
-          }
-        };
-        const data = await api("/api/webhooks/netbox", {
-          method: "POST",
-          body: JSON.stringify(payload)
-        });
-        syncBox.innerHTML = `
-          <div style="margin-bottom:6px;"><strong>Trạng thái:</strong> <span class="tag-pill green">ĐÃ ĐỒNG BỘ &lt; 0.1s</span></div>
-          <p style="margin:4px 0; font-size:13px;">${escapeHtml(data.details)}</p>
-        `;
-        syncBox.hidden = false;
-        await loadMaster();
-      } catch (err) {
-        syncBox.innerHTML = `<p class="danger">Lỗi webhook: ${escapeHtml(err.message)}</p>`;
-        syncBox.hidden = false;
-      } finally {
-        btnWebhook.disabled = false;
-      }
-    });
-  }
-
-  const inputRag = $("#input-graphrag");
-  const btnSubmitRag = $("#btn-submit-graphrag");
-  const ragBox = $("#graphrag-result-box");
-  const btnPreset1 = $("#btn-rag-preset-1");
-  const btnPreset2 = $("#btn-rag-preset-2");
-
-  const runGraphRag = async (question) => {
-    if (!question || !ragBox) return;
-    ragBox.hidden = false;
-    ragBox.innerHTML = "Đang truy vấn GraphRAG trên đồ thị Neo4j & tổng hợp câu trả lời...";
-    if (btnSubmitRag) btnSubmitRag.disabled = true;
-    try {
-      const data = await api("/api/graphrag/query", {
-        method: "POST",
-        body: JSON.stringify({ question })
-      });
-      const triplesHtml = (data.evidence_triples || []).slice(0, 5).map(t => `<li style="font-family:monospace; font-size:10px;">${escapeHtml(t)}</li>`).join("");
-      ragBox.innerHTML = `
-        <div style="margin-bottom:8px; white-space:pre-wrap; line-height:1.5;">${escapeHtml(data.answer_vi)}</div>
-        ${triplesHtml ? `<div style="margin-top:8px; border-top:1px dashed #334b6e; padding-top:6px;"><strong>Bằng chứng Đồ thị (Evidence Triples):</strong><ul>${triplesHtml}</ul></div>` : ""}
-      `;
-    } catch (err) {
-      ragBox.innerHTML = `<p class="danger">Lỗi truy vấn GraphRAG: ${escapeHtml(err.message)}</p>`;
-    } finally {
-      if (btnSubmitRag) btnSubmitRag.disabled = false;
-    }
-  };
-
-  if (btnSubmitRag && inputRag) {
-    btnSubmitRag.addEventListener("click", () => runGraphRag(inputRag.value.trim()));
-    inputRag.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") runGraphRag(inputRag.value.trim());
-    });
-  }
-
-  if (btnPreset1 && inputRag) {
-    btnPreset1.addEventListener("click", () => {
-      inputRag.value = "Nếu duyệt CR-001 và CR-002 cùng lúc lúc 01:15 thì chuyện gì sẽ xảy ra?";
-      runGraphRag(inputRag.value);
-    });
-  }
-
-  if (btnPreset2 && inputRag) {
-    btnPreset2.addEventListener("click", () => {
-      inputRag.value = "Thay SFP cổng quang tủ đĩa Fabric A có an toàn không?";
-      runGraphRag(inputRag.value);
-    });
   }
 }
 
@@ -2203,7 +2001,6 @@ async function initialize() {
     setupTabs();
     setupIngestionTab();
     setupMopLinter();
-    setupHyperscaleLab();
     setupOcsChecklist();
   } catch (e) {
     console.warn("[AutoCAB] UI control binding warning:", e);
@@ -2226,6 +2023,9 @@ async function initialize() {
     renderQueueCards(state.reviewQueue);
     renderConflictGroups(state.reviewQueue);
     renderGraph();
+
+    const focusCr = new URLSearchParams(window.location.search).get("cr");
+    if (focusCr) selectCrBlastRadius(focusCr);
 
     const nodeCount = state.master.nodes?.length || 0;
     const relCount = state.master.relationships?.length || 0;

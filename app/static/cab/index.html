@@ -2,37 +2,151 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="CAB Studio - Hệ thống thẩm định thay đổi AutoCAB tích hợp">
-  <title>CAB Studio · AutoCAB Unified</title>
-  <link rel="stylesheet" href="/cab/styles.css"><link rel="stylesheet" href="/cab/review.css">
-  <script src="/cab/review-ui.js" defer></script><script src="/cab/app.js" defer></script><script src="/cab/management.js" defer></script><script src="/cab/bundle-ui.js" defer></script>
-  <style>
-    /* Unified mode indicator */
-    .mode-pill-unified { background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%); color: #fff; }
-    .unified-badge { display:inline-flex; align-items:center; gap:4px; font-size:11px; background:rgba(26,115,232,0.12); color:#1a73e8; border-radius:4px; padding:2px 8px; font-weight:600; letter-spacing:0.04em; }
-    .sidebar-bottom small { font-size:10px; opacity:0.7; }
-  </style>
+  <meta name="description" content="CAB Studio - Hệ thống thẩm định thay đổi AutoCAB">
+  <title>CAB Studio · AutoCAB</title>
+  <link rel="stylesheet" href="/cab/ac-theme.css?v=ac-light-1">
+  <script src="/cab/autocab-ui.js?v=1088ca842720" defer></script>
+  <script src="/cab/review-inputs.js" defer></script>
+  <script src="/cab/review-ui.js" defer></script>
+  <script src="/cab/return-ui.js?v=1" defer></script>
+  <script src="/cab/import-ui.js?v=1" defer></script>
+  <script src="/cab/app.js?v=ac-light-4" defer></script>
+  <script src="/cab/management.js?v=ac-light-1" defer></script>
+  <script src="/cab/bundle-ui.js" defer></script>
+  <script src="/cab/layout.js?v=ac-light-1" defer></script>
 </head>
-<body>
-  <aside class="sidebar">
-    <a class="brand" href="/cab/"><span class="brand-mark">C</span><span>CAB<span class="brand-light"> Studio</span><small>AUTOCAB UNIFIED</small></span></a>
-    <div class="workspace-label">KHÔNG GIAN LÀM VIỆC</div>
-    <button id="manage-cr" class="nav-active"><span>▤</span> Quản lý CR <span id="cr-count" class="nav-count">0</span></button>
-    <a href="/" class="nav-link-btn" style="display:flex;align-items:center;gap:8px;padding:8px 12px;color:rgba(255,255,255,0.75);text-decoration:none;font-size:13px;border-radius:6px;margin-top:4px;transition:all 0.2s ease;"><span>🌐</span> Topology &amp; DCIM</a>
-    <div class="sidebar-bottom"><span class="pulse"></span> AutoCAB Unified<small>advisor · graph · BO pipeline</small></div>
-  </aside>
-  <main>
-    <header class="topbar"><span>Không gian CAB <span class="divider">/</span> <strong>Đánh giá thay đổi</strong></span><span class="mode-pill mode-pill-unified">◈ AUTOCAB UNIFIED</span></header>
-    <div class="page">
-      <div class="demo-banner"><span class="banner-icon">i</span><div><strong>Dữ liệu hồ sơ thật. Kết nối hệ thống giả lập.</strong><span>CR từ thư mục hoặc tạo tại máy · Lệnh đọc từ MOP · AutoCAB advisor tích hợp.</span></div></div>
-      <section class="page-title"><div><div class="eyebrow">CAB REVIEW WORKBENCH · AUTOCAB UNIFIED</div><h1>Đánh giá một thay đổi.<br><span>Nhìn rõ từng bằng chứng.</span></h1><p>Đối chiếu kịch bản, kiểm tra điều kiện và ghi nhận nhận xét tại một nơi.</p></div><button id="export" class="button secondary" disabled>↓ Xuất báo cáo</button></section>
-      <div class="connections"><div><span class="connector-icon">G</span><span>GNOC<small>CR mẫu / nhập file</small></span><b>MOCK</b></div><div><span class="connector-icon">V</span><span>VIPA<small>Output có kiểm soát</small></span><b>MOCK</b></div><div><span class="connector-icon">I</span><span>IPMS<small>Alarm &amp; tài nguyên</small></span><b>MOCK</b></div><div><span class="connector-icon">A</span><span>AutoCAB<small>Advisor tích hợp</small></span><b class="available">LIVE</b></div></div>
-      <div id="global-error" class="error-box" role="alert" hidden></div>
-      <section id="management" hidden></section><button id="back-management" class="button secondary" hidden>← Quay lại danh sách CR</button><div id="workspace"><div class="empty">Đang đọc MOP trong thư mục dự án…</div></div>
-      <footer><span>CAB Studio / AutoCAB Unified</span><span id="workspace-path"></span></footer>
+<body class="ac-app">
+  <aside class="ac-nav">
+    <a class="ac-brand" href="/cab/">
+      <span class="ac-brand-mark">A</span>
+      <span class="ac-brand-name">AutoCAB</span>
+    </a>
+    <div class="ac-nav-section">Không gian làm việc</div>
+    <a href="/" class="ac-nav-btn">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>
+      <span>Tổng quan</span>
+    </a>
+    <button id="manage-cr" class="ac-nav-btn active">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 7h12M6 7v6"/></svg>
+      <span>Quản lý CR</span><span id="cr-count" class="ac-nav-count">0</span>
+    </button>
+    <a href="/topology" class="ac-nav-btn">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="8" r="1.5"/><circle cx="12" cy="4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><path d="M5.4 7.3l5.2-2.6M5.4 8.7l5.2 2.6"/></svg>
+      <span>Topology</span>
+    </a>
+    <div class="ac-nav-foot">
+      <div class="ac-live"><span>AutoCAB Core LIVE</span></div>
+      <small>v1.0 Unified</small>
     </div>
+  </aside>
+  <main class="ac-main">
+    <header class="topbar">
+      <div class="saas-breadcrumbs">
+        <span>Không gian CAB</span>
+        <span class="separator">/</span>
+        <strong class="active">Quản lý CR</strong>
+      </div>
+      <div class="ac-topbar-actions">
+        <div class="ac-search-trigger" id="global-search-btn" title="Tìm kiếm nhanh">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+          <span>Tìm CR, node mạng…</span>
+          <kbd>Ctrl K</kbd>
+        </div>
+      </div>
+    </header>
+    <div class="connections" aria-label="Nguồn dữ liệu">
+      <span class="ac-source-label">Nguồn</span>
+      <span class="ac-source"><b>GNOC</b> CR mẫu / nhập file <span class="badge mock">MOCK</span></span>
+      <span class="ac-source"><b>VIPA</b> Output kiểm soát <span class="badge mock">MOCK</span></span>
+      <span class="ac-source"><b>IPMS</b> Alarm &amp; tài nguyên <span class="badge mock">MOCK</span></span>
+      <span class="ac-source"><b>AutoCAB</b> Advisor tích hợp <span class="badge pass">LIVE</span></span>
+    </div>
+    <section class="page-title">
+      <div class="page-title-main">
+        <button id="back-management" class="button secondary" hidden>← Danh sách CR</button>
+        <p>Đối chiếu kịch bản, kiểm tra điều kiện an toàn và ghi nhận nhận xét tại một nơi.</p>
+      </div>
+      <div class="page-title-actions">
+        <button id="return-cr" class="button secondary" disabled title="Trả CR chưa đạt yêu cầu về người tạo để chỉnh sửa (bản demo)">↩ Trả CR về người tạo</button>
+        <button id="export" class="button secondary" disabled>↓ Xuất báo cáo</button>
+      </div>
+    </section>
+    <div id="global-error" class="error-box" role="alert" hidden></div>
+    <div class="ac-content">
+      <section id="management" hidden></section>
+      <div id="workspace"><div class="empty">Đang đọc MOP trong thư mục dự án…</div></div>
+    </div>
+    <footer class="ac-footer">
+      <span>AutoCAB Unified · Trung tâm VHKT Toàn cầu</span>
+      <span id="workspace-path" class="mono"></span>
+    </footer>
   </main>
-  <dialog id="import-dialog"><form id="import-form"><div class="dialog-head"><h2>Nhập hồ sơ MOP</h2><button type="button" class="icon-button" id="close-import" aria-label="Đóng">×</button></div><p>Tạo CR cục bộ từ Excel, thay cho bước tải từ GNOC.</p><label>Tên CR<input name="title" required maxlength="180" placeholder="Ví dụ: Bổ sung route cho dịch vụ mới"></label><label>Người tạo<input name="creator" maxlength="180" placeholder="Họ tên hoặc tài khoản người tạo"></label><label>Người CAB<input name="cab_user" maxlength="180" placeholder="Họ tên hoặc tài khoản người CAB"></label><label>Đơn vị tạo<input name="unit" maxlength="180" placeholder="Ví dụ: BOIP · TT VHKTTC"></label><label>File kịch bản (.xlsx)<input name="file" type="file" accept=".xlsx" required></label><p class="hint">Tối đa 8 MB. Mẫu cần có Check Before Change, Execute, Check After Change. File gốc được giữ nguyên.</p><div id="import-error" role="alert" class="form-error"></div><button type="submit" class="button primary" id="import-submit">Nhập và phân tích MOP</button></form></dialog>
+  <dialog id="import-dialog" class="import-dialog">
+    <form id="import-form">
+      <div class="ac-dialog-head">
+        <h2>Nhập hồ sơ CR</h2>
+        <button type="button" class="icon-button" id="close-import" aria-label="Đóng">×</button>
+      </div>
+      <p class="ac-dialog-lede">Chọn thư mục CR gồm MOP (bắt buộc), Guide, Formtest, Checklist… Hệ thống nhận diện vai trò từng tệp trước khi nhập.</p>
+      <div class="import-pick">
+        <button type="button" class="button" id="pick-folder">Chọn thư mục CR…</button>
+        <button type="button" class="button secondary" id="pick-files">hoặc chọn nhiều tệp</button>
+        <input type="file" id="import-folder" webkitdirectory multiple hidden>
+        <input type="file" id="import-files" accept=".xlsx,.docx" multiple hidden>
+      </div>
+      <div class="table-wrap import-inventory" id="import-inventory" hidden>
+        <table>
+          <thead><tr><th>Tệp</th><th>Vai trò</th><th>Kích thước</th><th>Trạng thái</th></tr></thead>
+          <tbody id="import-inventory-body"></tbody>
+        </table>
+      </div>
+      <label class="ac-field">Số CR (không bắt buộc)
+        <input name="code" maxlength="40" pattern="[A-Za-z0-9_]{1,40}" placeholder="VD: 20025640213 — nhập lại cùng số sẽ thay gói cũ">
+      </label>
+      <label class="ac-field">Tên CR
+        <input name="title" maxlength="180" placeholder="Để trống để lấy mã MOP">
+      </label>
+      <label class="ac-field">Người tạo (nhận thông báo khi trả CR)
+        <input name="creator" maxlength="180" placeholder="Họ tên hoặc tài khoản kỹ sư (VD: namnv80)">
+      </label>
+      <label class="ac-field">Người CAB
+        <input name="cab_user" maxlength="180" placeholder="Họ tên hoặc tài khoản người chủ trì CAB">
+      </label>
+      <label class="ac-field">Đơn vị tạo
+        <input name="unit" maxlength="180" placeholder="Ví dụ: BOIP · TT VHKTTC">
+      </label>
+      <div id="import-error" role="alert" class="form-error"></div>
+      <button type="submit" class="button primary block" id="import-submit" disabled>Nhập CR</button>
+    </form>
+  </dialog>
+  <dialog id="return-dialog" class="return-dialog">
+    <form id="return-form" method="dialog">
+      <div class="ac-dialog-head">
+        <h2>Trả CR về người tạo</h2>
+        <button type="button" class="icon-button" id="close-return" aria-label="Đóng">×</button>
+      </div>
+      <p class="return-demo-banner" role="note"><strong>DEMO</strong> · Chưa kết nối GNOC / n8n. Không có thông báo nào được gửi.</p>
+      <div id="return-body"></div>
+    </form>
+  </dialog>
+  <dialog id="search-dialog" class="search-palette-modal">
+    <div class="search-palette-header">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+      <input id="palette-search-input" class="search-palette-input" placeholder="Tìm CR theo số hiệu, tên, người tạo…" autocomplete="off">
+      <button type="button" id="close-search-dialog" class="icon-button" aria-label="Đóng">×</button>
+    </div>
+    <div id="palette-results" class="search-palette-results">
+      <div class="search-palette-empty">Gõ từ khóa để tìm kiếm trong danh sách CR…</div>
+    </div>
+    <div class="search-palette-footer">
+      <span>AutoCAB Spotlight</span>
+      <div class="search-palette-hints">
+        <span><kbd>↑</kbd> <kbd>↓</kbd> Di chuyển</span>
+        <span><kbd>Enter</kbd> Chọn</span>
+        <span><kbd>Esc</kbd> Đóng</span>
+      </div>
+    </div>
+  </dialog>
   <div id="toast" role="status" hidden></div>
 </body>
 </html>

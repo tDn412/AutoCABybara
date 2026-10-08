@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 
 class ArtifactStore:
@@ -24,8 +26,9 @@ class ArtifactStore:
         self.root.mkdir(parents=True, exist_ok=True)
 
     def _path_for(self, sha256: str) -> Path:
-        if len(sha256) < 4:
+        if re.fullmatch(r"[0-9a-fA-F]{64}", sha256) is None:
             raise ValueError(f"Invalid SHA-256 hash: {sha256!r}")
+        sha256 = sha256.lower()
         return self.root / sha256[:2] / sha256[2:4] / f"{sha256}.bin"
 
     def put(self, content: bytes, expected_sha256: str | None = None) -> str:
@@ -44,12 +47,15 @@ class ArtifactStore:
             return actual  # Already stored; content-addressable = idempotent
         path.parent.mkdir(parents=True, exist_ok=True)
         # Atomic write via temp file
-        tmp = path.with_suffix(".tmp")
+        tmp = None
         try:
-            tmp.write_bytes(content)
+            with NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False) as target:
+                tmp = Path(target.name)
+                target.write(content)
             os.replace(tmp, path)
         finally:
-            tmp.unlink(missing_ok=True)
+            if tmp is not None:
+                tmp.unlink(missing_ok=True)
         return actual
 
     def get(self, sha256: str) -> bytes | None:

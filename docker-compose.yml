@@ -52,6 +52,7 @@ services:
       - ./tests:/workspace/tests
       - ./data:/workspace/data
       - ./BO_IP:/workspace/BO_IP
+      - ../cab-assistant:/workspace/cab-assistant:ro
       - ./.env:/workspace/.env:ro
     depends_on:
       neo4j:

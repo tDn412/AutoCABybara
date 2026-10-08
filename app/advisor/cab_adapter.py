@@ -90,6 +90,10 @@ def evaluate_confirmed_fields(fields):
         result = {'group': group, 'status': 'NOT_EVALUABLE', 'missing_fields': missing,
                   'violations': [], 'passed_rules': [], 'recommendations': [],
                   'evidence_refs': [ref for name in required if name in values for ref in fields[name]['evidence_refs']]}
+        if group == 'OCS_CHECKLIST' and 'domain' in values and values['domain'].value != 'IT_SYSTEMS' and 'ocs_checklist' not in values:
+            result.update(status='NOT_APPLICABLE', missing_fields=[], evidence_refs=fields['domain']['evidence_refs'])
+            results.append(result)
+            continue
         if not missing:
             violations, passed, recs = [], [], []
             target = values['time_window'] if group == 'TIME_SEQUENCE' else SimpleNamespace(**values)

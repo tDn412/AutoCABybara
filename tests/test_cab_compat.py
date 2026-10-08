@@ -14,6 +14,7 @@ Verifies the FastAPI replacement for the original cab_mock/server.py:
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -29,7 +30,14 @@ from app.storage.artifact_store import ArtifactStore
 
 
 @pytest.fixture
-def client(tmp_path: Path) -> TestClient:
+def client(tmp_path: Path, monkeypatch) -> TestClient:
+    from app.api import cab_compat
+    monkeypatch.setattr(cab_compat, '_DATA_DIR', tmp_path / 'cab')
+    (tmp_path / 'cab' / 'uploads').mkdir(parents=True)
+    workspace = tmp_path / 'workspace'
+    workspace.mkdir()
+    shutil.copytree(Path(__file__).resolve().parents[2] / 'templates' / 'cr_package_manual', workspace / 'CR_FIXTURE')
+    monkeypatch.setenv('AUTOCAB_WORKSPACE', str(workspace))
     app = FastAPI()
     app.include_router(cab_compat_router)
 

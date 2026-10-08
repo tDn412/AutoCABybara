@@ -44,13 +44,14 @@ def test_frontend_ids_are_unique_and_javascript_targets_exist() -> None:
 def test_frontend_has_no_known_stale_loader_reference() -> None:
     _, javascript = _frontend_sources()
     assert "loadData()" not in javascript
-    assert "await loadMaster()" in javascript
+    assert "loadMaster" not in javascript
+    assert "/api/graph/seed" not in javascript  # destructive seed is not exposed to operators
 
 
 def test_primary_navigation_exposes_accessible_tabs() -> None:
     html, _ = _frontend_sources()
     assert 'role="tablist"' in html
-    assert html.count('role="tab"') == 5
+    assert html.count('role="tab"') == 4
     assert 'aria-label="Trạng thái CR"' in html
     assert 'class="skip-link"' in html
     assert 'class="primary-workflow"' in html

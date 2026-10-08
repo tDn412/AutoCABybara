@@ -7,10 +7,10 @@ standard library HTTP server (server.py) with FastAPI route handlers.
 DESIGN:
 - All CAB data (CR records, runs, reviews, exports) stored in unified SQLite
   (autocab.db via CRRepository)
-- BO-specific tables (run, review, autocab_evaluation, etc.) handled via a
-  dedicated `_connect()` that uses the unified DB
+- Local source adapters write records and file manifests via CRRepository
+- Advisor results live in AdvisorStore and are linked by immutable job references
 - Same origin/Host guards as the original server.py, via FastAPI middlewares
-- Advisor calls go through the in-process workflow router (no self-HTTP)
+- Advisor calls go through the in-process AdvisorStore (no self-HTTP)
 
 TRANSITION: Original cab_mock/server.py is NOT deleted until:
   - This router's API is verified to be equivalent
@@ -20,27 +20,31 @@ TRANSITION: Original cab_mock/server.py is NOT deleted until:
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import json
-import sqlite3
+import os
 import tempfile
 import threading
 import uuid
 import zipfile
-from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel
 
 # BO modules (primary parser per merge plan §3–4)
 from app.compat.bo_canonical import build_snapshot, review_suggestions
-from app.compat.bo_review_store import ReviewConflict, append_review, initialize_review_store, read_review
-from app.compat.bo_snapshot_store import save_snapshot
+from app.compat.bo_review_store import ReviewConflict
+from app.cr.sources import upsert_folder_cr as _upsert_folder_cr, register_file
 from app.advisor.store import AdvisorStore
+from app.advisor.test_evaluation_store import EvaluationReview
+from app.advisor.versions import current_versions
+from app.api.schemas import EvaluationReviewCreateRequest
 from app.cr.repository import CRRepository
+from app.cr.schemas import CRSummary, CRDetail, PortalJob, JobHistory, JobEvents, SyncResult, RecordCreated, ReviewSaved
 
 
 router = APIRouter(tags=["cab-studio-compat"])
@@ -51,90 +55,33 @@ _DATA_DIR_LOCK = threading.Lock()
 _DATA_DIR: Path | None = None
 
 
+def _advisor_store(request: Request) -> AdvisorStore:
+    return request.app.state.advisor_store
+
+
 def _get_data_dir() -> Path:
     global _DATA_DIR
     if _DATA_DIR is None:
         with _DATA_DIR_LOCK:
             if _DATA_DIR is None:
-                _DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "cab"
+                _DATA_DIR = Path(os.getenv("AUTOCAB_CAB_DATA_DIR", str(Path(__file__).resolve().parents[2] / "data" / "cab")))
                 _DATA_DIR.mkdir(parents=True, exist_ok=True)
                 (_DATA_DIR / "uploads").mkdir(exist_ok=True)
     return _DATA_DIR
 
 
-@contextmanager
-def _connect():
-    """Connect to the CAB Studio business SQLite DB (separate from advisor.db)."""
-    data_dir = _get_data_dir()
-    db = sqlite3.connect(data_dir / "cab.sqlite3", timeout=20)
-    db.row_factory = sqlite3.Row
-    try:
-        with db:
-            yield db
-    finally:
-        db.close()
+def _cr_repository(request: Request) -> CRRepository:
+    return request.app.state.cr_repository
+
+
+def _detail(cr_id: str, request: Request) -> dict:
+    return _build_detail(cr_id, _cr_repository(request), _advisor_store(request))
 
 
 def _now():
     from datetime import datetime, timezone
     return datetime.now(timezone.utc).isoformat()
 
-
-def _initialize_cab_db():
-    """Initialize the CAB Studio SQLite schema in the unified data directory."""
-    with _connect() as db:
-        initialize_review_store(db)
-        db.executescript("""
-        CREATE TABLE IF NOT EXISTS cr (
-          id TEXT PRIMARY KEY, title TEXT NOT NULL,
-          filename TEXT NOT NULL, path TEXT NOT NULL, origin TEXT NOT NULL,
-          created_at TEXT NOT NULL, creator TEXT NOT NULL DEFAULT '',
-          cab_user TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT '',
-          scope TEXT NOT NULL DEFAULT 'IP', cr_type TEXT NOT NULL DEFAULT 'Normal',
-          status TEXT NOT NULL DEFAULT 'Đang CAB', bundle TEXT NOT NULL DEFAULT '{}',
-          sync_error TEXT NOT NULL DEFAULT '', synced_at TEXT NOT NULL DEFAULT ''
-        );
-        CREATE TABLE IF NOT EXISTS run (
-          id TEXT PRIMARY KEY, cr_id TEXT NOT NULL,
-          payload TEXT NOT NULL, created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS review (
-          id TEXT PRIMARY KEY, cr_id TEXT NOT NULL,
-          file_hash TEXT NOT NULL, run_id TEXT, decision TEXT NOT NULL,
-          note TEXT NOT NULL, created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS review_advisory (
-          review_id TEXT PRIMARY KEY,
-          advisory_id TEXT, source_revision TEXT, snapshot_id TEXT
-        );
-        CREATE TABLE IF NOT EXISTS autocab_evaluation (
-          id TEXT PRIMARY KEY, cr_id TEXT NOT NULL,
-          source_revision TEXT NOT NULL, parse_id TEXT NOT NULL,
-          result_hash TEXT NOT NULL, payload TEXT NOT NULL, created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS cab_source_snapshot (
-          snapshot_id TEXT PRIMARY KEY, cr_id TEXT NOT NULL,
-          source_revision TEXT NOT NULL, parse_id TEXT NOT NULL,
-          payload_hash TEXT NOT NULL, payload TEXT NOT NULL, captured_at TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS idx_cab_snapshot_cr_revision
-          ON cab_source_snapshot(cr_id, source_revision);
-        CREATE TABLE IF NOT EXISTS autocab_job_ref (
-          job_id TEXT PRIMARY KEY, cr_id TEXT NOT NULL,
-          snapshot_id TEXT NOT NULL, source_revision TEXT NOT NULL,
-          status TEXT NOT NULL, payload TEXT NOT NULL,
-          created_at TEXT NOT NULL, updated_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS cab_frozen_export (
-          id TEXT PRIMARY KEY, cr_id TEXT NOT NULL,
-          snapshot_id TEXT NOT NULL, review_revision INTEGER NOT NULL,
-          payload TEXT NOT NULL, payload_hash TEXT NOT NULL, created_at TEXT NOT NULL
-        );
-        """)
-
-
-# Initialize on module load
-_initialize_cab_db()
 
 MAX_UPLOAD = 8_000_000
 
@@ -163,52 +110,128 @@ def _check_post_origin(request: Request):
         raise HTTPException(status_code=403, detail="Origin không hợp lệ.")
 
 
+def _workspace_root() -> Path:
+    """Resolve the AutoCAB project workspace root across host and container environments."""
+    env_ws = os.getenv("AUTOCAB_WORKSPACE")
+    if env_ws and Path(env_ws).is_dir():
+        return Path(env_ws)
+    file_path = Path(__file__).resolve()
+    for parent in file_path.parents:
+        if (parent / "cab-assistant").is_dir():
+            return parent
+    for parent in file_path.parents:
+        if parent.name in ("cloud-impact-lab", "workspace"):
+            if (parent.parent / "cab-assistant").is_dir():
+                return parent.parent
+            return parent
+    return file_path.parents[3] if len(file_path.parents) > 3 else file_path.parents[-1]
+
+
+def _packages_dir() -> Path:
+    """Folders created by the browser import (see app/compat/package_import.py)."""
+    return _get_data_dir() / "packages"
+
+
 def _resolve_cr_dir(cr_id: str) -> Path:
     """Resolve CR bundle directory, searching cab-assistant/ and repository root."""
-    root = Path(__file__).resolve().parents[3]
-    for candidate in [root / "cab-assistant" / cr_id, root / cr_id]:
+    root = _workspace_root()
+    env_dir = os.getenv("AUTOCAB_WORKSPACE_DIR")
+    candidates = [
+        _packages_dir() / cr_id,
+        root / "cab-assistant" / cr_id,
+        root / cr_id,
+    ]
+    if env_dir:
+        candidates.insert(0, Path(env_dir) / "cab-assistant" / cr_id)
+        candidates.insert(1, Path(env_dir) / cr_id)
+    candidates.extend([
+        Path("/workspace/cab-assistant") / cr_id,
+        Path("/home/tu/Documents/AutoCAB/cab-assistant") / cr_id,
+    ])
+    for candidate in candidates:
         if candidate.is_dir():
             return candidate
-    return root / cr_id
+    return root / "cab-assistant" / cr_id
 
 
 # ---- Route handlers ---------------------------------------------------------
 
 
-@router.get("/api/crs")
+@router.get("/api/autocab/review-schema")
+def cab_review_schema(request: Request):
+    """Serve the existing CAB form contract using the portal's origin guard."""
+    _check_origin(request)
+    from app.rules.cab_models import CREvaluationRequest
+    from app.advisor.cab_adapter import GROUPS
+    return {"schema": CREvaluationRequest.model_json_schema(),
+            "groups": {key: list(value[1]) for key, value in GROUPS.items()}}
+
+
+@router.get("/api/crs", response_model=list[CRSummary])
 def list_crs(request: Request):
     _check_origin(request)
-    with _connect() as db:
-        rows = db.execute(
-            """SELECT id,title,filename,origin,created_at,creator,cab_user,unit,
-                      scope,cr_type,status,sync_error,synced_at,bundle
-               FROM cr ORDER BY CASE WHEN origin='LOCAL_FOLDER' THEN 0 ELSE 1 END,id"""
-        ).fetchall()
-    values = []
-    for r in rows:
-        value = dict(r)
-        metadata = json.loads(value.pop("bundle", "{}")).get("metadata", {})
-        value.update({key: metadata.get(key, "") for key in ("start_at", "end_at")})
-        values.append(value)
+    values = _cr_repository(request).list_studio_crs()
+    for value in values:
+        value.pop('path', None)
+        value.pop('bundle', None)
     return values
 
 
-@router.get("/api/crs/{cr_id}")
+@router.get("/api/crs/{cr_id}", response_model=CRDetail)
 def get_cr_detail(cr_id: str, request: Request):
     _check_origin(request)
     try:
-        return _build_detail(cr_id)
+        detail = _detail(cr_id, request)
+        store = getattr(request.app.state, "test_evaluation_store", None)
+        assessments = store.latest_for_revision(cr_id, detail["snapshot"]["source_revision"]) if store else {}
+        detail["test_evaluations"] = {
+            uid: item.model_dump(mode="json") for uid, item in assessments.items()
+        }
+        reviews = store.reviews_for_revision(cr_id, detail["snapshot"]["source_revision"]) if store else {}
+        detail["test_evaluation_reviews"] = {
+            evaluation_id: [item.model_dump(mode="json") for item in items]
+            for evaluation_id, items in reviews.items()
+        }
+        return detail
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+@router.post("/api/crs/{cr_id}/test-evaluation-reviews", response_model=EvaluationReview, status_code=201)
+def create_test_evaluation_review(cr_id: str, body: EvaluationReviewCreateRequest,
+                                  request: Request) -> EvaluationReview:
+    _check_origin(request)
+    try:
+        current = _detail(cr_id, request)
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    snapshot = current["snapshot"]
+    if body.snapshot_id != snapshot["snapshot_id"] or body.expected_source_revision != snapshot["source_revision"]:
+        raise HTTPException(status_code=409, detail="BO source revision changed")
+    actor, reason = body.actor.strip(), body.reason.strip()
+    if not actor or len(reason) < 3:
+        raise HTTPException(status_code=422, detail="Reviewer and reason are required")
+    store = request.app.state.test_evaluation_store
+    try:
+        return store.append_review(
+            body.evaluation_id, cr_id=cr_id,
+            source_revision=snapshot["source_revision"],
+            decision=body.decision, actor=actor, reason=reason,
+        )
+    except ValueError as error:
+        code = 404 if str(error) == "Test evaluation not found" else 409
+        raise HTTPException(status_code=code, detail=str(error)) from error
+
+
 @router.get("/api/crs/{cr_id}/report")
 def get_cr_report(cr_id: str, request: Request):
     _check_origin(request)
     try:
-        d = _build_detail(cr_id)
+        d = _detail(cr_id, request)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     report = _build_report(cr_id, d)
@@ -224,16 +247,13 @@ def get_cr_report(cr_id: str, request: Request):
 def get_review_export(cr_id: str, request: Request, export_id: str | None = None):
     _check_origin(request)
     if export_id:
-        with _connect() as db:
-            row = db.execute(
-                "SELECT payload FROM cab_frozen_export WHERE id=? AND cr_id=?", (export_id, cr_id)
-            ).fetchone()
+        row = _cr_repository(request).get_frozen_export(export_id, cr_id)
         if row is None:
             raise HTTPException(status_code=404, detail="Không tìm thấy bản export của CR này.")
         payload = row["payload"]
     else:
         try:
-            current = _build_detail(cr_id)
+            current = _detail(cr_id, request)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
         export_id = uuid.uuid4().hex
@@ -245,13 +265,9 @@ def get_review_export(cr_id: str, request: Request, export_id: str | None = None
             "notice": "Kết quả advisor cũ không được ghép vào bản review mới.",
         }
         payload = json.dumps(bundle, ensure_ascii=False, sort_keys=True, indent=2)
-        with _connect() as db:
-            db.execute(
-                "INSERT INTO cab_frozen_export VALUES (?,?,?,?,?,?,?)",
-                (export_id, cr_id, current["snapshot"]["snapshot_id"],
-                 current["autocab"]["review"]["revision"], payload,
-                 hashlib.sha256(payload.encode()).hexdigest(), bundle["created_at"]),
-            )
+        _cr_repository(request).put_frozen_export(
+            export_id, cr_id, current['snapshot']['snapshot_id'],
+            current['autocab']['review']['revision'], payload)
     return Response(
         content=payload.encode(),
         media_type="application/json; charset=utf-8",
@@ -259,14 +275,11 @@ def get_review_export(cr_id: str, request: Request, export_id: str | None = None
     )
 
 
-@router.get("/api/crs/{cr_id}/autocab/jobs/{job_id}")
+@router.get("/api/crs/{cr_id}/autocab/jobs/{job_id}", response_model=PortalJob, response_model_exclude_unset=True)
 def get_autocab_job(cr_id: str, job_id: str, request: Request,
-                    advisor_store: AdvisorStore = Depends(lambda r: r.app.state.advisor_store)):
+                    advisor_store: AdvisorStore = Depends(_advisor_store)):
     _check_origin(request)
-    with _connect() as db:
-        ref = db.execute(
-            "SELECT * FROM autocab_job_ref WHERE job_id=? AND cr_id=?", (job_id, cr_id)
-        ).fetchone()
+    ref = _cr_repository(request).get_job_reference(cr_id, job_id)
     if not ref:
         raise HTTPException(status_code=404, detail="Không tìm thấy tác vụ AutoCAB của CR này.")
     job = advisor_store.get_job(job_id)
@@ -274,76 +287,107 @@ def get_autocab_job(cr_id: str, job_id: str, request: Request,
         raise HTTPException(status_code=404, detail="Advisory job not found in store.")
 
     job_dict = job.model_dump(mode="json")
+    job_dict["queue"] = advisor_store.queue_state(job_id)
     try:
-        current = _build_detail(cr_id)
+        current = _detail(cr_id, request)
         result = job_dict.get("advisory")
         job_dict["stale"] = (
             ref["source_revision"] != current["snapshot"]["source_revision"]
             or ref["snapshot_id"] != current["snapshot"]["snapshot_id"]
             or bool(result and result.get("review_revision", 0) != current["autocab"]["review"]["revision"])
+            or bool(result and result.get("evaluation_versions", {}) != current_versions())
         )
-        if result:
-            with _connect() as db:
-                db.execute(
-                    "INSERT OR IGNORE INTO autocab_evaluation VALUES (?,?,?,?,?,?,?)",
-                    (result["advisory_id"], cr_id, result["source_revision"], result["parse_id"],
-                     result["result_hash"], json.dumps(result, ensure_ascii=False), result["created_at"]),
-                )
-        with _connect() as db:
-            db.execute(
-                "UPDATE autocab_job_ref SET status=?,payload=?,updated_at=? WHERE job_id=?",
-                (job_dict["status"], json.dumps(job_dict, ensure_ascii=False), _now(), job_id),
-            )
-    except Exception:
-        pass
+    except (KeyError, ValueError):
+        job_dict['stale'] = True
     return job_dict
 
 
-@router.post("/api/sync")
+def _require_cr_job(cr_id, job_id, repo):
+    if repo.get_job_reference(cr_id, job_id) is None:
+        raise HTTPException(404, 'Không tìm thấy tác vụ AutoCAB của CR này.')
+
+
+@router.get('/api/crs/{cr_id}/autocab/jobs', response_model=JobHistory, response_model_exclude_unset=True)
+def list_autocab_jobs(cr_id: str, request: Request,
+                      advisor_store: AdvisorStore = Depends(_advisor_store)):
+    _check_origin(request)
+    try:
+        current = _detail(cr_id, request)
+    except KeyError:
+        raise HTTPException(404, 'Không tìm thấy CR.')
+    versions = current_versions()
+    jobs = []
+    for ref in _cr_repository(request).list_jobs(cr_id):
+        job = advisor_store.get_job(ref['job_id'])
+        if job is None:
+            continue
+        item = job.model_dump(mode='json')
+        result = item.get('advisory')
+        item['stale'] = (ref['source_revision'] != current['snapshot']['source_revision']
+            or ref['snapshot_id'] != current['snapshot']['snapshot_id']
+            or bool(result and (result.get('review_revision', 0) != current['autocab']['review']['revision']
+                or result.get('evaluation_versions', {}) != versions)))
+        jobs.append(item)
+    return {'jobs': jobs}
+
+
+@router.get('/api/crs/{cr_id}/autocab/jobs/{job_id}/events', response_model=JobEvents)
+def autocab_events(cr_id: str, job_id: str, request: Request,
+                   after_seq: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500),
+                   advisor_store: AdvisorStore = Depends(_advisor_store)):
+    _check_origin(request)
+    _require_cr_job(cr_id, job_id, _cr_repository(request))
+    events = advisor_store.events(job_id, after_seq, limit)
+    return {'events': events, 'next_seq': events[-1]['seq'] if events else after_seq,
+            'has_more': len(events) == limit}
+
+
+@router.get('/api/crs/{cr_id}/autocab/jobs/{job_id}/log-export')
+def autocab_log_export(cr_id: str, job_id: str, request: Request,
+                       advisor_store: AdvisorStore = Depends(_advisor_store)):
+    _check_origin(request)
+    _require_cr_job(cr_id, job_id, _cr_repository(request))
+
+    def lines():
+        cursor = 0
+        while True:
+            events = advisor_store.events(job_id, cursor, 500)
+            if not events:
+                break
+            for event in events:
+                yield f"{event['timestamp']} [{event['level']}] {event['step']} ({event['code']}): {event['message']}\n"
+            cursor = events[-1]['seq']
+
+    return StreamingResponse(lines(), media_type='text/plain; charset=utf-8',
+                             headers={'Content-Disposition': 'attachment; filename="autocab-log.txt"'})
+
+
+@router.post("/api/sync", response_model=SyncResult)
 async def sync_folders(request: Request):
     _check_post_origin(request)
     from app.compat.bo_bundles import load_bundle, bundle_findings
-    root = Path(__file__).resolve().parents[3]
+    root = _workspace_root()
     import re
     results = []
     folders = {}
-    for search_dir in [root / "cab-assistant", root]:
+    search_dirs = [root / "cab-assistant", root, Path("/workspace/cab-assistant"), _packages_dir()]
+    for search_dir in search_dirs:
         if search_dir.is_dir():
             for p in search_dir.glob("CR_*"):
                 if p.is_dir() and not p.is_symlink() and re.fullmatch(r"CR_[A-Za-z0-9_]+", p.name):
                     folders.setdefault(p.name, p)
     for cr_id, folder in sorted(folders.items()):
         try:
-            b = load_bundle(folder)
-            m = b["metadata"]
-            mop_path = str(folder / b["mop"]["filename"])
-            stamp = _now()
-            with _connect() as db:
-                old = db.execute("SELECT bundle FROM cr WHERE id=?", (cr_id,)).fetchone()
-                changed = not old or json.loads(old["bundle"]).get("fingerprint") != b["fingerprint"]
-                db.execute(
-                    """INSERT INTO cr (id,title,filename,path,origin,created_at,creator,cab_user,
-                       unit,scope,cr_type,status,bundle,synced_at)
-                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-                       ON CONFLICT(id) DO UPDATE SET title=excluded.title,filename=excluded.filename,
-                       path=excluded.path,origin=excluded.origin,creator=excluded.creator,
-                       cab_user=excluded.cab_user,unit=excluded.unit,scope=excluded.scope,
-                       cr_type=excluded.cr_type,status=excluded.status,bundle=excluded.bundle,
-                       sync_error='',synced_at=excluded.synced_at""",
-                    (cr_id, m["title"], b["mop"]["filename"], mop_path, "LOCAL_FOLDER", stamp,
-                     m.get("creator",""), m.get("cab_user",""), m.get("unit",""),
-                     m.get("scope","IP"), m.get("cr_type","Normal"),
-                     m.get("status","Chưa xác minh"), json.dumps(b, ensure_ascii=False), stamp),
-                )
-            results.append({"id": cr_id, "status": "UPDATED" if changed else "UNCHANGED"})
+            status = _upsert_folder_cr(cr_id, folder, _cr_repository(request), request.app.state.artifact_store)
+            # /api/sync has always reported a new folder as UPDATED; keep that contract.
+            results.append({"id": cr_id, "status": "UPDATED" if status == "CREATED" else status})
         except Exception as exc:
-            with _connect() as db:
-                db.execute("UPDATE cr SET sync_error=? WHERE id=?", (str(exc), cr_id))
+            _cr_repository(request).mark_sync_error(cr_id, str(exc))
             results.append({"id": cr_id, "status": "ERROR", "error": str(exc)})
     return {"mode": "LOCAL_FOLDER", "synced_at": _now(), "results": results, "gnoc_connected": False}
 
 
-@router.post("/api/import")
+@router.post("/api/import", response_model=RecordCreated, status_code=201)
 async def import_mop(request: Request):
     _check_post_origin(request)
     body = await request.json()
@@ -354,7 +398,10 @@ async def import_mop(request: Request):
     title = str(body.get("title", "")).strip()
     if not title or len(title) > 180:
         raise HTTPException(status_code=400, detail="Tên CR cần có 1–180 ký tự.")
-    content = base64.b64decode(body.get("content", ""), validate=True)
+    try:
+        content = base64.b64decode(body.get("content", ""), validate=True)
+    except (binascii.Error, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail='Nội dung tệp không hợp lệ.') from exc
     if len(content) > MAX_UPLOAD:
         raise HTTPException(status_code=400, detail="File tối đa 8 MB.")
     data_dir = _get_data_dir()
@@ -368,12 +415,13 @@ async def import_mop(request: Request):
     cr_id = "CR-LOCAL-" + uuid.uuid4().hex[:10].upper()
     target = data_dir / "uploads" / (cr_id + ".xlsx")
     target.write_bytes(content)
-    with _connect() as db:
-        fields = [str(body.get(k, "")).strip()[:180] for k in ("creator", "cab_user", "unit")]
-        db.execute(
-            "INSERT INTO cr (id,title,filename,path,origin,created_at,creator,cab_user,unit) VALUES (?,?,?,?,?,?,?,?,?)",
-            (cr_id, title, name, str(target), "LOCAL_UPLOAD", _now(), *fields),
-        )
+    fields = {key: str(body.get(key, '')).strip()[:180] for key in ('creator', 'cab_user', 'unit')}
+    digest = hashlib.sha256(content).hexdigest()
+    repo = _cr_repository(request)
+    repo.upsert_cr(cr_id, 'LOCAL_UPLOAD', cr_id, title=title, filename=name,
+                   path=str(target), origin='LOCAL_UPLOAD', status='Đang CAB',
+                   source_revision=digest, **fields)
+    register_file(repo, request.app.state.artifact_store, cr_id, target, name, 'MOP', digest)
     return Response(
         content=json.dumps({"id": cr_id}, ensure_ascii=False),
         status_code=201,
@@ -381,15 +429,15 @@ async def import_mop(request: Request):
     )
 
 
-@router.post("/api/crs/{cr_id}/autocab/jobs")
+@router.post("/api/crs/{cr_id}/autocab/jobs", response_model=PortalJob, response_model_exclude_unset=True)
 async def enqueue_autocab_job(
     cr_id: str, request: Request,
-    advisor_store: AdvisorStore = Depends(lambda r: r.app.state.advisor_store),
+    advisor_store: AdvisorStore = Depends(_advisor_store),
 ):
     _check_post_origin(request)
     body = await request.json()
     try:
-        current = _build_detail(cr_id)
+        current = _detail(cr_id, request)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     snapshot = current["snapshot"]
@@ -423,11 +471,21 @@ async def enqueue_autocab_job(
         step_corrections=review_state.get("steps", {}),
         topology=review_state.get("topology"),
         confirmed_effects=review_state.get("effects", {}),
+        coordination=review_state.get("coordination"),
+        evaluation_versions=current_versions(),
         stages=["LINT", "CAB_RULES", "LLM", "IMPACT"],
     )
     from app.advisor.service import canonical_hash as ch
     request_hash = ch(advisory_request.model_dump(mode="json"))
     idempotency_key = _hashlib.sha256(request_hash.encode()).hexdigest()
+    # Repeated clicks reuse an active job; a deliberate rerun gets a new identity.
+    if body.get('rerun') is True:
+        active_refs = _cr_repository(request).list_jobs(cr_id)
+        existing = next((item for ref in active_refs if (item := advisor_store.get_job(ref['job_id'])) and item.status in {'QUEUED','RUNNING'}), None)
+        if existing:
+            return existing.model_dump(mode='json')
+        idempotency_key += ':' + uuid.uuid4().hex
+
 
     try:
         job, replayed = advisor_store.enqueue_job(advisory_request, idempotency_key, request_hash)
@@ -438,16 +496,7 @@ async def enqueue_autocab_job(
         raise HTTPException(status_code=429, detail=str(exc))
 
     job_dict = job.model_dump(mode="json")
-    stamp = _now()
-    with _connect() as db:
-        db.execute(
-            """INSERT INTO autocab_job_ref
-               (job_id,cr_id,snapshot_id,source_revision,status,payload,created_at,updated_at)
-               VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(job_id) DO UPDATE SET
-               status=excluded.status,payload=excluded.payload,updated_at=excluded.updated_at""",
-            (job.job_id, cr_id, saved_snapshot.snapshot_id, saved_snapshot.source_revision,
-             job.status, json.dumps(job_dict, ensure_ascii=False), stamp, stamp),
-        )
+    _cr_repository(request).register_job(cr_id, job_dict)
     status_code = 202 if job.status in ("QUEUED", "RUNNING") else 200
     return Response(
         content=json.dumps(job_dict, ensure_ascii=False),
@@ -459,22 +508,24 @@ async def enqueue_autocab_job(
 @router.post("/api/crs/{cr_id}/autocab/corrections")
 async def submit_correction(
     cr_id: str, request: Request,
-    advisor_store: AdvisorStore = Depends(lambda r: r.app.state.advisor_store),
+    advisor_store: AdvisorStore = Depends(_advisor_store),
 ):
     _check_post_origin(request)
     body = await request.json()
     try:
-        current = _build_detail(cr_id)
+        current = _detail(cr_id, request)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     if body.get("snapshot_id") != current["snapshot"]["snapshot_id"]:
         raise HTTPException(status_code=409, detail="Phiên bản hồ sơ đã thay đổi.")
-    if body.get("kind") in ("FIELD_CONFIRM", "TOPOLOGY_IMPORT"):
+    if body.get("kind") in ("FIELD_CONFIRM", "TOPOLOGY_IMPORT", "COORDINATION_IMPORT"):
         from app.advisor.cab_adapter import confirmed_values
         from app.advisor.topology import OfflineTopology
         from pydantic import ValidationError
         kind, value = body.get("kind"), body.get("value")
         if kind == "FIELD_CONFIRM":
+            if not isinstance(value, dict):
+                raise HTTPException(status_code=422, detail="Trường CAB cần giá trị và danh sách dẫn chứng.")
             _, errors = confirmed_values({body.get("target"): {**value, "state": "CONFIRMED"}})
             if errors:
                 raise HTTPException(status_code=422, detail=str(errors))
@@ -483,21 +534,26 @@ async def submit_correction(
                 value = OfflineTopology.model_validate(value).model_dump(mode="json")
             except ValidationError:
                 raise HTTPException(status_code=422, detail="Topology không hợp lệ.")
+        elif kind == "COORDINATION_IMPORT":
+            from app.advisor.coordination import OfflineCoordination
+            try:
+                value = OfflineCoordination.model_validate(value).model_dump(mode="json")
+            except ValidationError:
+                raise HTTPException(status_code=422, detail="Lịch CR không hợp lệ: cần phiên bản, nguồn, thời gian có múi giờ và bằng chứng.")
         body["value"] = value
-        current = _build_detail(cr_id)
+        current = _detail(cr_id, request)
         if body.get("snapshot_id") != current["snapshot"]["snapshot_id"]:
             raise HTTPException(status_code=409, detail="Hồ sơ thay đổi trong lúc kiểm tra dữ liệu. Tải lại CR.")
-    with _connect() as db:
-        try:
-            result = append_review(
-                db, current["snapshot"],
-                expected_revision=body.get("expected_revision"),
-                actor=body.get("actor"), reason=body.get("reason"),
-                kind=body.get("kind"), target=body.get("target"),
-                value=body.get("value"), advisory=current["autocab"]["latest"],
-            )
-        except ReviewConflict as exc:
-            raise HTTPException(status_code=409, detail=str(exc))
+    try:
+        result = _cr_repository(request).append_correction(
+            current['snapshot'], expected_revision=body.get('expected_revision'),
+            actor=body.get('actor'), reason=body.get('reason'), kind=body.get('kind'),
+            target=body.get('target'), value=body.get('value'),
+            advisory=current['autocab']['latest'])
+    except ReviewConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return Response(
         content=json.dumps(result, ensure_ascii=False),
         status_code=201,
@@ -505,16 +561,15 @@ async def submit_correction(
     )
 
 
-@router.post("/api/crs/{cr_id}/simulate")
+@router.post("/api/crs/{cr_id}/simulate", response_model=RecordCreated)
 async def simulate_cr(cr_id: str, request: Request):
     _check_post_origin(request)
     body = await request.json()
     from app.compat.bo_providers import SCENARIOS, simulate
-    with _connect() as db:
-        row = db.execute("SELECT * FROM cr WHERE id=?", (cr_id,)).fetchone()
-    if row is None:
-        raise HTTPException(status_code=404, detail="Không tìm thấy CR.")
-    cr = dict(row)
+    try:
+        cr = _cr_repository(request).get_studio_cr(cr_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail='Không tìm thấy CR.') from exc
     try:
         mop = _current_mop(cr)
     except ValueError as exc:
@@ -526,26 +581,21 @@ async def simulate_cr(cr_id: str, request: Request):
         raise HTTPException(status_code=400, detail="Tình huống không hợp lệ.")
     result = simulate(mop, scenario)
     run_id = uuid.uuid4().hex
-    with _connect() as db:
-        db.execute(
-            "INSERT INTO run VALUES (?,?,?,?)",
-            (run_id, cr_id, json.dumps(result, ensure_ascii=False), result["created_at"]),
-        )
+    _cr_repository(request).save_run(cr_id, run_id, result)
     return Response(
         content=json.dumps({"id": run_id}, ensure_ascii=False),
         media_type="application/json",
     )
 
 
-@router.post("/api/crs/{cr_id}/review")
+@router.post("/api/crs/{cr_id}/review", response_model=ReviewSaved)
 async def submit_review(cr_id: str, request: Request):
     _check_post_origin(request)
     body = await request.json()
-    with _connect() as db:
-        row = db.execute("SELECT * FROM cr WHERE id=?", (cr_id,)).fetchone()
-    if row is None:
-        raise HTTPException(status_code=404, detail="Không tìm thấy CR.")
-    cr = dict(row)
+    try:
+        cr = _cr_repository(request).get_studio_cr(cr_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail='Không tìm thấy CR.') from exc
     try:
         mop = _current_mop(cr)
     except ValueError as exc:
@@ -556,35 +606,21 @@ async def submit_review(cr_id: str, request: Request):
     note = str(body.get("note", "")).strip()
     if decision not in ["NEEDS_UPDATE", "REVIEWED_DEMO"] or not 3 <= len(note) <= 4000:
         raise HTTPException(status_code=400, detail="Chọn kết quả và nhập nhận xét từ 3 đến 4.000 ký tự.")
-    with _connect() as db:
-        latest = db.execute(
-            "SELECT id FROM run WHERE cr_id=? ORDER BY created_at DESC LIMIT 1", (cr_id,)
-        ).fetchone()
-        run_id = latest["id"] if latest else None
-        if body.get("run_id") != run_id:
-            raise HTTPException(status_code=409, detail="Có lần chạy mới. Tải lại hồ sơ trước khi ghi nhận.")
-        advisory_id = body.get("advisory_id") or None
-        source_revision = body.get("source_revision") or None
-        if source_revision:
-            current = _build_detail(cr_id)
-            if source_revision != current["snapshot"]["source_revision"]:
-                raise HTTPException(status_code=409, detail="Hồ sơ nguồn đã thay đổi. Tải lại trước khi ghi nhận.")
-            latest_advisory = current.get("autocab", {}).get("latest")
-            if advisory_id and (not latest_advisory or
-                                 latest_advisory.get("advisory_id") != advisory_id or
-                                 latest_advisory.get("stale")):
-                raise HTTPException(status_code=409, detail="Kết quả AutoCAB đã thay đổi. Tải lại trước khi ghi nhận.")
-        review_id = uuid.uuid4().hex
-        db.execute(
-            "INSERT INTO review (id,cr_id,file_hash,run_id,decision,note,created_at) VALUES (?,?,?,?,?,?,?)",
-            (review_id, cr_id, mop["hash"], run_id, decision, note, _now()),
-        )
-        if advisory_id or source_revision:
-            db.execute(
-                "INSERT INTO review_advisory (review_id,advisory_id,source_revision,snapshot_id) VALUES (?,?,?,?)",
-                (review_id, advisory_id, source_revision,
-                 current["snapshot"]["snapshot_id"] if source_revision else None),
-            )
+    current = _detail(cr_id, request)
+    advisory_id = body.get('advisory_id') or None
+    source_revision = body.get('source_revision') or None
+    if source_revision and source_revision != current['snapshot']['source_revision']:
+        raise HTTPException(status_code=409, detail='Hồ sơ nguồn đã thay đổi. Tải lại trước khi ghi nhận.')
+    latest_advisory = current.get('autocab', {}).get('latest')
+    if advisory_id and (not latest_advisory or latest_advisory.get('advisory_id') != advisory_id or latest_advisory.get('stale')):
+        raise HTTPException(status_code=409, detail='Kết quả AutoCAB đã thay đổi. Tải lại trước khi ghi nhận.')
+    try:
+        _cr_repository(request).save_decision(
+            cr_id, current['snapshot']['snapshot_id'], file_hash=mop['hash'],
+            run_id=body.get('run_id'), decision=decision, note=note,
+            source_revision=current['snapshot']['source_revision'], advisory_id=advisory_id)
+    except ReviewConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {"saved": True, "gnoc_updated": False}
 
 
@@ -621,40 +657,44 @@ def cab_static(filename: str):
 
 # ---- Internal helpers -------------------------------------------------------
 
-def _get_cr_row(cr_id: str) -> dict:
-    with _connect() as db:
-        row = db.execute("SELECT * FROM cr WHERE id=?", (cr_id,)).fetchone()
-    if row is None:
-        raise KeyError("Không tìm thấy CR.")
-    return dict(row)
-
-
 def _current_mop(cr: dict):
     from app.compat.bo_parser import MopError, parse_mop
     if cr.get("sync_error"):
         raise ValueError("Lỗi đồng bộ nguồn: " + cr["sync_error"])
     if cr["origin"] == "LOCAL_FOLDER":
         from app.compat.bo_bundles import load_bundle, bundle_findings
-        b = load_bundle(_resolve_cr_dir(cr["id"]))
+        b = load_bundle(Path(cr['path']) if Path(cr['path']).is_dir() else _resolve_cr_dir(cr['id']))
         mop = b["mop"]
         mop["mop_hash"] = mop["hash"]
         mop["hash"] = b["fingerprint"]
         mop["findings"] += bundle_findings(b)
         return mop
-    return parse_mop(cr["path"], cr["filename"], occurrence_namespace=cr["id"])
+    path = Path(cr["path"])
+    if not path.is_file():
+        root = _workspace_root()
+        for candidate in [
+            root / "cab-assistant" / cr["filename"],
+            root / cr["filename"],
+            Path("/workspace/cab-assistant") / cr["filename"],
+            _get_data_dir() / "uploads" / cr["filename"],
+        ]:
+            if candidate.is_file():
+                path = candidate
+                break
+    return parse_mop(str(path), cr["filename"], occurrence_namespace=cr["id"])
 
 
-def _build_detail(cr_id: str) -> dict:
+def _build_detail(cr_id: str, repo: CRRepository, advisor_store: AdvisorStore) -> dict:
     from app.compat.bo_bundles import load_bundle, bundle_findings, read_guide_docx
-    cr = _get_cr_row(cr_id)
+    cr = repo.get_studio_cr(cr_id)
     try:
         mop = _current_mop(cr)
     except Exception as exc:
         raise ValueError(str(exc))
 
-    root = Path(__file__).resolve().parents[3]
+    root = _workspace_root()
     if cr["origin"] == "LOCAL_FOLDER":
-        b = load_bundle(_resolve_cr_dir(cr_id))
+        b = load_bundle(Path(cr['path']) if Path(cr['path']).is_dir() else _resolve_cr_dir(cr_id))
         for key in ("title", "creator", "cab_user", "unit", "scope", "cr_type", "status"):
             cr[key] = b["metadata"].get(key, "")
         mops = b["mops"]
@@ -677,21 +717,8 @@ def _build_detail(cr_id: str) -> dict:
         source_revision = mop["hash"]
         gnoc_documents = []
 
-    with _connect() as db:
-        runs = db.execute(
-            "SELECT id,payload,created_at FROM run WHERE cr_id=? ORDER BY created_at DESC", (cr_id,)
-        ).fetchall()
-        reviews = [
-            dict(r)
-            for r in db.execute(
-                """SELECT review.*, review_advisory.advisory_id,
-                          review_advisory.source_revision, review_advisory.snapshot_id
-                   FROM review LEFT JOIN review_advisory ON review_advisory.review_id=review.id
-                   WHERE review.cr_id=? ORDER BY review.created_at DESC""",
-                (cr_id,),
-            )
-        ]
-
+    runs = repo.list_runs(cr_id)
+    reviews = repo.list_decisions(cr_id)
     history = []
     latest = None
     for row in runs:
@@ -709,20 +736,20 @@ def _build_detail(cr_id: str) -> dict:
     cr.pop("bundle", None)
     snapshot = build_snapshot(cr, mops, guides, tests, attachments, gnoc, source_revision=source_revision)
 
-    with _connect() as db:
-        snapshot = save_snapshot(db, snapshot)
-        review_state = read_review(db, snapshot["snapshot_id"])
-        advisory_row = db.execute(
-            "SELECT payload FROM autocab_evaluation WHERE cr_id=? ORDER BY created_at DESC LIMIT 1",
-            (cr_id,),
-        ).fetchone()
-
-    advisory = json.loads(advisory_row["payload"]) if advisory_row else None
+    snapshot = repo.save_source_snapshot(snapshot)
+    review_state = repo.read_review(snapshot['snapshot_id'])
+    advisory = None
+    for ref in repo.list_jobs(cr_id):
+        job = advisor_store.get_job(ref['job_id'])
+        if job and job.advisory:
+            advisory = job.advisory.model_dump(mode='json')
+            break
     if advisory:
         advisory["stale"] = (
             advisory.get("source_revision") != snapshot["source_revision"]
             or advisory.get("parse_id") != snapshot["parse_id"]
             or advisory.get("review_revision", 0) != review_state["revision"]
+            or advisory.get("evaluation_versions", {}) != current_versions()
         )
 
     return {

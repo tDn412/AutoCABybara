@@ -44,6 +44,20 @@ function correctionEvidence(step){
 }
 function reviewSteps(){return (state.data.mops||[state.data.mop]).flatMap(m=>m.steps.map(s=>({...s,filename:m.filename})));}
 function stepOptions(){return reviewSteps().map(s=>`<option value="${e(s.uid)}">${e(s.filename)} · ${e(s.source)} · ${e(s.node)} · ${e(s.command.slice(0,65))}</option>`).join('');}
+function mountGroupedFindings(target){
+  const advisory=state.data.autocab?.latest;
+  if(!advisory?.summary?.groups||advisory.stale)return;
+  const groups=advisory.summary.groups;
+  const section=document.createElement('section');section.className='review-tools';
+  section.innerHTML=`<h3>Cảnh báo đã đối chiếu ngữ cảnh</h3><p>${advisory.summary.alert_count} cảnh báo · ${groups.length} nhóm · ${advisory.summary.note_count} ghi chú/chú giải riêng.</p>${groups.slice(0,state.findingLimit).map(g=>`<details><summary>${e(g.severity)} · ${e(g.title)} · ${g.count} trường hợp</summary><p>${e(g.detail)}</p><p>${e(g.evidence_refs.join(', '))}</p>${[...new Set(g.step_uids)].slice(0,12).map(uid=>`<button class="evidence-link" data-step-uid="${e(uid)}">Xem bước nguồn ${e(uid)}</button>`).join('')}</details>`).join('')||'<p>Chưa có cảnh báo trong phạm vi đã xử lý.</p>'}`;
+  target.querySelectorAll('.findings').forEach(list=>{
+    const disclosure=document.createElement('details');
+    disclosure.innerHTML='<summary>Phát hiện/chú giải gốc · giữ để truy vết, chưa gom theo ngữ cảnh</summary>';
+    list.before(disclosure);disclosure.append(list);
+  });
+  target.querySelectorAll('.table-count').forEach(x=>x.hidden=true);
+  target.prepend(section);
+}
 function mountReviewTools(target){
   const d=state.data, review=d.autocab?.review;if(!review)return;
   const panel=document.createElement('section');panel.className='review-tools';
@@ -54,6 +68,8 @@ function mountReviewTools(target){
     <details><summary>Lịch sử người thao tác (${review.events.length})</summary>${review.events.slice().reverse().map(item=>`<article class="review-entry"><strong>${e(item.actor)} · ${e(item.kind)}</strong><small>${e(item.created_at)} · revision ${item.revision} · danh tính tự khai báo</small><p>${e(item.reason)}</p><pre>${e(JSON.stringify({target:item.target,previous:item.previous_value,value:item.new_value},null,2))}</pre></article>`).join('')||'<p>Chưa có thao tác.</p>'}</details>
     <a class="button secondary" href="/api/crs/${encodeURIComponent(state.active)}/autocab/review-export">Xuất hồ sơ rà soát JSON</a>`;
   target.prepend(panel);
+  mountGroupedFindings(target);
+  mountReviewInputs(target);
   const fieldForm=panel.querySelector('#cab-fields-form');
   const active=state.active;
   (async()=>{try{
@@ -66,7 +82,7 @@ function mountReviewTools(target){
       let spec=properties[key]; if(spec.$ref)spec=cabSchema.schema.$defs[spec.$ref.split('/').pop()];
       const previous=review.fields[key]?.value;
       const suggestion=d.autocab?.suggestions?.[key];
-      fieldForm.querySelector('.field-description').textContent=(properties[key].description||key)+(suggestion&&previous===undefined?' · Đã điền gợi ý EXTRACTED từ hồ sơ; BO vẫn phải xác nhận.':'');
+      fieldForm.querySelector('.field-description').textContent=(properties[key].description||key)+(suggestion&&previous===undefined?' · Đã điền gợi ý từ hồ sơ (chưa xác nhận); BO vẫn phải xác nhận.':'');
       fieldForm.querySelector('.field-editor').innerHTML=spec.enum?`<label>Giá trị<select name="value">${spec.enum.map(v=>`<option>${e(v)}</option>`).join('')}</select></label>`:spec.type==='boolean'?'<label>Giá trị<select name="value"><option value="">Chưa xác nhận</option><option value="true">Có</option><option value="false">Không</option></select></label>':`<label>${spec.type==='object'||spec.type==='array'?'Giá trị JSON (khai báo đầy đủ các trường)':'Giá trị'}<textarea name="value" required></textarea></label>`;
       const initial=previous===undefined?suggestion?.value:previous;
       fieldForm.elements.value.value=initial===undefined?'':typeof initial==='object'?JSON.stringify(initial,null,2):String(initial);

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import io
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
@@ -31,16 +30,6 @@ class Classification:
     metadata: dict[str, object] = field(default_factory=dict)
 
 
-def _xlsx_sheets(content: bytes) -> list[str]:
-    import openpyxl
-
-    workbook = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
-    try:
-        return list(workbook.sheetnames)
-    finally:
-        workbook.close()
-
-
 def classify_artifact(relative_path: str, content: bytes) -> Classification:
     path = PurePosixPath(relative_path)
     name = path.name.lower()
@@ -49,34 +38,48 @@ def classify_artifact(relative_path: str, content: bytes) -> Classification:
     if name.startswith(".~lock.") or name.startswith("~$"):
         return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.IGNORED, None, ["Tệp khoá tạm của ứng dụng văn phòng"])
     if extension == ".xlsx":
+        from app.parsers.manual_contract import workbook, mop_structure, mop_version, table_contract
+        from app.compat.bo_parser import canonical_sheet_key
         try:
-            sheets = _xlsx_sheets(content)
+            with workbook(content) as book:
+                sheets = list(book.sheetnames)
+                normalized = {canonical_sheet_key(sheet) for sheet in sheets}
+                metadata = {"sheet_names": sheets, "sheet_count": len(sheets)}
+                mop_hint = bool(normalized & {"execute", "check before change", "check after change"}) or name.endswith("mop.xlsx")
+                if mop_hint:
+                    missing = mop_structure(book)
+                    purpose = ArtifactPurpose.VIPA_SCRIPT if "vipa" in relative_path.lower() or "sr_vn" in name else ArtifactPurpose.MOP
+                    metadata["template_version"] = mop_version(sheets)
+                    return Classification(purpose, ArtifactSupport.PARTIAL if missing else ArtifactSupport.READY,
+                                          "mop-xlsx-v1", missing or ["Cấu trúc MOP đọc được; chưa xác nhận nội dung đầy đủ"], metadata)
+                contracts = [table_contract(sheet) for sheet in book]
+                purposes = {contract[0] for contract in contracts if contract}
+                if len(purposes) > 1:
+                    return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.PARTIAL, None,
+                                          ["Workbook chứa nhiều loại biểu mẫu; cần tách file"], metadata)
+                if purposes:
+                    purpose = ArtifactPurpose(next(iter(purposes)))
+                    versions = {contract[1] for contract in contracts if contract}
+                    metadata["template_version"] = next(iter(versions)) if len(versions) == 1 else "MIXED"
+                    return Classification(purpose, ArtifactSupport.READY,
+                                          "xlsx-checklist-v1" if purpose == ArtifactPurpose.CHECKLIST else "xlsx-form-test-v1",
+                                          ["Đã nhận diện tiêu đề bảng; chưa xác nhận nội dung đầy đủ"], metadata)
+                purpose = ArtifactPurpose.CHECKLIST if "checklist" in name else ArtifactPurpose.FORM_TEST if "formtest" in name or "form test" in name else ArtifactPurpose.KPI if "kpi" in name else ArtifactPurpose.UNKNOWN
+                return Classification(purpose, ArtifactSupport.PARTIAL, None, ["Chưa khớp cấu trúc bảng được hỗ trợ"], metadata)
         except Exception as error:
-            return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.INVALID, "openpyxl", [f"Không đọc được workbook: {error}"])
-        normalized = {sheet.strip().casefold() for sheet in sheets}
-        has_execute = bool(normalized & {"execute", "thực hiện thay đổi", "cac buoc thuc hien", "các bước thực hiện"})
-        has_nodes = bool(normalized & {"affected nodes", "node mạng ah", "node mạng ảnh hưởng"})
-        metadata = {"sheet_names": sheets, "sheet_count": len(sheets)}
-        if has_execute and has_nodes:
-            purpose = ArtifactPurpose.VIPA_SCRIPT if "vipa" in relative_path.lower() or "sr_vn" in name else ArtifactPurpose.MOP
-            return Classification(purpose, ArtifactSupport.READY, "mop-xlsx-v1", ["Nhận diện theo cấu trúc sheet MOP chuẩn"], metadata)
-        if "form file mop" in name or name.endswith("mop.xlsx"):
-            return Classification(ArtifactPurpose.MOP, ArtifactSupport.READY, "mop-xlsx-v1", ["Kịch bản MOP theo mẫu chuẩn"], metadata)
-        if "formtest" in name or "form test" in name or "flow run information" in normalized:
-            return Classification(ArtifactPurpose.FORM_TEST, ArtifactSupport.READY, "xlsx-form-test-v1", ["Biểu mẫu kiểm thử nghiệp vụ sau tác động / rollback"], metadata)
-        if "kpi" in name or any("kpi" in sheet for sheet in normalized):
-            return Classification(ArtifactPurpose.KPI, ArtifactSupport.PARTIAL, "xlsx-kpi-v1", ["Workbook KPI phụ trợ"], metadata)
-        if "checklist" in name:
-            return Classification(ArtifactPurpose.CHECKLIST, ArtifactSupport.READY, "xlsx-checklist-v1", ["Bảng kiểm tra điều kiện và tham số an toàn"], metadata)
-        return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.PARTIAL, "openpyxl", ["Workbook chưa khớp chữ ký MOP/KPI"], metadata)
+            return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.INVALID, None, [f"Không đọc được cấu trúc workbook: {error}"])
     if extension == ".docx":
-        if "hướng dẫn" in name or "huong dan" in name or "guide" in name:
-            return Classification(ArtifactPurpose.GUIDE, ArtifactSupport.READY, "mop-docx-v1", ["Hướng dẫn thực hiện và tham số đầu vào"])
-        if "checklist" in name:
-            return Classification(ArtifactPurpose.CHECKLIST, ArtifactSupport.READY, "mop-docx-v1", ["Checklist kiểm tra điều kiện an toàn"])
-        if "thông tin cr" in name or "thong tin cr" in name:
-            return Classification(ArtifactPurpose.CR_EXPORT, ArtifactSupport.PARTIAL, "docx-text-v1", ["Có thể là tài liệu ảnh/chụp màn hình"])
-        return Classification(ArtifactPurpose.GUIDE, ArtifactSupport.PARTIAL, "mop-docx-v1", ["DOCX được coi là tài liệu hướng dẫn phụ trợ"])
+        from app.parsers.manual_contract import parse_guide
+        try:
+            guide = parse_guide(content)
+        except Exception as error:
+            return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.INVALID, None, [f"DOCX không hợp lệ: {error}"])
+        if guide["recognized"]:
+            return Classification(ArtifactPurpose.GUIDE, ArtifactSupport.READY, "mop-docx-v1",
+                                  ["Đã nhận diện bảng GUIDE; chưa xác nhận nội dung đầy đủ"],
+                                  {"template_version": guide["template_version"]})
+        purpose = ArtifactPurpose.CR_EXPORT if "thông tin cr" in name or "thong tin cr" in name else ArtifactPurpose.GUIDE
+        return Classification(purpose, ArtifactSupport.PARTIAL, None, ["DOCX hợp lệ nhưng chưa khớp bảng GUIDE được hỗ trợ"])
     if extension == ".xls":
         purpose = ArtifactPurpose.KPI if "kpi" in name else ArtifactPurpose.UNKNOWN
         return Classification(purpose, ArtifactSupport.UNSUPPORTED, None, ["Định dạng XLS cũ cần chuyển sang XLSX"])

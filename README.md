@@ -13,7 +13,7 @@ Dưới đây là sơ đồ kiến trúc chuẩn hóa toàn trình của hệ th
 
 *Sơ đồ độ phân giải cao 300 DPI:* [`docs/images/autocab_architecture_schema_2026.png`](docs/images/autocab_architecture_schema_2026.png)  
 *Script sinh sơ đồ đồ họa:* [`scripts/generate_architecture_schema.py`](scripts/generate_architecture_schema.py)  
-*Báo cáo tiến độ & hiện trạng mã nguồn:* [`docs/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md`](docs/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md)
+*Báo cáo tiến độ & hiện trạng mã nguồn:* [`docs/archive/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md`](docs/archive/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md)
 
 ---
 
@@ -228,14 +228,13 @@ cloud-impact-lab/
 │   └── main.py              # Điểm khởi tạo FastAPI Application
 ├── data/                    # Dữ liệu mẫu (CR mock, Golden Corpus)
 ├── docs/                    # Tài liệu kỹ thuật chi tiết:
-│   ├── design/              # Mẫu thiết kế và prototype giao diện
-│   ├── images/              # Sơ đồ kiến trúc (autocab_architecture_schema_2026.png)
-│   ├── reference/           # Tài liệu nguồn tham khảo
+│   ├── architecture/        # Kiến trúc, bottleneck, tích hợp NetBox/BO IP
+│   ├── standards/           # Quyết định 1703, hợp đồng CR Manual, đánh giá test
+│   ├── runbooks/            # Vận hành
+│   ├── design/              # Design system và prototype giao diện
 │   ├── research/            # Nghiên cứu và kịch bản trình bày
-│   ├── AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md  # Báo cáo tiến độ & hiện trạng
-│   ├── AUTOCAB_TECHNICAL_REPORT_2026-09-21.md       # Báo cáo kỹ thuật tổng thể
-│   ├── dcim_netbox317_ingestion.md                  # Đặc tả tích hợp NetBox 3.1.7
-│   └── dcim_netbox317_ingestion.docx                # Văn bản Word chuẩn Viettel
+│   ├── reference/ images/   # Tài liệu tham khảo, sơ đồ
+│   └── archive/             # Báo cáo theo ngày (chỉ để tra cứu)
 ├── scripts/                 # Scripts tự động hóa (sinh ảnh schema, render docx)
 ├── tests/                   # Bộ 118 automated test cases
 ├── docker-compose.yml       # Khởi chạy Docker cụm dịch vụ
@@ -248,10 +247,10 @@ cloud-impact-lab/
 ## 9. Danh mục tài liệu kỹ thuật liên quan
 
 1. **Báo cáo tiến độ & Hiện trạng đối chiếu mã nguồn (21/09/2026):**  
-   [`docs/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md`](docs/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md)
+   [`docs/archive/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md`](docs/archive/AUTOCAB_ARCHITECTURE_PROGRESS_2026-09-21.md)
 2. **Báo cáo kỹ thuật tổng thể kiến trúc AutoCAB:**  
-   [`docs/AUTOCAB_TECHNICAL_REPORT_2026-09-21.md`](docs/AUTOCAB_TECHNICAL_REPORT_2026-09-21.md)
+   [`docs/archive/AUTOCAB_TECHNICAL_REPORT_2026-09-21.md`](docs/archive/AUTOCAB_TECHNICAL_REPORT_2026-09-21.md)
 3. **Đặc tả kiến trúc tích hợp DCIM / NetBox 3.1.7:**  
-   [`docs/dcim_netbox317_ingestion.md`](docs/dcim_netbox317_ingestion.md) (hoặc bản in [`docs/dcim_netbox317_ingestion.docx`](docs/dcim_netbox317_ingestion.docx))
+   [`docs/architecture/DCIM_NETBOX_INGESTION.md`](docs/architecture/DCIM_NETBOX_INGESTION.md) (hoặc bản in [`docs/archive/dcim_netbox317_ingestion.docx`](docs/archive/dcim_netbox317_ingestion.docx))
 4. **Quy định điều hành thay đổi mạng viễn thông:**  
    Quyết định số `1703/QĐ-VTNet` ban hành bởi Tổng Công ty Mạng lưới Viettel.

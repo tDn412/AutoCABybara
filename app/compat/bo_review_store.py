@@ -1,32 +1,17 @@
 """Append-only review overlays; raw source snapshots are never updated."""
 import json
-from datetime import datetime, timezone
 
 
 class ReviewConflict(ValueError):
     pass
 
 
-def initialize_review_store(db):
-    db.executescript('''
-        CREATE TABLE IF NOT EXISTS cab_review_events (
-          snapshot_id TEXT NOT NULL, revision INTEGER NOT NULL,
-          actor TEXT NOT NULL, actor_type TEXT NOT NULL, reason TEXT NOT NULL,
-          kind TEXT NOT NULL, target TEXT NOT NULL, previous_value TEXT,
-          new_value TEXT NOT NULL, created_at TEXT NOT NULL,
-          PRIMARY KEY(snapshot_id, revision));
-        CREATE TRIGGER IF NOT EXISTS cab_review_events_no_update
-          BEFORE UPDATE ON cab_review_events BEGIN SELECT RAISE(ABORT, 'append-only audit'); END;
-        CREATE TRIGGER IF NOT EXISTS cab_review_events_no_delete
-          BEFORE DELETE ON cab_review_events BEGIN SELECT RAISE(ABORT, 'append-only audit'); END;
-    ''')
-
-
-def read_review(db, snapshot_id):
+def fold_review_events(rows):
     events = []
     fields, steps, annotations, effects = {}, {}, {}, {}
     topology = None
-    for row in db.execute('SELECT * FROM cab_review_events WHERE snapshot_id=? ORDER BY revision', (snapshot_id,)):
+    coordination = None
+    for row in rows:
         item = dict(row)
         item['previous_value'] = json.loads(item['previous_value']) if item['previous_value'] else None
         item['new_value'] = json.loads(item['new_value'])
@@ -37,24 +22,24 @@ def read_review(db, snapshot_id):
             steps[item['target']] = item['new_value']
         elif item['kind'] == 'TOPOLOGY_IMPORT':
             topology = item['new_value']
+        elif item['kind'] == 'COORDINATION_IMPORT':
+            coordination = item['new_value']
         elif item['kind'] == 'EFFECT_CONFIRM':
             effects[item['target']] = item['new_value']
         else:
             annotations[item['target']] = item['new_value']
     return {'revision': events[-1]['revision'] if events else 0, 'fields': fields,
             'steps': steps, 'annotations': annotations, 'events': events,
-            'topology': topology, 'effects': effects}
+            'topology': topology, 'effects': effects, 'coordination': coordination}
 
 
-def append_review(db, snapshot, *, expected_revision, actor, reason, kind, target, value, advisory=None):
+def prepare_review_event(snapshot, *, current, expected_revision, actor, reason, kind, target, value, advisory=None):
     if not isinstance(expected_revision, int) or isinstance(expected_revision, bool):
         raise ValueError('Revision không hợp lệ.')
     if not isinstance(actor, str) or not 1 <= len(actor.strip()) <= 120:
         raise ValueError('Nhập tên người rà soát (khai báo tại máy).')
     if not isinstance(reason, str) or not 3 <= len(reason.strip()) <= 2000:
         raise ValueError('Lý do cần từ 3 đến 2000 ký tự.')
-    db.execute('BEGIN IMMEDIATE')
-    current = read_review(db, snapshot['snapshot_id'])
     if current['revision'] != expected_revision:
         raise ReviewConflict('Đã có người cập nhật. Tải lại bản rà soát.')
     step_ids = {step['uid'] for script in snapshot['parsed']['scripts'] for step in script.get('steps', [])}
@@ -83,6 +68,11 @@ def append_review(db, snapshot, *, expected_revision, actor, reason, kind, targe
             raise ValueError('Topology cần version và nguồn.')
         previous = current['topology']
         target = 'topology'
+    elif kind == 'COORDINATION_IMPORT':
+        from app.advisor.coordination import OfflineCoordination
+        value = OfflineCoordination.model_validate(value).model_dump(mode='json')
+        previous = current['coordination']
+        target = 'coordination'
     elif kind == 'EFFECT_CONFIRM':
         if target not in step_ids or not isinstance(value, dict):
             raise ValueError('Bước tác động không hợp lệ.')
@@ -101,9 +91,6 @@ def append_review(db, snapshot, *, expected_revision, actor, reason, kind, targe
                  'advisory_id': advisory['advisory_id'], 'finding': finding}
     else:
         raise ValueError('Thao tác review không hợp lệ.')
-    db.execute('INSERT INTO cab_review_events VALUES (?,?,?,?,?,?,?,?,?,?)', (
-        snapshot['snapshot_id'], expected_revision + 1, actor.strip(), 'LOCAL_SELF_DECLARED',
-        reason.strip(), kind, target, json.dumps(previous, ensure_ascii=False),
-        json.dumps(value, ensure_ascii=False), datetime.now(timezone.utc).isoformat(),
-    ))
-    return read_review(db, snapshot['snapshot_id'])
+    return {'revision': expected_revision + 1, 'actor': actor.strip(),
+            'reason': reason.strip(), 'kind': kind, 'target': target,
+            'previous_value': previous, 'new_value': value}

@@ -10,10 +10,13 @@ from time import perf_counter
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.blast_radius import router as blast_radius_router
+from app.api.cab_import import router as cab_import_router
+from app.api.overview import router as overview_router
 from app.api.cab_compat import router as cab_compat_router
 from app.api.cab_workflow import router as cab_workflow_router
 from app.api.cr_packages import router as cr_packages_router
@@ -22,7 +25,9 @@ from app.api.hyperscale import router as hyperscale_router
 from app.api.impact import router as impact_router
 from app.api.review_queue import router as review_queue_router
 from app.api.advisories import router as advisories_router
+from app.api.test_evaluations import router as test_evaluations_router
 from app.advisor.store import AdvisorStore
+from app.advisor.test_evaluation_store import EvaluationStore
 from app.advisor.service import AdvisorService
 from app.advisor.worker import AdvisorWorker
 from app.cr.repository import CRRepository
@@ -30,7 +35,12 @@ from app.storage.artifact_store import ArtifactStore
 from app.config import get_settings
 
 
+from app.advisor.logging import ProgressAccessFilter, is_progress_poll
+
 logger = logging.getLogger("uvicorn.error")
+access_logger = logging.getLogger("uvicorn.access")
+if not any(isinstance(f, ProgressAccessFilter) for f in access_logger.filters):
+    access_logger.addFilter(ProgressAccessFilter())
 
 # ---------------------------------------------------------------------------
 # Graph capability — optional: startup succeeds even without Neo4j.
@@ -55,14 +65,16 @@ async def _try_connect_graph(app: FastAPI, settings) -> bool:
 
     repository = Neo4jGraphRepository.from_settings(settings)
     last_error: Exception | None = None
-    for _ in range(30):
+    retries = int(os.getenv("AUTOCAB_NEO4J_RETRIES", "5"))
+    retry_interval = float(os.getenv("AUTOCAB_NEO4J_RETRY_INTERVAL", "1.0"))
+    for _ in range(retries):
         try:
             repository.ping()
             last_error = None
             break
         except Exception as error:
             last_error = error
-            await asyncio.sleep(2)
+            await asyncio.sleep(retry_interval)
     if last_error is not None:
         repository.close()
         logger.warning(
@@ -99,6 +111,10 @@ async def lifespan(app: FastAPI):
     default_advisor_db = Path(__file__).resolve().parents[1] / "data" / "advisor.db"
     advisor_db_path = Path(os.getenv("AUTOCAB_ADVISOR_DB", str(default_advisor_db)))
     app.state.advisor_store = AdvisorStore(advisor_db_path)
+    default_test_db = Path(__file__).resolve().parents[1] / "data" / "test_evaluations.db"
+    app.state.test_evaluation_store = EvaluationStore(
+        Path(os.getenv("AUTOCAB_TEST_EVALUATIONS_DB", str(default_test_db)))
+    )
     app.state.advisor_service = AdvisorService()
     app.state.advisor_worker = AdvisorWorker(app.state.advisor_store, app.state.advisor_service)
     app.state.advisor_worker.start()
@@ -136,10 +152,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
 # Core routers — always available
 app.include_router(advisories_router)    # /api/v1/bo-snapshots, advisories, jobs
+app.include_router(test_evaluations_router)  # /api/v1/test-evaluations
 app.include_router(cab_workflow_router)  # /api/workflow/* — unified pipeline
 app.include_router(cab_compat_router)    # /api/crs, /api/import — CAB Studio compat
+app.include_router(overview_router)      # /api/overview
+app.include_router(cab_import_router)    # /api/import/inspect, /api/import/package
 app.include_router(review_queue_router)  # /api/mop/lint, /api/standardize-cr, …
 app.include_router(cr_packages_router)   # /api/cr-packages
 app.include_router(hyperscale_router)    # /api/hyperscale
@@ -169,7 +190,8 @@ async def request_context(request: Request, call_next):
         response.headers["X-Request-ID"] = request_id
         return response
     finally:
-        logger.info(
+        log_request = logger.debug if is_progress_poll(request.method, request.url.path, status_code) else logger.info
+        log_request(
             json.dumps(
                 {
                     "event": "http_request",
@@ -206,8 +228,8 @@ def readiness(request: Request) -> dict:
 
 @app.get("/api/health", tags=["health"])
 def health(request: Request) -> dict:
-    """Combined health — never fails; satisfies both AutoCAB and CAB Studio contracts."""
-    root = Path(__file__).resolve().parents[2]
+    from app.api.cab_compat import _workspace_root
+    root = _workspace_root()
     graph_avail = getattr(request.app.state, "graph_available", False)
     return {
         "status": "ok",
@@ -245,18 +267,23 @@ def favicon() -> FileResponse:
     return FileResponse(STATIC_DIR / "images" / "viettel_logo.png")
 
 
+_NO_CACHE = {"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"}
+
+
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
-    return FileResponse(
-        STATIC_DIR / "index.html",
-        headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"},
-    )
+    """Executive Dashboard (default landing page)."""
+    return FileResponse(STATIC_DIR / "dashboard" / "index.html", headers=_NO_CACHE)
+
+
+@app.get("/topology", include_in_schema=False)
+def topology() -> FileResponse:
+    """Topology graph / blast-radius deep-dive. Accepts ?cr=<id> to focus a CR."""
+    return FileResponse(STATIC_DIR / "index.html", headers=_NO_CACHE)
 
 
 @app.get("/monitoring", include_in_schema=False)
 @app.get("/dcim", include_in_schema=False)
-def dcim_dashboard() -> FileResponse:
-    return FileResponse(
-        STATIC_DIR / "dcim_dashboard.html",
-        headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"},
-    )
+def legacy_dcim_redirect() -> RedirectResponse:
+    """The static DCIM mock was retired; send old bookmarks to the dashboard."""
+    return RedirectResponse("/", status_code=301)

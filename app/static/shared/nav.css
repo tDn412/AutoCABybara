@@ -1,0 +1,16 @@
+/* Shared left navigation rail for Overview and Topology (CAB Studio uses the same look via ac-theme.css). */
+body.has-rail { display: grid; grid-template-columns: 208px minmax(0, 1fr); grid-auto-rows: min-content; min-height: 100vh; }
+body.has-rail > .ac-rail { grid-column: 1; grid-row: 1 / span 20; position: sticky; top: 0; height: 100vh; }
+body.has-rail > :not(.ac-rail) { grid-column: 2; min-width: 0; }
+.ac-rail { display: flex; flex-direction: column; background: #F8FAFC; border-right: 1px solid #E2E8F0; padding: 0 8px 8px; font: 400 13px/20px Inter, system-ui, sans-serif; color: #475569; z-index: 30; }
+.ac-rail a { text-decoration: none; }
+.ac-rail-brand { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px; margin: 0 -8px 8px; border-bottom: 1px solid #E2E8F0; color: #0F172A; }
+.ac-rail-mark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; background: #0F172A; color: #fff; font: 700 12px/1 "JetBrains Mono", ui-monospace, monospace; }
+.ac-rail-name { font-weight: 600; font-size: 14px; }
+.ac-rail-section { padding: 8px 6px 4px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #64748B; }
+.ac-rail-item { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-left: 2px solid transparent; border-radius: 4px; color: #475569; }
+.ac-rail-item:hover { background: #F1F5F9; color: #0F172A; }
+.ac-rail-item.active { background: #EFF6FF; border-left-color: #1D4ED8; color: #0F172A; }
+.ac-rail-item svg { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ac-rail-foot { margin-top: auto; padding: 8px 6px 0; border-top: 1px solid #E2E8F0; font-size: 11px; color: #64748B; }
+@media (max-width: 900px) { body.has-rail { grid-template-columns: 56px minmax(0, 1fr); } .ac-rail-name, .ac-rail-item span, .ac-rail-section, .ac-rail-foot { display: none; } }

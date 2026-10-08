@@ -193,6 +193,13 @@ def test_workflow_status(workflow_app: TestClient) -> None:
     response = workflow_app.get("/api/workflow/status")
     assert response.status_code == 200
     data = response.json()
-    assert "advisor_worker" in data
+    assert data["advisor_worker"] == "running"
     assert "graph_topology" in data
     assert data["graph_topology"] == "unavailable"
+
+
+def test_workflow_status_reports_stopped_worker(workflow_app: TestClient) -> None:
+    workflow_app.app.state.advisor_worker.stop()
+    response = workflow_app.get("/api/workflow/status")
+    assert response.status_code == 200
+    assert response.json()["advisor_worker"] == "stopped"

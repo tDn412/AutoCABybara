@@ -42,3 +42,9 @@ outputs/
 *.tmp
 *.bak
 ~$*
+
+# Internal policy knowledge and local reporting artifacts
+docs/standards/QUY_DINH_CAB_1703_VTNET.md
+docs/standards/HUONG_DAN_AP_DUNG_QUY_DINH_1703_CHO_AUTOCAB.md
+reports/
+.codex-slide-build/

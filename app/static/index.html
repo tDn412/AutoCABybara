@@ -9,9 +9,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/style.css?v=20260930_05" />
+    <link rel="stylesheet" href="/static/shared/nav.css?v=20261007_02" />
     <script src="/static/vendor/cytoscape.min.js?v=20260903_01"></script>
   </head>
-  <body>
+  <body data-nav="topology">
     <a class="skip-link" href="#workspace">Bỏ qua thanh điều hướng</a>
     <header class="app-header">
       <div class="brand-lockup">
@@ -21,7 +22,6 @@
           <div class="brand-title-row">
             <h1>AutoCAB</h1>
             <span class="environment-badge">BO IP Pilot</span>
-            <a href="/cab/" class="brand-cab-pill" title="Chuyển sang Bàn thẩm định CAB Studio">📋 Sang CAB Studio</a>
           </div>
           <p class="brand-subtitle">Trung tâm điều hành và đánh giá thay đổi</p>
         </div>
@@ -35,14 +35,6 @@
       </div>
 
       <div class="header-actions">
-        <a href="/cab/" class="cab-studio-link" title="Mở Bàn thẩm định thay đổi CAB Studio (Duyệt CR, rà soát MOP)">
-          <span class="cab-studio-icon" aria-hidden="true">📋</span>
-          Bàn thẩm định CAB Studio
-        </a>
-        <a href="/monitoring" class="monitoring-link">
-          <span class="monitoring-icon" aria-hidden="true"></span>
-          Giám sát DCIM
-        </a>
         <div id="health" class="health" role="status"><span class="health-dot" aria-hidden="true"></span>Đang kiểm tra…</div>
       </div>
     </header>
@@ -54,19 +46,6 @@
           <button id="impact-mode" disabled>Tác động CR</button>
         </div>
 
-        <!-- Fast Switch to CAB Studio Workbench -->
-        <div class="cab-workbench-card">
-          <div class="cab-workbench-content">
-            <span class="cab-workbench-badge">BÀN THẨM ĐỊNH</span>
-            <strong>CAB Studio</strong>
-            <p>Rà soát MOP 5 tầng, đối soát an toàn &amp; ký duyệt CR</p>
-          </div>
-          <a href="/cab/" class="cab-workbench-btn" id="btn-goto-cab" title="Chuyển sang Bàn thẩm định CAB Studio">
-            <span>📋 Mở CAB Studio</span>
-            <span class="arrow" aria-hidden="true">→</span>
-          </a>
-        </div>
-
         <nav class="queue-nav" role="tablist">
           <div class="primary-workflow" aria-label="Luồng thẩm định chính">
             <button id="tab-btn-ingest" class="tab-btn" role="tab" aria-selected="false"><span class="nav-step">1</span> Chuẩn hóa CR</button>
@@ -76,7 +55,6 @@
             <summary>Công cụ chuyên sâu <span aria-hidden="true">⌄</span></summary>
             <div class="tools-grid">
               <button id="tab-btn-mop" class="tab-btn" role="tab" aria-selected="false">Linter MOP</button>
-              <button id="tab-btn-hyperscale" class="tab-btn" role="tab" aria-selected="false">Hyperscale Lab</button>
               <button id="tab-btn-ocs" class="tab-btn" role="tab" aria-selected="false">Checklist OCS</button>
             </div>
           </details>
@@ -401,51 +379,6 @@
           </div>
         </section>
 
-        <!-- TAB 4: Hyperscale Lab -->
-        <section id="tab-pane-hyperscale" class="tab-pane" hidden>
-          <div class="section-intro">
-            <p><strong>Hyperscale Engineering Lab:</strong> Kiểm nghiệm các chuẩn công nghệ Google SCM, AWS Cellular Blast Radius & NetBox Event-Driven Sync.</p>
-          </div>
-          
-          <div class="hyperscale-block">
-            <h3>1. N-1 Contingency Analysis (Sự Cố Kép)</h3>
-            <p class="sub-text">Mô phỏng đứt cáp quang ngẫu nhiên trên Fabric B trong lúc đang bảo dưỡng Fabric A.</p>
-            <button type="button" id="btn-run-contingency" class="primary">Chạy Phân Tích N-1 Contingency</button>
-            <div id="contingency-result-box" class="hyperscale-result-box" hidden></div>
-          </div>
-
-          <div class="hyperscale-block">
-            <h3>2. Pre-flight Telemetry Gate (Chốt Chặn Đo Quang)</h3>
-            <p class="sub-text">Kiểm tra công suất thu Rx/Tx và lỗi CRC trên cổng quang dự phòng trước khi cho phép rút cáp.</p>
-            <div class="mop-presets">
-              <button type="button" id="btn-telemetry-pass" class="secondary-btn">Test: Cáp Quang Chuẩn (-7.8 dBm)</button>
-              <button type="button" id="btn-telemetry-fail" class="secondary-btn">Test: Cáp Bị Suy Hao (-18.5 dBm)</button>
-            </div>
-            <div id="telemetry-result-box" class="hyperscale-result-box" hidden></div>
-          </div>
-
-          <div class="hyperscale-block">
-            <h3>3. NetBox Event-Driven Sync (Bắt vMotion)</h3>
-            <p class="sub-text">Giả lập NetBox 3.1.7 webhook báo máy ảo payment-vm-01 vừa vMotion sang host khác.</p>
-            <button type="button" id="btn-trigger-netbox-webhook" class="secondary-btn">Gửi Webhook vMotion Di Trú</button>
-            <div id="netbox-sync-result-box" class="hyperscale-result-box" hidden></div>
-          </div>
-
-          <div class="hyperscale-block">
-            <h3>4. GraphRAG Knowledge Assistant (Truy Vấn Đồ Thị & Hỏi Đáp AI)</h3>
-            <p class="sub-text">Graph-based Retrieval-Augmented Generation: Trích xuất tri thức từ đồ thị Neo4j để trả lời tự nhiên, trích dẫn đường đi topo, 0% ảo giác.</p>
-            <div class="mop-presets" style="margin-bottom:8px;">
-              <button type="button" id="btn-rag-preset-1" class="secondary-btn">Hỏi: Duyệt CR-001 & CR-002 cùng lúc?</button>
-              <button type="button" id="btn-rag-preset-2" class="secondary-btn">Hỏi: Thay SFP Fabric A có an toàn không?</button>
-            </div>
-            <div style="display:flex; gap:8px;">
-              <input type="text" id="input-graphrag" placeholder="Đặt câu hỏi về hạ tầng, topo mạng hoặc kịch bản thay đổi..." style="flex:1; background:#0b121c; border:1px solid #2b405f; color:#FFF; padding:8px 12px; border-radius:6px; font-size:11px;" />
-              <button type="button" id="btn-submit-graphrag" class="primary" style="white-space:nowrap;">Hỏi GraphRAG</button>
-            </div>
-            <div id="graphrag-result-box" class="hyperscale-result-box" hidden style="margin-top:10px;"></div>
-          </div>
-        </section>
-
         <!-- TAB 5: OCS CAB Checklist -->
         <section id="tab-pane-ocs" class="tab-pane" hidden>
           <div class="section-intro">
@@ -642,7 +575,6 @@
 
         <div class="button-row">
           <button id="reset-view">Reset Góc Nhìn</button>
-          <button id="seed-graph">Nạp Lại Dữ Liệu</button>
         </div>
 
         <p id="status" class="status" aria-live="polite"></p>
@@ -707,6 +639,7 @@
       </aside>
     </main>
 
+    <script src="/static/shared/nav.js?v=20261007_02"></script>
     <script src="/static/impact_animation.js?v=20260909_01"></script>
     <script src="/static/app.js?v=20260930_05"></script>
   </body>

@@ -81,6 +81,11 @@ def review_suggestions(snapshot):
             "evidence_refs": [f"CR:{cr_id}:metadata:title"],
         }
 
+    # Explicit CR family is a candidate, never an automatically confirmed domain.
+    if "_IP_" in cr_id.upper():
+        suggestions["domain"] = {"state": "INFERRED", "value": "IP_BROADBAND",
+                                 "evidence_refs": [f"CR:{cr_id}:metadata:id"]}
+
     nodes, refs, seen = [], [], set()
     for script in snapshot.get("parsed", {}).get("scripts", []):
         artifact_uid = script.get("artifact_uid") or script.get("filename") or "MOP"

@@ -151,3 +151,15 @@ def test_legacy_id_is_idempotent(repo: CRRepository) -> None:
     repo.map_legacy_id("SYS_X", "ID-001", "CR_LEG2")
     repo.map_legacy_id("SYS_X", "ID-001", "CR_LEG2")  # should be idempotent
     assert repo.resolve_legacy_id("SYS_X", "ID-001") == "CR_LEG2"
+
+
+def test_legacy_decision_text_is_readable_in_overview(repo: CRRepository) -> None:
+    repo.upsert_cr('CR_OLD', 'CAB_STUDIO_LEGACY', 'CR_OLD')
+    repo.put_snapshot('old-snapshot', 'CR_OLD', 'old-revision', 'old-parse', {}, '2026-09-30')
+    repo.append_review_event('old-snapshot', 'CR_OLD', 1, 'DECISION',
+                             reason='Legacy mock review', value='NEEDS_UPDATE')
+    decisions = repo.list_decisions('CR_OLD')
+    assert decisions[0]['decision'] == 'NEEDS_UPDATE'
+    assert decisions[0]['source_revision'] is None
+    _, _, _, reviews = repo.overview_data()
+    assert reviews['CR_OLD']['note'] == 'Legacy mock review'

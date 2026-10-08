@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -92,3 +93,51 @@ def test_path_structure_is_sharded(store: ArtifactStore) -> None:
     digest = store.put(content)
     expected_path = store.root / digest[:2] / digest[2:4] / f"{digest}.bin"
     assert expected_path.exists()
+
+
+@pytest.mark.parametrize("digest", ["abcd", "g" * 64, "../" + "a" * 61, "a/" * 32, ""])
+@pytest.mark.parametrize("method", ["get", "exists", "delete", "verify"])
+def test_rejects_invalid_digest(store, digest, method):
+    with pytest.raises(ValueError, match="Invalid SHA-256"):
+        getattr(store, method)(digest)
+
+
+def test_uppercase_digest_uses_same_artifact(store):
+    digest = store.put(b"case insensitive")
+    assert store.get(digest.upper()) == b"case insensitive"
+    assert store.exists(digest.upper())
+    assert store.verify(digest.upper())
+    assert store.delete(digest.upper())
+
+
+def test_concurrent_puts_use_independent_temporary_files(store, monkeypatch):
+    import threading
+    import app.storage.artifact_store as module
+
+    replace = module.os.replace
+    writers = 8
+    barrier = threading.Barrier(writers)
+
+    def synchronized_replace(source, destination):
+        barrier.wait(timeout=10)
+        replace(source, destination)
+
+    monkeypatch.setattr(module.os, "replace", synchronized_replace)
+    with ThreadPoolExecutor(max_workers=writers) as pool:
+        digests = list(pool.map(store.put, [b"shared content"] * writers))
+    assert len(set(digests)) == 1
+    assert store.get(digests[0]) == b"shared content"
+    assert not list(store.root.rglob("*.tmp"))
+
+
+def test_failed_write_cleans_temporary_file(store, monkeypatch):
+    import app.storage.artifact_store as module
+
+    def fail_replace(*args):
+        raise OSError("disk error")
+
+    monkeypatch.setattr(module.os, "replace", fail_replace)
+    with pytest.raises(OSError, match="disk error"):
+        store.put(b"failed content")
+    assert not list(store.root.rglob("*.tmp"))
+    assert not store.exists(_sha256(b"failed content"))

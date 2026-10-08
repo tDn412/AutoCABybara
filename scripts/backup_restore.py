@@ -67,7 +67,10 @@ def verify_backup(archive_path: Path) -> dict[str, Any]:
     with tempfile.TemporaryDirectory() as td:
         sandbox = Path(td)
         with tarfile.open(archive_path, "r:gz") as tar:
-            tar.extractall(sandbox)
+            if hasattr(tarfile, "data_filter"):
+                tar.extractall(sandbox, filter="data")
+            else:
+                tar.extractall(sandbox)
 
         # Check SQLite DBs
         for db_name in ["autocab.db", "advisor.db", "cab/cab.sqlite3"]:

@@ -17,11 +17,24 @@ def _workbook_bytes() -> bytes:
     workbook = openpyxl.Workbook()
     workbook.active.title = "MOP info"
     execute = workbook.create_sheet("Execute")
-    workbook.create_sheet("Affected Nodes")
-    execute.cell(1, 1, "Commands")
+    affected = workbook.create_sheet("Affected Nodes")
+    affected.cell(3, 3, "Tên node tác động")
+    affected.cell(4, 3, "PE-01 - 192.0.2.1")
+    for sheet in (execute, workbook.create_sheet("Check Before Change"), workbook.create_sheet("Check After Change")):
+        for col, value in enumerate(["STT", "Node mạng", "Bước thực hiện", "Mô tả hành động", "Lệnh thực hiện", "Kết quả mong muốn"], 1):
+            sheet.cell(3, col, value)
+        sheet.cell(4, 2, "PE-01")
+        sheet.cell(4, 4, "Precheck")
+        sheet.cell(4, 5, "show version")
+        sheet.cell(4, 6, "Version available")
     buffer = io.BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
+
+
+@pytest.fixture(autouse=True)
+def no_external_llm(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "")
 
 
 def _request(path: str = "CR_NORMAL_123/MOP.xlsx") -> CRPackageCreateRequest:
@@ -58,11 +71,14 @@ def test_processed_package_remains_listed_after_service_restart(tmp_path: Path) 
     result = service.process(package.package_id)
 
     assert result is not None
-    restored = CRPackageService(processed_path).list()
+    restarted = CRPackageService(processed_path)
+    restored = restarted.list()
     assert len(restored) == 1
     assert restored[0].package_id == package.package_id
     assert restored[0].inferred_cr_id == "CR_NORMAL_123"
     assert restored[0].status == "REQUIRES_REVIEW"
+    assert restarted.get(package.package_id) == restored[0]
+    assert restarted.get("nonexistent-package") is None
 
 
 def test_package_rejects_path_traversal() -> None:

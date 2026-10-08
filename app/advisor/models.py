@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.advisor.topology import OfflineTopology
+from app.advisor.coordination import OfflineCoordination
 
 
 class BOSnapshot(BaseModel):
@@ -50,6 +51,8 @@ class AdvisoryCreateRequest(BaseModel):
     step_corrections: dict[str, dict[str, str]] = Field(default_factory=dict)
     topology: OfflineTopology | None = None
     confirmed_effects: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    coordination: OfflineCoordination | None = None
+    evaluation_versions: dict[str, str] = Field(default_factory=dict)
     stages: list[Literal["LINT", "CAB_RULES", "LLM", "IMPACT"]] = Field(default_factory=lambda: ["LINT", "CAB_RULES"])
 
 
@@ -86,6 +89,10 @@ class AdvisoryResult(BaseModel):
     result_hash: str
     cab_evaluation: dict[str, Any] = Field(default_factory=dict)
     impact_evaluation: list[dict[str, Any]] = Field(default_factory=list)
+    policy_evaluation: dict[str, Any] = Field(default_factory=dict)
+    coordination_evaluation: dict[str, Any] = Field(default_factory=dict)
+    summary: dict[str, Any] = Field(default_factory=dict)
+    evaluation_versions: dict[str, str] = Field(default_factory=dict)
     message: str = "Kết quả hỗ trợ thẩm định; không phải quyết định phê duyệt CAB."
 
 
@@ -99,3 +106,5 @@ class AdvisoryJob(BaseModel):
     created_at: datetime
     updated_at: datetime
     advisory: AdvisoryResult | None = None
+    progress: list[dict[str, Any]] = Field(default_factory=list)
+    last_event_seq: int = 0

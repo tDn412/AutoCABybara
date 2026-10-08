@@ -101,10 +101,8 @@ def read_docx(path, occurrence_namespace=None):
 
 
 def read_guide_docx(path, occurrence_namespace=None):
-    document = read_docx(path, occurrence_namespace)
-    return {'filename': document['filename'], 'artifact_uid': document['artifact_uid'],
-            'guide_fields': parse_guide_fields(document['tables']),
-            'image_count': document['image_count'], 'origin': 'FILE'}
+    from app.parsers.manual_package import parse_document
+    return parse_document(path, "GUIDE", occurrence_namespace)
 
 
 def is_mop_workbook(path):
@@ -134,35 +132,25 @@ def merge_mops(mops):
 
 
 def parse_tests(path, occurrence_namespace=None):
-    safe_office(path)
-    artifact_uid = 'artifact-' + stable_uid(occurrence_namespace or 'standalone', path.name, sha(path))
-    wb = load_workbook(path, data_only=False)
-    cases, warnings = [], []
-    try:
-        for sheet in wb:
-            if sheet.max_row > 5000 or sheet.max_column > 60:
-                raise MopError('Form test vượt giới hạn 5.000 dòng / 60 cột.')
-            header = next((r for r in range(1, min(sheet.max_row, 20)+1) if 'case test' in txt(sheet.cell(r, 8).value).lower()), None)
-            if header is None:
-                warnings.append(f'{sheet.title}: chưa nhận diện mẫu test; không tự suy đoán cột.')
-                continue
-            for row in range(header+1, sheet.max_row+1):
-                values = [txt(sheet.cell(row, c).value) for c in range(1, 14)]
-                if not any(values):
-                    continue
-                test_uid = 'test-' + stable_uid(artifact_uid, sheet.title, row)
-                cases.append(dict(zip(['sequence','region','province','system','scale','service','conditions','case','method','expected','actual','test_info','note'], values)) | {
-                    'uid': test_uid, 'artifact_uid': artifact_uid,
-                    'source': f'{path.name} · {sheet.title}!A{row}:M{row}',
-                    'expected_source': f'{sheet.title}!J{row}', 'actual_source': f'{sheet.title}!K{row}',
-                    'expected_state': 'EXTRACTED' if values[9] else 'UNKNOWN',
-                    'actual_state': 'EXTRACTED' if values[10] else 'UNKNOWN',
-                    'status': 'UNVERIFIED' if values[10] else 'NOT_RUN',
-                    'missing_fields': [label for i,label in [(7,'Case test'),(8,'Cách test'),(9,'Kết quả mong muốn')] if not values[i]],
-                    'origin': 'FILE'})
-    finally:
-        wb.close()
-    return {'filename': path.name, 'artifact_uid': artifact_uid, 'cases': cases, 'warnings': warnings, 'origin': 'FILE'}
+    from app.parsers.manual_package import parse_document, test_view
+    from app.intake.classifier import classify_artifact
+    classification = classify_artifact(Path(path).name, Path(path).read_bytes())
+    if classification.purpose not in {"CHECKLIST", "FORM_TEST"} or classification.support != "READY":
+        return {"filename": Path(path).name, "artifact_uid": "artifact-" + stable_uid(occurrence_namespace or "standalone", Path(path).name, sha(path)),
+                "cases": [], "warnings": classification.reasons, "origin": "FILE"}
+    return test_view(parse_document(path, classification.purpose, occurrence_namespace))
+
+
+def bundle_role(path):
+    """Role of one Office file inside a CR folder. Shared by load_bundle and the import preview."""
+    path = Path(path)
+    if path.suffix.lower() == '.xlsx':
+        return 'mop' if is_mop_workbook(path) else 'test'
+    return 'guide' if 'guide' in path.name.lower() else 'gnoc'
+
+
+CR_META_FILE = 'cr_meta.json'
+CR_META_FIELDS = ('title', 'creator', 'cab_user', 'unit', 'scope', 'cr_type')
 
 
 def load_bundle(folder):
@@ -175,23 +163,28 @@ def load_bundle(folder):
     for p in files:
         if p.is_symlink() or p.resolve().parent != folder.resolve() or p.stat().st_size > 8_000_000:
             raise MopError('File ngoài phạm vi hoặc vượt giới hạn 8 MB.')
+    from app.parsers.manual_package import parse_document, reconcile
     attachments, mops, tests, guides, infos = [], [], [], [], []
+    documents = []
     for p in files:
-        name = p.name.lower()
-        role = ('mop' if p.suffix.lower()=='.xlsx' and is_mop_workbook(p)
-                else 'test' if p.suffix.lower()=='.xlsx'
-                else 'guide' if 'guide' in name else 'gnoc')
+        role = bundle_role(p)
         attachment = {'id': hashlib.sha256(p.name.encode()).hexdigest()[:16], 'filename': p.name, 'role':role, 'sha256':sha(p), 'size':p.stat().st_size}
         attachment['url'] = f'/api/crs/{folder.name}/attachments/{attachment["id"]}'
         attachments.append(attachment)
         if role=='mop':
-            mops.append(parse_mop(p, occurrence_namespace=folder.name))
+            document = parse_document(p, "MOP", folder.name)
+            documents.append(document)
+            mops.append(document["mop"] | {"document": document})
         elif role=='test':
-            tests.append(parse_tests(p, occurrence_namespace=folder.name))
+            test = parse_tests(p, occurrence_namespace=folder.name)
+            tests.append(test)
+            if "purpose" in test:
+                documents.append(test)
         elif role=='guide':
-            guides.append(read_guide_docx(p, folder.name) | {'association':'SAME_CR_FOLDER', 'notice':'Guide thuộc cùng thư mục CR. Chỉ hiển thị sáu trường phục vụ CAB; tính đúng của hướng dẫn cần CAB xác minh.'})
+            guides.append(read_guide_docx(p, folder.name) | {'association':'SAME_CR_FOLDER', 'notice':'Guide thuộc cùng thư mục CR; tham số và nội dung hướng dẫn cần BO xác minh.'})
         else:
             infos.append(read_docx(p, folder.name) | {'sha256':attachment['sha256'], 'url':attachment['url']})
+    documents.extend(guides)
     if not mops:
         raise MopError('Không tìm thấy MOP có đủ sheet Check Before Change, Execute và Check After Change.')
     fixtures = json.loads(FIXTURES.read_text(encoding='utf-8'))
@@ -199,17 +192,29 @@ def load_bundle(folder):
     matched = fixture and any(d['sha256']==fixture['document_sha256'] for d in infos)
     metadata = dict(fixture) if matched else {'title':mops[0]['mop_code'], 'creator':'', 'cab_user':'', 'unit':'', 'scope':'IP', 'cr_type':'Normal', 'status':'Chưa xác minh', 'nodes':[], 'workorders':[], 'notes':['Chưa có bản trích xuất ảnh GNOC khớp hash tài liệu. Cần xác minh thông tin; không tái sử dụng giá trị cũ.']}
     metadata['provenance'] = 'SCREENSHOT_TRANSCRIPTION' if matched else 'UNVERIFIED'
+    meta_file = folder / CR_META_FILE
+    if meta_file.is_file():
+        # BO-entered values (browser import) win over fixtures/derived defaults, but only when non-empty.
+        entered = json.loads(meta_file.read_text(encoding='utf-8'))
+        metadata.update({k: entered[k] for k in CR_META_FIELDS if str(entered.get(k, '')).strip()})
+        metadata['provenance'] = 'BO_ENTERED'
     metadata['source_document'] = next((d['filename'] for d in infos if matched and d['sha256']==fixture['document_sha256']), '')
     fingerprint = hashlib.sha256(json.dumps({'files':attachments,'metadata':metadata},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
     return {'id':folder.name, 'fingerprint':fingerprint, 'metadata':metadata, 'attachments':attachments,
             'mop':merge_mops(mops), 'mops':mops, 'tests':tests, 'guides':guides, 'gnoc_documents':infos,
-            'mode':'LOCAL_FOLDER', 'folder':folder.name}
+            'mode':'LOCAL_FOLDER', 'folder':folder.name, 'documents': documents, 'cross_checks': reconcile(documents)}
 
 
 def bundle_findings(bundle):
     findings=[]
     def add(code,title,detail,source='Hồ sơ CR',severity='MEDIUM'):
         findings.append({'id':f'{code}-{len(findings)}','code':code,'severity':severity,'title':title,'detail':detail,'source':source,'node':'Toàn hồ sơ','origin':'FILE'})
+    for document in bundle.get('documents', []):
+        if document.get('purpose') == 'GUIDE':
+            for finding in document.get('findings', []):
+                add(finding['code'], 'Nội dung GUIDE cần xác minh', finding['detail'], document['filename'] + '::' + finding['source'], finding['severity'])
+    for finding in bundle.get('cross_checks', []):
+        add(finding['code'], 'Đối soát hồ sơ cần xác minh', finding['detail'], finding['source'], finding['severity'])
     for note in bundle['metadata'].get('notes',[]):
         add('SOURCE_LIMITATION','Thông tin nguồn cần xác minh',note,bundle['metadata'].get('source_document') or 'Tài liệu GNOC')
     if not bundle['guides']:add('MISSING_GUIDE','Thiếu guide','Chưa có guide trong thư mục CR.')

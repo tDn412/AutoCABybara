@@ -45,6 +45,17 @@ def _cr_repository(request: Request) -> CRRepository:
     return request.app.state.cr_repository
 
 
+def _register_snapshot(repo: CRRepository, snapshot: BOSnapshot) -> None:
+    """The workflow API writes the same registry that CAB Studio reads."""
+    fields = {key: snapshot.cr[key] for key in ('title', 'status', 'creator', 'cab_user',
+              'unit', 'scope', 'cr_type', 'start_at', 'end_at') if key in snapshot.cr}
+    repo.upsert_cr(snapshot.source_cr_id, snapshot.source_system, snapshot.source_cr_id, **fields)
+    try:
+        repo.save_source_snapshot(snapshot.model_dump(mode='json'))
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
 # ---------------------------------------------------------------------------
 # Models
 # ---------------------------------------------------------------------------
@@ -102,29 +113,7 @@ def submit_snapshot(
     except SnapshotConflict as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
-    # Also register in the unified CR repository
-    try:
-        cr_repo.upsert_cr(
-            cr_id=snapshot.source_cr_id,
-            source_system=snapshot.source_system,
-            source_cr_id=snapshot.source_cr_id,
-            title=snapshot.cr.get("title", ""),
-            status=snapshot.cr.get("status", "Chưa xác minh"),
-            creator=snapshot.cr.get("creator", ""),
-            cab_user=snapshot.cr.get("cab_user", ""),
-            unit=snapshot.cr.get("unit", ""),
-        )
-        payload_dict = snapshot.model_dump(mode="json")
-        cr_repo.put_snapshot(
-            snapshot_id=snapshot.snapshot_id,
-            cr_id=snapshot.source_cr_id,
-            source_revision=snapshot.source_revision,
-            parse_id=snapshot.parse_id,
-            payload=payload_dict,
-            captured_at=snapshot.captured_at.isoformat(),
-        )
-    except Exception:
-        pass  # CR registry sync failure should not block advisory workflow
+    _register_snapshot(cr_repo, saved)
 
     response.status_code = 200 if replayed else 201
     return saved
@@ -140,6 +129,7 @@ def enqueue_advisory_job(
     response: Response,
     idempotency_key: str = Header(default="", alias="Idempotency-Key"),
     store: AdvisorStore = Depends(_advisor_store),
+    cr_repo: CRRepository = Depends(_cr_repository),
 ) -> AdvisoryJob:
     """Enqueue an advisory analysis job.
 
@@ -150,6 +140,7 @@ def enqueue_advisory_job(
         raise HTTPException(status_code=404, detail="BO snapshot not found")
     if snapshot.source_revision != body.expected_source_revision:
         raise HTTPException(status_code=409, detail="BO source revision changed")
+    _register_snapshot(cr_repo, snapshot)
 
     request_body = AdvisoryCreateRequest(
         snapshot_id=body.snapshot_id,
@@ -173,6 +164,7 @@ def enqueue_advisory_job(
     except QueueFull as error:
         raise HTTPException(status_code=429, detail=str(error)) from error
 
+    cr_repo.register_job(snapshot.source_cr_id, job.model_dump(mode='json'))
     response.status_code = 200 if replayed else 202
     return job
 
@@ -215,6 +207,7 @@ def evaluate_synchronous(
         saved_snapshot, _ = store.put_snapshot(snapshot, payload_hash)
     except SnapshotConflict as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
+    _register_snapshot(cr_repo, saved_snapshot)
 
     request_body = AdvisoryCreateRequest(
         snapshot_id=saved_snapshot.snapshot_id,
@@ -234,16 +227,6 @@ def evaluate_synchronous(
     except IdempotencyConflict as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
-    # Register in CR repository
-    try:
-        cr_repo.upsert_cr(
-            cr_id=snapshot.source_cr_id,
-            source_system=snapshot.source_system,
-            source_cr_id=snapshot.source_cr_id,
-        )
-    except Exception:
-        pass
-
     response.status_code = 200 if replayed else 201
     return saved_result
 
@@ -259,7 +242,7 @@ def workflow_status(request: Request) -> dict:
     advisor_running = False
     try:
         worker = getattr(request.app.state, "advisor_worker", None)
-        advisor_running = worker is not None and worker._thread.is_alive()
+        advisor_running = worker is not None and worker.is_running
     except Exception:
         pass
 

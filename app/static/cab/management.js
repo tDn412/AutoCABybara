@@ -2,14 +2,29 @@
 const manager = {filters:{origin:'LOCAL_FOLDER',status:'',scope:'',cr_type:'',id:'',unit:'',creator:'',cab_user:'',title:''}, page:1, size:10, sort:'id', direction:1};
 const normalizeSearch = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
 function showDetailLayout(){
-  $('#management').hidden=true;$('#workspace').hidden=false;$('#back-management').hidden=false;
-  $('.page-title').hidden=false;$('.connections').hidden=false;$('.topbar strong').textContent='Đánh giá thay đổi';
+  const mgmt = $('#management'), ws = $('#workspace'), back = $('#back-management');
+  if (mgmt) mgmt.hidden=true;
+  if (ws) ws.hidden=false;
+  if (back) back.hidden=false;
+  const pTitle = $('.page-title'), conn = $('.connections');
+  if (pTitle) pTitle.hidden=false;
+  if (conn) conn.hidden=false;
+  const topbar = $('.topbar strong') || $('.saas-breadcrumbs .active') || $('.topbar');
+  if (topbar) topbar.textContent='Đánh giá thay đổi';
 }
 function showManagement(){
   if(state.busy)return;
   ++state.request;state.loading=false;
-  $('#management').hidden=false;$('#workspace').hidden=true;$('#back-management').hidden=true;
-  $('.page-title').hidden=true;$('.connections').hidden=true;$('.topbar strong').textContent='Quản lý CR';error('');
+  const mgmt = $('#management'), ws = $('#workspace'), back = $('#back-management');
+  if (mgmt) mgmt.hidden=false;
+  if (ws) ws.hidden=true;
+  if (back) back.hidden=true;
+  const pTitle = $('.page-title'), conn = $('.connections');
+  if (pTitle) pTitle.hidden=true;
+  if (conn) conn.hidden=true;
+  const topbar = $('.topbar strong') || $('.saas-breadcrumbs .active') || $('.topbar');
+  if (topbar) topbar.textContent='Quản lý CR';
+  error('');
   const options=(key,label)=>`<select data-filter="${key}" aria-label="${label}"><option value="">${label}: Tất cả</option>${[...new Set(state.crs.map(c=>c[key]).filter(Boolean))].sort().map(v=>`<option value="${e(v)}">${e(({LOCAL_FOLDER:'Thư mục CR thực tế',MOCK_GNOC:'Hồ sơ demo',LOCAL_UPLOAD:'Nhập file tại máy'})[v]||v)}</option>`).join('')}</select>`;
   const cols=[['id','Số CR','Nhập một hoặc nhiều mã CR'],['unit','Đơn vị tạo','Nhập đơn vị'],['creator','Người tạo','Tên / tài khoản người tạo'],['cab_user','Người CAB','Tên / tài khoản người CAB'],['title','Tên CR','Nhập tên CR']];
   $('#management').innerHTML=`<div class="manager-title"><h1>☷ Quản lý CR</h1><button id="sync-folders" class="button secondary">⟳ Đồng bộ thư mục</button><button id="manager-import" class="button primary">＋ Nhập MOP mới</button></div>
