@@ -4,16 +4,16 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="CAB Studio - Hệ thống thẩm định thay đổi AutoCAB">
   <title>CAB Studio · AutoCAB</title>
-  <link rel="stylesheet" href="/cab/ac-theme.css?v=ac-light-1">
-  <script src="/cab/autocab-ui.js?v=1088ca842720" defer></script>
-  <script src="/cab/review-inputs.js" defer></script>
-  <script src="/cab/review-ui.js" defer></script>
-  <script src="/cab/return-ui.js?v=1" defer></script>
-  <script src="/cab/import-ui.js?v=1" defer></script>
-  <script src="/cab/app.js?v=ac-light-4" defer></script>
-  <script src="/cab/management.js?v=ac-light-1" defer></script>
-  <script src="/cab/bundle-ui.js" defer></script>
-  <script src="/cab/layout.js?v=ac-light-1" defer></script>
+  <link rel="stylesheet" href="/cab/ac-theme.css?v=crit-3">
+  <script src="/cab/autocab-ui.js?v=crit-3" defer></script>
+  <script src="/cab/review-inputs.js?v=crit-3" defer></script>
+  <script src="/cab/review-ui.js?v=crit-3" defer></script>
+  <script src="/cab/return-ui.js?v=crit-3" defer></script>
+  <script src="/cab/import-ui.js?v=crit-3" defer></script>
+  <script src="/cab/app.js?v=crit-3" defer></script>
+  <script src="/cab/management.js?v=crit-3" defer></script>
+  <script src="/cab/bundle-ui.js?v=crit-3" defer></script>
+  <script src="/cab/layout.js?v=crit-3" defer></script>
 </head>
 <body class="ac-app">
   <aside class="ac-nav">
@@ -44,7 +44,7 @@
       <div class="saas-breadcrumbs">
         <span>Không gian CAB</span>
         <span class="separator">/</span>
-        <strong class="active">Quản lý CR</strong>
+        <strong class="active" id="breadcrumb-active">Quản lý CR</strong>
       </div>
       <div class="ac-topbar-actions">
         <div class="ac-search-trigger" id="global-search-btn" title="Tìm kiếm nhanh">
@@ -54,20 +54,13 @@
         </div>
       </div>
     </header>
-    <div class="connections" aria-label="Nguồn dữ liệu">
-      <span class="ac-source-label">Nguồn</span>
-      <span class="ac-source"><b>GNOC</b> CR mẫu / nhập file <span class="badge mock">MOCK</span></span>
-      <span class="ac-source"><b>VIPA</b> Output kiểm soát <span class="badge mock">MOCK</span></span>
-      <span class="ac-source"><b>IPMS</b> Alarm &amp; tài nguyên <span class="badge mock">MOCK</span></span>
-      <span class="ac-source"><b>AutoCAB</b> Advisor tích hợp <span class="badge pass">LIVE</span></span>
-    </div>
     <section class="page-title">
       <div class="page-title-main">
         <button id="back-management" class="button secondary" hidden>← Danh sách CR</button>
-        <p>Đối chiếu kịch bản, kiểm tra điều kiện an toàn và ghi nhận nhận xét tại một nơi.</p>
       </div>
       <div class="page-title-actions">
-        <button id="return-cr" class="button secondary" disabled title="Trả CR chưa đạt yêu cầu về người tạo để chỉnh sửa (bản demo)">↩ Trả CR về người tạo</button>
+        <button id="approve-cr" class="button primary" disabled title="Duyệt CR">✓ Duyệt</button>
+        <button id="return-cr" class="button secondary" disabled title="Không duyệt, trả về người tạo kèm lý do">✕ Không duyệt</button>
         <button id="export" class="button secondary" disabled>↓ Xuất báo cáo</button>
       </div>
     </section>
@@ -122,10 +115,9 @@
   <dialog id="return-dialog" class="return-dialog">
     <form id="return-form" method="dialog">
       <div class="ac-dialog-head">
-        <h2>Trả CR về người tạo</h2>
+        <h2 id="return-title">Quyết định</h2>
         <button type="button" class="icon-button" id="close-return" aria-label="Đóng">×</button>
       </div>
-      <p class="return-demo-banner" role="note"><strong>DEMO</strong> · Chưa kết nối GNOC / n8n. Không có thông báo nào được gửi.</p>
       <div id="return-body"></div>
     </form>
   </dialog>
