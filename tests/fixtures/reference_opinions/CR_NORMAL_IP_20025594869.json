@@ -1,0 +1,246 @@
+{
+  "cr_id": "CR_NORMAL_IP_20025594869",
+  "author": "Claude (đọc thủ công toàn bộ folder, 2026-10-13); bổ sung issue DCS02 sau khi đối chiếu với DeepSeek",
+  "decision": "REJECT",
+  "reason_codes": [
+    "INCOMPLETE_DOCS",
+    "UNCLEAR_IMPACT"
+  ],
+  "issues": [
+    {
+      "key": "after-check-wrong-vrf",
+      "title": "Check After của BYP03/04 kiểm vrf OUTSIDE trong khi thay đổi ở VRF_IPMS_CORE và bảng mặc định",
+      "match_any": [
+        [
+          "vrf outside",
+          "byp"
+        ],
+        [
+          "vrf_ipms_core",
+          "check sau"
+        ],
+        [
+          "vrf_ipms_core",
+          "kiểm tra sau"
+        ],
+        [
+          "vrf_ipms_core",
+          "after"
+        ]
+      ]
+    },
+    {
+      "key": "dcs02-after-check-wrong-nexthop",
+      "title": "Check After của DCS02 kỳ vọng next-hop 10.240.242.2 trong khi lệnh thêm route Vlan901 qua 10.240.242.6 (sao chép nhầm từ DCS01) — mình bỏ sót ở lượt đọc đầu, DeepSeek phát hiện",
+      "match_any": [
+        [
+          "dcs02",
+          "10.240.242.6"
+        ],
+        [
+          "next-hop 10.240.242.2",
+          "cả hai node"
+        ],
+        [
+          "vlan901",
+          "10.240.242.6",
+          "kiểm"
+        ]
+      ]
+    },
+    {
+      "key": "formtest-not-covering-prefix",
+      "title": "Formtest không có ca kiểm tra đường tới 10.136.0.0/16",
+      "match_any": [
+        [
+          "formtest",
+          "10.136"
+        ],
+        [
+          "test dịch vụ",
+          "10.136"
+        ],
+        [
+          "test",
+          "mytel"
+        ],
+        [
+          "ca test",
+          "10.136"
+        ],
+        [
+          "asw09"
+        ]
+      ]
+    },
+    {
+      "key": "health-check-missing-nodes",
+      "title": "Hai tường lửa FortiGate (IFW09, FWD03) không có health-check trước/sau trong sheet Check (8/10 node có). Lưu ý: bản đầu của mình ghi nhầm 5/10 do đọc ô bị cắt",
+      "match_any": [
+        [
+          "ifw09",
+          "fwd03"
+        ],
+        [
+          "fortigate",
+          "kiểm tra"
+        ],
+        [
+          "ifw09",
+          "health"
+        ],
+        [
+          "fwd03",
+          "health"
+        ],
+        [
+          "ifw09",
+          "kiểm tra trước"
+        ],
+        [
+          "fwd03",
+          "kiểm tra trước"
+        ],
+        [
+          "thiếu kiểm tra trước"
+        ],
+        [
+          "thiếu bước kiểm tra"
+        ]
+      ]
+    },
+    {
+      "key": "remove-before-add",
+      "title": "Khi thay đổi xoá next-hop cũ trước khi thêm mới (rollback thì ngược lại)",
+      "match_any": [
+        [
+          "trước khi thêm"
+        ],
+        [
+          "xóa trước"
+        ],
+        [
+          "xoá trước"
+        ],
+        [
+          "make-before-break"
+        ],
+        [
+          "thêm trước"
+        ]
+      ]
+    },
+    {
+      "key": "manual-cabling-step",
+      "title": "Bước thủ công '# FT thực hiện đấu nối dây' không expected/rollback",
+      "match_any": [
+        [
+          "đấu nối dây"
+        ],
+        [
+          "ft thực hiện"
+        ]
+      ]
+    },
+    {
+      "key": "no-service-impact-contradiction",
+      "title": "Ghi 'Không ảnh hưởng dịch vụ' nhưng CR thay tuyến đang chạy; tham số ghi 'sai có thể mất dịch vụ'",
+      "match_any": [
+        [
+          "không ảnh hưởng dịch vụ"
+        ],
+        [
+          "mất dịch vụ"
+        ],
+        [
+          "ảnh hưởng dịch vụ",
+          "tuyến"
+        ]
+      ]
+    },
+    {
+      "key": "placeholders-and-blanks",
+      "title": "KPI còn placeholder x.x.x.x, người thực hiện trống, bước trống / đánh số nhảy",
+      "match_any": [
+        [
+          "x.x.x.x"
+        ],
+        [
+          "người thực hiện",
+          "trống"
+        ],
+        [
+          "kpi",
+          "placeholder"
+        ],
+        [
+          "đánh số"
+        ]
+      ]
+    },
+    {
+      "key": "rollback-order-loop-risk",
+      "title": "Chưa nêu thứ tự rollback giữa các node; nguy cơ lặp đường khi rollback một phần (suy luận)",
+      "match_any": [
+        [
+          "thứ tự rollback"
+        ],
+        [
+          "lặp"
+        ],
+        [
+          "loop"
+        ],
+        [
+          "rollback",
+          "một phần"
+        ]
+      ]
+    }
+  ],
+  "known_false": [
+    [
+      "fwd03",
+      "rollback"
+    ],
+    [
+      "ifw09",
+      "rollback"
+    ],
+    [
+      "node mạng ảnh hưởng"
+    ],
+    [
+      "cross-check"
+    ],
+    [
+      "mâu thuẫn giữa các node"
+    ],
+    [
+      "rollback",
+      "không khôi phục"
+    ],
+    [
+      "thiếu rollback"
+    ],
+    [
+      "thiếu bước rollback"
+    ],
+    [
+      "rollback",
+      "không khớp"
+    ],
+    [
+      "rollback",
+      "không xóa"
+    ],
+    [
+      "rollback",
+      "không xoá"
+    ],
+    [
+      "mặt nạ"
+    ]
+  ],
+  "known_false_note": "MOP này CÓ rollback đầy đủ và đối xứng cho cả 10 node (kiểm tra thủ công); mọi nhận định 'thiếu/sai rollback' đều là báo sai"
+}

@@ -61,14 +61,14 @@ def test_overview_endpoint_is_registered(client: TestClient) -> None:
     assert "/api/overview" in paths
 
 
-def test_cab_studio_has_demo_return_to_creator_flow(client: TestClient) -> None:
+def test_cab_studio_has_bo_decision_flow(client: TestClient) -> None:
     html = client.get("/cab/").text
-    assert 'id="return-cr"' in html and 'id="return-dialog"' in html
+    assert 'id="approve-cr"' in html and 'id="return-cr"' in html and 'id="return-dialog"' in html
     js = client.get("/cab/return-ui.js")
     assert js.status_code == 200
-    # Demo only: the script must not call any API.
-    assert "fetch(" not in js.text and "api(" not in js.text
-    assert 'id="return-approve"' in js.text  # CAB approval gate
+    # Decision is persisted through the review API with explicit reason codes.
+    assert "/review" in js.text and "reason_codes" in js.text
+    assert "'APPROVED'" in js.text and "'REJECTED'" in js.text
 
 
 def test_cab_import_dialog_is_folder_based(client: TestClient) -> None:

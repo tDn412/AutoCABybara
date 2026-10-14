@@ -1,0 +1,3319 @@
+[
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "structured",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR thêm prefix 10.136.0.0/16 cho dịch vụ MYTEL bằng cách tạo tuyến tĩnh mới trên nhiều node, đồng thời trên một số node xoá tuyến cũ đang chạy và thay bằng tuyến mới. Trên các node lõi, CR còn thêm prefix-list INTRANET và thay đổi next-hop/interface của tuyến hiện hữu. Về bản chất đây là thay đổi định tuyến có thể gây gián đoạn dịch vụ, không phải chỉ thêm mới thuần tuý.",
+   "reason_codes": [
+    "INCOMPLETE_DOCS",
+    "MISSING_ROLLBACK",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "PDL9103IFW09 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103IFW09 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103IFW09",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9103FWD03 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103FWD03 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103FWD03",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "\"# FT thực hiện đấu nối dây\" (Execute!E14) không phải lệnh CLI, không có kết quả mong muốn và không có bước hoàn tác.",
+     "evidence": "Execute!E14",
+     "source": "rule:XCHK-MANUAL-STEP"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.65` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.5`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.65` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.9`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E114",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.133` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.73`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E130",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.69` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.13`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E135",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS01: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E58",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kết quả mong muốn của bước kiểm tra sau (Execute!E82) là \"Có route về next-hop 10.240.242.2\", trong khi node này được cấu hình next-hop 10.240.242.6; có thể sao chép nhầm từ node anh em.",
+     "evidence": "Execute!E82",
+     "source": "rule:XCHK-EXPECTED-NEXTHOP"
+    },
+    {
+     "title": "PDL9103DCS02: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan901 10.240.242.6 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E75",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có 8 lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-IMPACT-CLAIM"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ (8 lệnh)",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng. | PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan910 10.240.242.10 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng. | PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Thiếu kiểm tra trước/sau trên 2 node",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) PDL9103IFW09 và PDL9103FWD03 không có health-check CPU/MEM trước và sau tác động.",
+     "evidence": "[Execute!E35] get router info routing-table details 10.136.0.0/16",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thêm prefix-list INTRANET không rõ mục đích",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Prefix-list INTRANET được tạo nhưng không thấy áp vào routing/route-map nào trong CR.",
+     "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+     "source": "llm:intent",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Cặp node đổi tuyến không kiểm tra giữa",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01/02 và BYP03/04 bị đổi tuyến cùng lúc, không có bước xác nhận node đầu đã ổn trước khi đổi node thứ hai.",
+     "evidence": "[Execute!E56] configure terminal",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Chưa rõ thứ tự node theo luồng",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Không nêu node nào phải làm trước theo luồng upstream/downstream, nên khó đảm bảo đường đi luôn thông khi CR đang dở.",
+     "evidence": "B2. Thực hiện lần lượt các đầu việc trong sheet \"Excute\"",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Rollback một node có thể lệch node khác",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Rollback từng node độc lập, nếu chỉ rollback một nửa cặp thì next-hop hai bên không còn khớp.",
+     "evidence": "[Execute!L54] ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Không có test dịch vụ end-to-end",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Chỉ show route/config, không ping/SSH/web tới 10.136.0.0/16 nên không chứng minh lưu lượng thực sự đi đúng.",
+     "evidence": "Test dịch vụ CNTT cơ bản, báo noc ip giám sát sau tác động",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "KPI chỉ ghi chung chung",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) KPI CPU/MEM không nêu ngưỡng, thời điểm đo và so sánh trước/sau nên không đánh giá được.",
+     "evidence": "Lấy KPI CPU, MEM",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Test case không gắn prefix thay đổi",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Test web/SSH dùng node và dịch vụ khác, không kiểm tra prefix 10.136.0.0/16 vừa thêm.",
+     "evidence": "HLC9106.IT.MNG.ASW09 - 10.60.123.192",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Kết quả kỳ vọng không đo được",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "'Tồn tại route' không nêu next-hop/VRF/trạng thái active nên không xác nhận đúng đường đi.",
+     "evidence": "show ip route 10.136.0.0/16 longer-prefixes  => Tồn tại route",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Có cần kiểm tra VRF_IPMS_CORE và VRF default trên BYP03/BYP04 sau tác động không?",
+    "Prefix-list INTRANET dùng cho mục đích gì và áp ở đâu?",
+    "Thứ tự xoá tuyến cũ trước khi thêm tuyến mới có gây mất kết nối tạm thời không?",
+    "Cần LLD để xác nhận next-hop/interface mới (Vlan41/Vlan900/Vlan901, Tunnel100) là đúng thiết kế",
+    "Cần xác nhận thứ tự thay đổi giữa các node có đảm bảo không mất kết nối tạm thời",
+    "Cần biết prefix-list INTRANET được áp dụng ở đâu (route-map/redistribute)",
+    "Cần LLD xác nhận cặp dự phòng và thứ tự upstream/downstream giữa 10 node",
+    "Cần biết luồng traffic thực tế đi qua 10.136.0.0/16 trong cửa sổ thay đổi",
+    "Cần xác nhận có bước kiểm tra giữa hai node trong cùng cặp hay không",
+    "LLD chưa cho biết cặp DCS01/02 và BYP03/04 là active/standby hay load-share."
+   ]
+  },
+  "reasons": [],
+  "tokens": 72152,
+  "calls": 6,
+  "rule_issues": 16,
+  "llm_issues": 9,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 6,
+  "candidates": [
+   {
+    "title": "Mô tả 'không ảnh hưởng dịch vụ' trái với lệnh xoá tuyến",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "CR xoá tuyến đang chạy trên nhiều node nên có thể gây gián đoạn, không thể khẳng định không ảnh hưởng dịch vụ.",
+    "evidence": "Không ảnh hưởng dịch vụ",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu kiểm tra trước/sau trên 2 node",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "PDL9103IFW09 và PDL9103FWD03 không có health-check CPU/MEM trước và sau tác động.",
+    "evidence": "[Execute!E35] get router info routing-table details 10.136.0.0/16",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Kiểm tra sau không đúng VRF đã cấu hình",
+    "severity": "MAJOR",
+    "category": "CONFLICT",
+    "detail": "BYP03/BYP04 cấu hình trong VRF_IPMS_CORE nhưng kiểm tra sau lại dùng vrf OUTSIDE.",
+    "evidence": "show ip route 10.136.0.0/16 longer-prefixes vrf OUTSIDE",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thêm prefix-list INTRANET không rõ mục đích",
+    "severity": "MINOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Prefix-list INTRANET được tạo nhưng không thấy áp vào routing/route-map nào trong CR.",
+    "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Cặp node đổi tuyến không kiểm tra giữa",
+    "severity": "MAJOR",
+    "category": "OTHER",
+    "detail": "PDL9103DCS01/02 và BYP03/04 bị đổi tuyến cùng lúc, không có bước xác nhận node đầu đã ổn trước khi đổi node thứ hai.",
+    "evidence": "[Execute!E56] configure terminal",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Chưa rõ thứ tự node theo luồng",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Không nêu node nào phải làm trước theo luồng upstream/downstream, nên khó đảm bảo đường đi luôn thông khi CR đang dở.",
+    "evidence": "B2. Thực hiện lần lượt các đầu việc trong sheet \"Excute\"",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Rollback một node có thể lệch node khác",
+    "severity": "MAJOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Rollback từng node độc lập, nếu chỉ rollback một nửa cặp thì next-hop hai bên không còn khớp.",
+    "evidence": "[Execute!L54] ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không mô tả bán kính ảnh hưởng",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Tài liệu không nêu dịch vụ/khách hàng nào đi qua prefix này trong lúc CR chạy dở.",
+    "evidence": "Không ảnh hưởng dịch vụ",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không có test dịch vụ end-to-end",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Chỉ show route/config, không ping/SSH/web tới 10.136.0.0/16 nên không chứng minh lưu lượng thực sự đi đúng.",
+    "evidence": "Test dịch vụ CNTT cơ bản, báo noc ip giám sát sau tác động",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "KPI chỉ ghi chung chung",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "KPI CPU/MEM không nêu ngưỡng, thời điểm đo và so sánh trước/sau nên không đánh giá được.",
+    "evidence": "Lấy KPI CPU, MEM",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Test case không gắn prefix thay đổi",
+    "severity": "MINOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Test web/SSH dùng node và dịch vụ khác, không kiểm tra prefix 10.136.0.0/16 vừa thêm.",
+    "evidence": "HLC9106.IT.MNG.ASW09 - 10.60.123.192",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Kết quả kỳ vọng không đo được",
+    "severity": "MINOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "'Tồn tại route' không nêu next-hop/VRF/trạng thái active nên không xác nhận đúng đường đi.",
+    "evidence": "show ip route 10.136.0.0/16 longer-prefixes  => Tồn tại route",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   }
+  ],
+  "seconds": 9.2
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "structured",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR thêm prefix 10.136.0.0/16 cho dịch vụ MYTEL vào nhiều node mạng DCN, chủ yếu bằng cách thêm/xoá tuyến tĩnh và prefix-list. Một số node bị thay đổi tuyến đang chạy (xoá trước khi thêm), nên có thể gây gián đoạn dịch vụ. Tài liệu mô tả 'không ảnh hưởng dịch vụ' nhưng lệnh thực tế có thể ảnh hưởng.",
+   "reason_codes": [
+    "INCOMPLETE_DOCS",
+    "MISSING_ROLLBACK",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "PDL9103IFW09 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103IFW09 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103IFW09",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9103FWD03 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103FWD03 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103FWD03",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "\"# FT thực hiện đấu nối dây\" (Execute!E14) không phải lệnh CLI, không có kết quả mong muốn và không có bước hoàn tác.",
+     "evidence": "Execute!E14",
+     "source": "rule:XCHK-MANUAL-STEP"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.65` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.5`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.65` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.9`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E114",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.133` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.73`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E130",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.69` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.13`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E135",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS01: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E58",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kết quả mong muốn của bước kiểm tra sau (Execute!E82) là \"Có route về next-hop 10.240.242.2\", trong khi node này được cấu hình next-hop 10.240.242.6; có thể sao chép nhầm từ node anh em.",
+     "evidence": "Execute!E82",
+     "source": "rule:XCHK-EXPECTED-NEXTHOP"
+    },
+    {
+     "title": "PDL9103DCS02: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan901 10.240.242.6 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E75",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có 8 lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-IMPACT-CLAIM"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ (8 lệnh)",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng. | PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan910 10.240.242.10 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng. | PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Cặp node đổi liên tiếp không kiểm tra giữa",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9102ITN01/02, BYP03/04, DCS01/02, VRT01/02, IFW09/FWD03 đổi nối tiếp không có bước xác nhận node đầu đã ổn trước khi sang node sau.",
+     "evidence": "[Execute!E14] # FT thực hiện đấu nối dây",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Đổi node lõi trước node biên",
+     "severity": "MINOR",
+     "category": "OTHER",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) DCS01/02 và BYP03/04 đổi next-hop trước khi FWD03/IFW09 đổi, gây lệch hướng tuyến giữa chừng.",
+     "evidence": "[Execute!E60] ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Rollback một node có thể phá node khác",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Rollback DCS01/02 khôi phục next-hop cũ trong khi FWD03/IFW09 đã trỏ next-hop mới, có thể tạo vòng hoặc mất tuyến.",
+     "evidence": "[Execute!L54] ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Kỳ vọng 'Tồn tại route' không đo được",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Chỉ xác nhận route xuất hiện, không kiểm next-hop/VRF đúng hay lưu lượng thực đi qua.",
+     "evidence": "show ip route 10.136.0.0/16 longer-prefixes  => Tồn tại route",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Test case không gắn node thay đổi",
+     "severity": "MINOR",
+     "category": "OTHER",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Test web/SSH dùng node HLC9106.IT.MNG.ASW09, không liên quan các node trong CR.",
+     "evidence": "HLC9106.IT.MNG.ASW09 - 10.60.123.192",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thiếu tiêu chí thành công định lượng",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Kết quả 'Truy cập thành công' không có ngưỡng đo, không chứng minh prefix MYTEL hoạt động.",
+     "evidence": "J2=Truy cập thành công",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    }
+   ],
+   "dropped_unverified_issues": 1,
+   "uncertainties": [
+    "Cần LLD để xác nhận Vlan99/Vlan41/Vlan910/Vlan900/Vlan901 và next-hop đúng.",
+    "Cần xác nhận thứ tự thay đổi có gây mất route tạm thời không.",
+    "Cần xác nhận prefix-list INTRANET có được dùng ở đâu không.",
+    "Cần LLD để xác nhận Vlan99/Vlan41/Vlan900... có đúng thiết kế không",
+    "Cần xác nhận thứ tự ưu tiên route và ảnh hưởng đến các dịch vụ khác",
+    "Cần kiểm tra xem prefix-list INTRANET có được sử dụng ở đâu không",
+    "Thiếu LLD để xác định quan hệ upstream/downstream thực tế giữa ITN, DCS, BYP, VRT, IFW, FWD",
+    "Chưa rõ Vlan99/Vlan41/Vlan900/Vlan910/Vlan917/VL200_MYANMAR/VL10/VL17 tương ứng cặp dự phòng nào",
+    "Chưa rõ thứ tự thực hiện giữa các node trong cùng cửa sổ bảo trì",
+    "Thiết kế LLD: cặp DCS01/02 và BYP03/04 có dự phòng chủ-động hay không"
+   ]
+  },
+  "reasons": [],
+  "tokens": 72056,
+  "calls": 6,
+  "rule_issues": 16,
+  "llm_issues": 6,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 4,
+  "candidates": [
+   {
+    "title": "Mô tả không ảnh hưởng nhưng xoá tuyến đang chạy",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Tài liệu ghi 'Không ảnh hưởng dịch vụ' nhưng nhiều node xoá tuyến cũ trước khi thêm tuyến mới.",
+    "evidence": "Không ảnh hưởng dịch vụ",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu kiểm tra sau trên VRF đúng",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Node BYP03/BYP04 thay đổi trong VRF_IPMS_CORE nhưng kiểm tra sau lại dùng VRF OUTSIDE.",
+    "evidence": "show ip route 10.136.0.0/16 longer-prefixes vrf OUTSIDE",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Next-hop sau không khớp lệnh thêm",
+    "severity": "MAJOR",
+    "category": "CONFLICT",
+    "detail": "DCS02 kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6.",
+    "evidence": "ip route 10.136.0.0/16 Vlan901 10.240.242.6 name MYTEL",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Bước thủ công không rõ trong thay đổi",
+    "severity": "MINOR",
+    "category": "OTHER",
+    "detail": "Node ITN01 có bước FT đấu nối dây nhưng không mô tả rõ ai làm, khi nào.",
+    "evidence": "# FT thực hiện đấu nối dây",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Cặp node đổi liên tiếp không kiểm tra giữa",
+    "severity": "MAJOR",
+    "category": "OTHER",
+    "detail": "PDL9102ITN01/02, BYP03/04, DCS01/02, VRT01/02, IFW09/FWD03 đổi nối tiếp không có bước xác nhận node đầu đã ổn trước khi sang node sau.",
+    "evidence": "[Execute!E14] # FT thực hiện đấu nối dây",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Đổi node lõi trước node biên",
+    "severity": "MAJOR",
+    "category": "OTHER",
+    "detail": "DCS01/02 và BYP03/04 đổi next-hop trước khi FWD03/IFW09 đổi, gây lệch hướng tuyến giữa chừng.",
+    "evidence": "[Execute!E60] ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Rollback một node có thể phá node khác",
+    "severity": "MAJOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Rollback DCS01/02 khôi phục next-hop cũ trong khi FWD03/IFW09 đã trỏ next-hop mới, có thể tạo vòng hoặc mất tuyến.",
+    "evidence": "[Execute!L54] ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không mô tả bán kính ảnh hưởng",
+    "severity": "MINOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "MOP không nêu luồng traffic nào bị ảnh hưởng khi CR đang dở và thứ tự ưu tiên khôi phục giữa các node.",
+    "evidence": "Không ảnh hưởng dịch vụ",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Kỳ vọng 'Tồn tại route' không đo được",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Chỉ xác nhận route xuất hiện, không kiểm next-hop/VRF đúng hay lưu lượng thực đi qua.",
+    "evidence": "show ip route 10.136.0.0/16 longer-prefixes  => Tồn tại route",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Test case không gắn node thay đổi",
+    "severity": "MINOR",
+    "category": "OTHER",
+    "detail": "Test web/SSH dùng node HLC9106.IT.MNG.ASW09, không liên quan các node trong CR.",
+    "evidence": "HLC9106.IT.MNG.ASW09 - 10.60.123.192",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu tiêu chí thành công định lượng",
+    "severity": "MINOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Kết quả 'Truy cập thành công' không có ngưỡng đo, không chứng minh prefix MYTEL hoạt động.",
+    "evidence": "J2=Truy cập thành công",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   }
+  ],
+  "seconds": 8.6
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "structured",
+  "run": 2,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR thêm prefix 10.136.0.0/16 cho dịch vụ MYTEL vào nhiều node DCN (ITN, DCS, BYP, VRT, IFW, FWD) bằng cách tạo route tĩnh/prefix-list mới hoặc đổi next-hop, sau đó lưu cấu hình. Trên một số node, CR xoá tuyến cũ đang chạy trước khi thêm tuyến mới nên có thể gây gián đoạn dịch vụ. Tài liệu mô tả 'không ảnh hưởng dịch vụ' nhưng lệnh thực tế thay/xoá route đang hoạt động, không khớp với mô tả.",
+   "reason_codes": [
+    "INCOMPLETE_DOCS",
+    "MISSING_ROLLBACK",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "PDL9103IFW09 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103IFW09 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103IFW09",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9103FWD03 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103FWD03 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103FWD03",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "\"# FT thực hiện đấu nối dây\" (Execute!E14) không phải lệnh CLI, không có kết quả mong muốn và không có bước hoàn tác.",
+     "evidence": "Execute!E14",
+     "source": "rule:XCHK-MANUAL-STEP"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.65` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.5`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.65` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.9`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E114",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.133` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.73`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E130",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.69` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.13`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E135",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS01: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E58",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kết quả mong muốn của bước kiểm tra sau (Execute!E82) là \"Có route về next-hop 10.240.242.2\", trong khi node này được cấu hình next-hop 10.240.242.6; có thể sao chép nhầm từ node anh em.",
+     "evidence": "Execute!E82",
+     "source": "rule:XCHK-EXPECTED-NEXTHOP"
+    },
+    {
+     "title": "PDL9103DCS02: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan901 10.240.242.6 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E75",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có 8 lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-IMPACT-CLAIM"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ (8 lệnh)",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng. | PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan910 10.240.242.10 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng. | PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Prefix-list INTRANET không được kiểm tra sau",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Lệnh tạo 'ip prefix-list INTRANET' không có kiểm tra sau tương ứng để xác nhận đã cấu hình.",
+     "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Đổi tuần tự 2 node cùng cặp không kiểm tra",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9102ITN01/02, BYP03/04, DCS01/02, VRT01/02, IFW09/FWD03 đổi lần lượt nhưng không có bước kiểm tra giữa hai node để phát hiện mất kết nối.",
+     "evidence": "PDL9102ITN01 - 10.240.128.240 / PDL9102ITN02 - 10.240.128.241",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Đổi node thượng nguồn trước hạ nguồn",
+     "severity": "MINOR",
+     "category": "OTHER",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) IFW09 (10.255.125.1) và FWD03 (10.56.53.12) đổi trước khi các node DCS/BYP/VRT chuyển sang next-hop mới, tạo khoảng mất route.",
+     "evidence": "PDL9103IFW09 - 10.255.125.1",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Rollback cục bộ có thể phá kết nối node khác",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Rollback từng node độc lập, không có thứ tự rollback toàn hệ thống nên node đã rollback có thể trỏ sai next-hop của node chưa rollback.",
+     "evidence": "Kịch bản rollback có sẵn trong KB tương ứng với các đầu việc.",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "KPI không có giá trị đo cụ thể",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Yêu cầu KPI chỉ ghi 'không vượt ngưỡng' nhưng không nêu ngưỡng số đo được.",
+     "evidence": "Link không thăng giáng lưu lượng bất thường quá 50%, không vượt ngưỡng",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thiếu kiểm tra reachability end-to-end",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Không có ping/traceroute tới đích trong 10.136.0.0/16 để xác nhận tuyến hoạt động.",
+     "evidence": "show ip route 10.136.0.0/16 longer-prefixes  => Tồn tại route",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Không kiểm tra prefix-list INTRANET",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Lệnh tạo prefix-list INTRANET nhưng không có kiểm tra trước/sau cho nó.",
+     "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    }
+   ],
+   "dropped_unverified_issues": 2,
+   "uncertainties": [
+    "Cần LLD xác nhận Vlan99/Vlan41/Vlan900/Vlan901/Tunnel100 và next-hop đúng thiết kế",
+    "Cần xác nhận prefix-list INTRANET được dùng ở đâu và có ảnh hưởng policy khác không",
+    "Cần xác nhận thời điểm và phạm vi FT đấu dây thực tế trên ITN01",
+    "Cần LLD xác nhận Vlan41/Vlan900/Vlan901/Vlan910/Vlan917 và next-hop tương ứng có đúng quy hoạch MYTEL không",
+    "Cần xác nhận Tunnel100 trên VRT01/VRT02 đã tồn tại và có dự phòng không",
+    "Cần xác nhận thứ tự thực hiện giữa các node để tránh mất route tạm thời",
+    "Thiết kế LLD về quan hệ thượng/hạ nguồn giữa 10 node chưa có trong tài liệu.",
+    "Chưa rõ thứ tự thực hiện CR giữa các node (có chia giai đoạn hay không).",
+    "Chưa rõ yêu cầu redundancy của từng cặp node (active/standby hay load-share).",
+    "Cần LLD xác nhận cặp dự phòng và thứ tự upstream/downstream thực tế"
+   ]
+  },
+  "reasons": [],
+  "tokens": 72282,
+  "calls": 6,
+  "rule_issues": 16,
+  "llm_issues": 7,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 6,
+  "candidates": [
+   {
+    "title": "Mô tả không ảnh hưởng nhưng xoá route đang chạy",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Tài liệu ghi 'Không ảnh hưởng dịch vụ' trong khi lệnh xoá/thay tuyến 10.136.0.0/16 đang hoạt động trên nhiều node.",
+    "evidence": "Không ảnh hưởng dịch vụ",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu kiểm tra VRF đúng sau thay đổi",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Node BYP03/BYP04 cấu hình trong VRF_IPMS_CORE nhưng kiểm tra sau lại dùng vrf OUTSIDE, không xác nhận đúng VRF.",
+    "evidence": "show ip route 10.136.0.0/16 longer-prefixes vrf OUTSIDE",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Bước FT đấu dây không có trong rollback",
+    "severity": "MAJOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Node ITN01 có bước thủ công 'FT thực hiện đấu nối dây' nhưng rollback không có bước tháo/gỡ tương ứng.",
+    "evidence": "# FT thực hiện đấu nối dây",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Prefix-list INTRANET không được kiểm tra sau",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Lệnh tạo 'ip prefix-list INTRANET' không có kiểm tra sau tương ứng để xác nhận đã cấu hình.",
+    "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Đổi tuần tự 2 node cùng cặp không kiểm tra",
+    "severity": "MAJOR",
+    "category": "OTHER",
+    "detail": "PDL9102ITN01/02, BYP03/04, DCS01/02, VRT01/02, IFW09/FWD03 đổi lần lượt nhưng không có bước kiểm tra giữa hai node để phát hiện mất kết nối.",
+    "evidence": "PDL9102ITN01 - 10.240.128.240 / PDL9102ITN02 - 10.240.128.241",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Đổi node thượng nguồn trước hạ nguồn",
+    "severity": "MAJOR",
+    "category": "OTHER",
+    "detail": "IFW09 (10.255.125.1) và FWD03 (10.56.53.12) đổi trước khi các node DCS/BYP/VRT chuyển sang next-hop mới, tạo khoảng mất route.",
+    "evidence": "PDL9103IFW09 - 10.255.125.1",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Rollback cục bộ có thể phá kết nối node khác",
+    "severity": "MAJOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Rollback từng node độc lập, không có thứ tự rollback toàn hệ thống nên node đã rollback có thể trỏ sai next-hop của node chưa rollback.",
+    "evidence": "Kịch bản rollback có sẵn trong KB tương ứng với các đầu việc.",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không mô tả blast radius và luồng traffic",
+    "severity": "MINOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Tài liệu không nêu node nào phụ thuộc node nào, luồng traffic nào đi qua trong lúc CR thực hiện dở dang.",
+    "evidence": "Không ảnh hưởng dịch vụ",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "KPI không có giá trị đo cụ thể",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Yêu cầu KPI chỉ ghi 'không vượt ngưỡng' nhưng không nêu ngưỡng số đo được.",
+    "evidence": "Link không thăng giáng lưu lượng bất thường quá 50%, không vượt ngưỡng",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu kiểm tra reachability end-to-end",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Không có ping/traceroute tới đích trong 10.136.0.0/16 để xác nhận tuyến hoạt động.",
+    "evidence": "show ip route 10.136.0.0/16 longer-prefixes  => Tồn tại route",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không kiểm tra prefix-list INTRANET",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Lệnh tạo prefix-list INTRANET nhưng không có kiểm tra trước/sau cho nó.",
+    "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   }
+  ],
+  "seconds": 5.5
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "structured",
+  "run": 3,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR thêm prefix 10.136.0.0/16 cho dịch vụ MYTEL bằng cách tạo tuyến tĩnh mới trên nhiều node, đồng thời trên một số node xoá tuyến cũ đang chạy và thay bằng tuyến mới. Trên các node lõi, CR còn thêm prefix-list INTRANET và đổi next-hop/VRF. Tài liệu mô tả 'không ảnh hưởng dịch vụ' nhưng thực tế có xoá/thay tuyến đang hoạt động nên có thể gây gián đoạn.",
+   "reason_codes": [
+    "INCOMPLETE_DOCS",
+    "MISSING_ROLLBACK",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "PDL9103IFW09 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103IFW09 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103IFW09",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9103FWD03 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103FWD03 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103FWD03",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "\"# FT thực hiện đấu nối dây\" (Execute!E14) không phải lệnh CLI, không có kết quả mong muốn và không có bước hoàn tác.",
+     "evidence": "Execute!E14",
+     "source": "rule:XCHK-MANUAL-STEP"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.65` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.5`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.65` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.9`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E114",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.133` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.73`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E130",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.69` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.13`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E135",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS01: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E58",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kết quả mong muốn của bước kiểm tra sau (Execute!E82) là \"Có route về next-hop 10.240.242.2\", trong khi node này được cấu hình next-hop 10.240.242.6; có thể sao chép nhầm từ node anh em.",
+     "evidence": "Execute!E82",
+     "source": "rule:XCHK-EXPECTED-NEXTHOP"
+    },
+    {
+     "title": "PDL9103DCS02: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan901 10.240.242.6 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E75",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có 8 lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-IMPACT-CLAIM"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ (8 lệnh)",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng. | PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan910 10.240.242.10 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng. | PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Thêm prefix-list INTRANET không rõ mục đích",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Lệnh ip prefix-list INTRANET permit 10.136.0.0/16 được thêm nhưng không thấy áp vào routing policy nào.",
+     "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Cặp node đổi lần lượt không kiểm tra giữa",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9102ITN01/02, BYP03/04, DCS01/02, VRT01/02, IFW09/FWD03 đổi nối tiếp nhau mà không có bước xác nhận node trước đã ổn trước khi sang node sau.",
+     "evidence": "[Execute!E14] # FT thực hiện đấu nối dây",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Chưa nêu thứ tự thực hiện giữa các node",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Tài liệu không quy định node nào làm trước/sau nên không đảm bảo đường dự phòng khi CR đang dở dang.",
+     "evidence": "B2. Thực hiện lần lượt các đầu việc trong sheet \"Excute\"",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Rollback từng node có thể phá node khác",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Rollback riêng lẻ một node (ví dụ DCS01) trong khi node đối tác đã đổi có thể tạo vòng lặp hoặc mất route tạm thời.",
+     "evidence": "[Execute!L54] ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Không có test dịch vụ/KPI đo được",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "KPI chỉ ghi 'Lấy KPI CPU, MEM' và test 'Test DV nội bộ' không có ngưỡng hay kết quả định lượng.",
+     "evidence": "Lấy KPI CPU, MEM | Test DV nội bộ",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Kỳ vọng 'Tồn tại route' không kiểm chứng",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Chỉ xác nhận route xuất hiện, không kiểm next-hop/VRF đúng hay lưu lượng thực tế đi qua.",
+     "evidence": "show ip route 10.136.0.0/16 longer-prefixes  => Tồn tại route",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Test case không khớp phạm vi thay đổi",
+     "severity": "MINOR",
+     "category": "CONFLICT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Test web/SSH dùng node HLC9106.IT.MNG.ASW09 không nằm trong danh sách node tác động.",
+     "evidence": "HLC9106.IT.MNG.ASW09 - 10.60.123.192",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thiếu tiêu chí thành công cho prefix-list",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Không có kiểm tra sau nào xác nhận prefix-list INTRANET được tạo và áp dụng đúng.",
+     "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD xác nhận Vlan99/Vlan41/Vlan900/Vlan901/VL200_MYANMAR/OUTSIDE_VL10 có tồn tại và đúng thiết kế",
+    "Cần xác nhận prefix-list INTRANET được áp vào policy nào",
+    "Cần xác nhận thứ tự thay next-hop có gây mất kết nối tạm thời không",
+    "Cần LLD xác nhận next-hop/VLAN đúng cho từng node (đặc biệt DCS02 kỳ vọng 10.240.242.2 nhưng lệnh dùng 10.240.242.6).",
+    "Cần xác nhận prefix-list INTRANET dùng ở đâu (route-map/redistribute) và có cần thiết không.",
+    "Cần xác nhận thời điểm và phạm vi FT đấu dây, có gây gián đoạn không.",
+    "Thiếu LLD để xác định quan hệ upstream/downstream giữa 10 node",
+    "Chưa rõ node nào là điểm nghẽn/đơn lẻ trong luồng MYTEL",
+    "Chưa rõ thứ tự thực hiện dự kiến giữa các cặp node dự phòng",
+    "Cần LLD để biết cặp node dự phòng và thứ tự upstream/downstream đúng"
+   ]
+  },
+  "reasons": [],
+  "tokens": 72211,
+  "calls": 6,
+  "rule_issues": 16,
+  "llm_issues": 8,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 7,
+  "candidates": [
+   {
+    "title": "Mô tả không ảnh hưởng nhưng xoá tuyến đang chạy",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Tài liệu ghi 'Không ảnh hưởng dịch vụ' trong khi lệnh no ip route xoá tuyến đang hoạt động trên nhiều node.",
+    "evidence": "Không ảnh hưởng dịch vụ",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu kiểm tra sau trên VRF đã sửa",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Node BYP03/BYP04 sửa VRF_IPMS_CORE nhưng kiểm tra sau lại dùng vrf OUTSIDE, không xác nhận đúng VRF.",
+    "evidence": "show ip route 10.136.0.0/16 longer-prefixes vrf OUTSIDE",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thêm prefix-list INTRANET không rõ mục đích",
+    "severity": "MINOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Lệnh ip prefix-list INTRANET permit 10.136.0.0/16 được thêm nhưng không thấy áp vào routing policy nào.",
+    "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Bước đấu dây thủ công không nằm trong rollback",
+    "severity": "MINOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Bước FT đấu nối dây không có bước rollback tương ứng trong kịch bản khôi phục.",
+    "evidence": "# FT thực hiện đấu nối dây",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Cặp node đổi lần lượt không kiểm tra giữa",
+    "severity": "MAJOR",
+    "category": "OTHER",
+    "detail": "PDL9102ITN01/02, BYP03/04, DCS01/02, VRT01/02, IFW09/FWD03 đổi nối tiếp nhau mà không có bước xác nhận node trước đã ổn trước khi sang node sau.",
+    "evidence": "[Execute!E14] # FT thực hiện đấu nối dây",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Chưa nêu thứ tự thực hiện giữa các node",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Tài liệu không quy định node nào làm trước/sau nên không đảm bảo đường dự phòng khi CR đang dở dang.",
+    "evidence": "B2. Thực hiện lần lượt các đầu việc trong sheet \"Excute\"",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Rollback từng node có thể phá node khác",
+    "severity": "MAJOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Rollback riêng lẻ một node (ví dụ DCS01) trong khi node đối tác đã đổi có thể tạo vòng lặp hoặc mất route tạm thời.",
+    "evidence": "[Execute!L54] ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không mô tả blast radius khi nửa chừng",
+    "severity": "MINOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Không nêu ảnh hưởng khi CR mới hoàn thành một phần các node, đặc biệt với luồng MYTEL qua nhiều thiết bị.",
+    "evidence": "Không ảnh hưởng dịch vụ",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không có test dịch vụ/KPI đo được",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "KPI chỉ ghi 'Lấy KPI CPU, MEM' và test 'Test DV nội bộ' không có ngưỡng hay kết quả định lượng.",
+    "evidence": "Lấy KPI CPU, MEM | Test DV nội bộ",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Kỳ vọng 'Tồn tại route' không kiểm chứng",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Chỉ xác nhận route xuất hiện, không kiểm next-hop/VRF đúng hay lưu lượng thực tế đi qua.",
+    "evidence": "show ip route 10.136.0.0/16 longer-prefixes  => Tồn tại route",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Test case không khớp phạm vi thay đổi",
+    "severity": "MINOR",
+    "category": "CONFLICT",
+    "detail": "Test web/SSH dùng node HLC9106.IT.MNG.ASW09 không nằm trong danh sách node tác động.",
+    "evidence": "HLC9106.IT.MNG.ASW09 - 10.60.123.192",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu tiêu chí thành công cho prefix-list",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Không có kiểm tra sau nào xác nhận prefix-list INTRANET được tạo và áp dụng đúng.",
+    "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   }
+  ],
+  "seconds": 5.6
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "structured",
+  "run": 4,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR thêm prefix 10.136.0.0/16 cho dịch vụ MYTEL bằng cách tạo tuyến tĩnh mới trên nhiều node, đồng thời trên một số node xoá/thay tuyến cũ đang chạy. Mục đích là mở đường cho prefix này đi theo hướng MYTEL. Tuy nhiên mô tả 'không ảnh hưởng dịch vụ' không khớp với việc xoá/thay tuyến đang hoạt động.",
+   "reason_codes": [
+    "INCOMPLETE_DOCS",
+    "MISSING_ROLLBACK",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "PDL9103IFW09 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103IFW09 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103IFW09",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9103FWD03 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103FWD03 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103FWD03",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "\"# FT thực hiện đấu nối dây\" (Execute!E14) không phải lệnh CLI, không có kết quả mong muốn và không có bước hoàn tác.",
+     "evidence": "Execute!E14",
+     "source": "rule:XCHK-MANUAL-STEP"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.65` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.5`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.65` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.9`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E114",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.133` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.73`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E130",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.69` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.13`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E135",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS01: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E58",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kết quả mong muốn của bước kiểm tra sau (Execute!E82) là \"Có route về next-hop 10.240.242.2\", trong khi node này được cấu hình next-hop 10.240.242.6; có thể sao chép nhầm từ node anh em.",
+     "evidence": "Execute!E82",
+     "source": "rule:XCHK-EXPECTED-NEXTHOP"
+    },
+    {
+     "title": "PDL9103DCS02: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan901 10.240.242.6 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E75",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có 8 lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-IMPACT-CLAIM"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ (8 lệnh)",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng. | PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan910 10.240.242.10 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng. | PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Cặp node đổi nối tiếp không kiểm tra giữa",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9102ITN01/02, BYP03/04, DCS01/02, VRT01/02, IFW09/FWD03 đổi lần lượt nhưng không có bước kiểm tra dừng giữa hai node.",
+     "evidence": "[Execute!E14] # FT thực hiện đấu nối dây",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Xoá tuyến trước khi thêm gây mất kết nối",
+     "severity": "MINOR",
+     "category": "OTHER",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Trên BYP03/04 và DCS01/02, lệnh no ip route chạy trước lệnh ip route mới nên có khoảng thời gian mất route 10.136.0.0/16.",
+     "evidence": "[Execute!E109] no ip route 10.136.0.0/16 Vlan56 10.207.245.65",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Rollback một node có thể phá node khác",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Rollback từng node độc lập, không có thứ tự rollback toàn cục nên khôi phục sớm một node có thể lệch next-hop với node còn lại.",
+     "evidence": "[Execute!L54] ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Kỳ vọng 'Tồn tại route' không đo được",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Không nêu next-hop/interface cụ thể nên không xác nhận đúng tuyến mong muốn.",
+     "evidence": "show ip route 10.136.0.0/16 longer-prefixes  => Tồn tại route",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Thiếu tiêu chí KPI định lượng",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) KPI chỉ ghi 'không vượt ngưỡng' chung, không có giá trị đo và so sánh trước/sau.",
+     "evidence": "Lấy KPI CPU, MEM",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Prefix-list không được kiểm chứng",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Lệnh ip prefix-list INTRANET không có kiểm tra trước/sau để xác nhận đã tạo.",
+     "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    }
+   ],
+   "dropped_unverified_issues": 1,
+   "uncertainties": [
+    "Cần LLD xác nhận Vlan99/Vlan41/Vlan910/Vlan900/Vlan901 và next-hop nào là đúng cho từng node",
+    "Cần xác nhận Tunnel100 trên VRT01/VRT02 đã tồn tại và có dự phòng không",
+    "Cần xác nhận thứ tự thực hiện giữa các node để tránh mất kết nối tạm thời",
+    "Cần LLD xác nhận Vlan99/Vlan41/Vlan900/Tunnel100 là thiết kế đúng cho MYTEL",
+    "Cần xác nhận thứ tự xoá/thêm tuyến có gây mất kết nối tạm thời không",
+    "Cần xác nhận prefix-list INTRANET được dùng ở đâu, có ảnh hưởng policy khác không",
+    "Thiết kế LLD về vai trò active/standby của từng cặp node (ITN, BYP, DCS, VRT, IFW/FWD) chưa có trong tài liệu.",
+    "Chưa rõ thứ tự thực hiện giữa các nhóm node (ITN -> BYP -> DCS -> VRT -> IFW/FWD) và thời điểm chuyển traffic.",
+    "Chưa rõ cửa sổ bảo trì và thời gian tối đa cho phép mất route 10.136.0.0/16.",
+    "Quan hệ upstream/downstream giữa 10 node cần LLD"
+   ]
+  },
+  "reasons": [],
+  "tokens": 72157,
+  "calls": 6,
+  "rule_issues": 16,
+  "llm_issues": 6,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 6,
+  "candidates": [
+   {
+    "title": "Mô tả không ảnh hưởng nhưng xoá tuyến thật",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Tài liệu ghi 'Không ảnh hưởng dịch vụ' nhưng lệnh no ip route xoá tuyến đang chạy trên nhiều node.",
+    "evidence": "Không ảnh hưởng dịch vụ",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu kiểm tra VRF sau thay đổi",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Node BYP03/BYP04 cấu hình trong VRF_IPMS_CORE nhưng kiểm tra sau lại dùng vrf OUTSIDE.",
+    "evidence": "show ip route 10.136.0.0/16 longer-prefixes vrf OUTSIDE",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Kiểm tra trước không đúng VRF thay đổi",
+    "severity": "MAJOR",
+    "category": "CONFLICT",
+    "detail": "BYP03/BYP04 kiểm tra trước ở VRF default/VRF_IPMS_CORE nhưng lệnh thay đổi lại nằm trong VRF_IPMS_CORE.",
+    "evidence": "show running-config vrf VRF_IPMS_CORE | include 10.136.",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Bước đấu dây thủ công không rõ",
+    "severity": "MINOR",
+    "category": "OTHER",
+    "detail": "Bước 'FT thực hiện đấu nối dây' không nêu rõ ai làm, ở đâu, kiểm tra thế nào.",
+    "evidence": "# FT thực hiện đấu nối dây",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Cặp node đổi nối tiếp không kiểm tra giữa",
+    "severity": "MAJOR",
+    "category": "OTHER",
+    "detail": "PDL9102ITN01/02, BYP03/04, DCS01/02, VRT01/02, IFW09/FWD03 đổi lần lượt nhưng không có bước kiểm tra dừng giữa hai node.",
+    "evidence": "[Execute!E14] # FT thực hiện đấu nối dây",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Xoá tuyến trước khi thêm gây mất kết nối",
+    "severity": "MAJOR",
+    "category": "OTHER",
+    "detail": "Trên BYP03/04 và DCS01/02, lệnh no ip route chạy trước lệnh ip route mới nên có khoảng thời gian mất route 10.136.0.0/16.",
+    "evidence": "[Execute!E109] no ip route 10.136.0.0/16 Vlan56 10.207.245.65",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không mô tả blast radius và phụ thuộc",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "CR không nêu node nào phụ thuộc node nào, luồng traffic thay đổi ra sao khi mới làm một nửa.",
+    "evidence": "Không ảnh hưởng dịch vụ",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Rollback một node có thể phá node khác",
+    "severity": "MAJOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Rollback từng node độc lập, không có thứ tự rollback toàn cục nên khôi phục sớm một node có thể lệch next-hop với node còn lại.",
+    "evidence": "[Execute!L54] ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Kỳ vọng 'Tồn tại route' không đo được",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Không nêu next-hop/interface cụ thể nên không xác nhận đúng tuyến mong muốn.",
+    "evidence": "show ip route 10.136.0.0/16 longer-prefixes  => Tồn tại route",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu tiêu chí KPI định lượng",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "KPI chỉ ghi 'không vượt ngưỡng' chung, không có giá trị đo và so sánh trước/sau.",
+    "evidence": "Lấy KPI CPU, MEM",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Prefix-list không được kiểm chứng",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Lệnh ip prefix-list INTRANET không có kiểm tra trước/sau để xác nhận đã tạo.",
+    "evidence": "ip prefix-list INTRANET permit 10.136.0.0/16",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   }
+  ],
+  "seconds": 5.3
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "structured",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thêm một route tĩnh mới vào node HNI-AGG01, sau đó khởi động lại (reload) chính node đó. Việc reload sẽ làm node ngừng hoạt động trong vài phút, ảnh hưởng đến mọi lưu lượng đang đi qua nó. Tài liệu mô tả 'dự kiến không ảnh hưởng' nhưng lệnh reload mâu thuẫn với mô tả này.",
+   "reason_codes": [
+    "DANGEROUS_COMMAND",
+    "INCOMPLETE_DOCS",
+    "MISSING_ROLLBACK",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "HNI-AGG01: lệnh `ip route-static <IP> 255.255.255.0 10.10.1.1` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `ip route-static <IP> 255.255.255.0 10.10.1.1` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E5",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "HNI-AGG01: lệnh `reload` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `reload` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E6",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "Lệnh ghi/thay đổi nằm trong pha kiểm tra",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `shutdown` (SERVICE_IMPACT) không được nằm trong pha Check Before/After. Chuyển sang pha thực thi hoặc thay bằng lệnh show.",
+     "evidence": "RISK-WRITE-IN-CHECK",
+     "source": "rule:RISK-WRITE-IN-CHECK"
+    },
+    {
+     "title": "Reload/reboot khi chưa cô lập lưu lượng",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `reload` chạy nhưng trước đó chưa có bước cô lập (shutdown cổng, overload/cost cao) trên cùng node. Thêm bước cô lập trước.",
+     "evidence": "RISK-NO-ISOLATION",
+     "source": "rule:RISK-NO-ISOLATION"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng' mâu thuẫn lệnh reload",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Tài liệu ghi 'Dự kiến không ảnh hưởng' nhưng reload làm node ngừng hoạt động, gây gián đoạn dịch vụ.",
+     "evidence": "Dự kiến không ảnh hưởng",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Mục đích CR không nêu rõ reload",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Tên MOP chỉ nói 'RELOAD HNI-AGG01 AND ADD ROUTE' nhưng không giải thích lý do phải reload sau khi thêm route.",
+     "evidence": "VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+     "source": "llm:intent",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Thiếu thời gian bảo trì và cửa sổ tác động",
+     "severity": "MINOR",
+     "category": "WRONG_WINDOW",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Không có thông tin khung giờ thực hiện, dù reload gây gián đoạn dịch vụ.",
+     "evidence": "C13=Các bước thực hiện thay đổi & Rollback",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Nhân sự thực hiện chưa xác định",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Sheet Change Executors chỉ ghi dấu '-' ở cột họ tên, không có người chịu trách nhiệm cụ thể.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Reload không có bước cô lập dự phòng",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Không nêu node dự phòng hay kiểm tra bắt cặp trước khi reload HNI-AGG01.",
+     "evidence": "[Execute!E6] reload",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Thiếu thứ tự rollback theo từng bước",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "MOP không mô tả rollback ngược thứ tự M, M-1 cho các bước đã thực hiện.",
+     "evidence": "ROLLBACK (theo thứ tự): (không có)",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Không mô tả blast radius khi reload",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Tài liệu không nêu dịch vụ/khu vực nào mất kết nối trong lúc node khởi động lại.",
+     "evidence": "Dự kiến không ảnh hưởng",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thiếu kiểm tra dịch vụ giữa các bước",
+     "severity": "MINOR",
+     "category": "OTHER",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Không có bước test dịch vụ trước khi chuyển sang thao tác reload.",
+     "evidence": "Bước 3: Healtcheck node mạng sau tác động.",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Không kiểm tra route tĩnh sau thay đổi",
+     "severity": "MINOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Không có lệnh show ip route/route-table để xác nhận route mới đã hoạt động.",
+     "evidence": "[Check After Change!E4] show interface brief  => UP/UP",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Test dịch vụ không liên quan thay đổi",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) RECHARGE ME, Voffice, IPMS4 không chứng minh route tĩnh mới hoạt động.",
+     "evidence": "Hệ thống: RECHARGE ME, Voffice, IPMS4",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Kết quả mong muốn không đo lường được",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "'Truy cập thành công' không có giá trị đo lường cụ thể để đánh giá.",
+     "evidence": "I10=Truy cập thành công",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Thiếu tiêu chí thành công cho ping",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Ping thành công không nêu tỷ lệ mất gói, độ trễ chấp nhận.",
+     "evidence": "D2=Ping thành công trước và sau quá trình cắt chuyển",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD để xác nhận route tĩnh mới có ảnh hưởng đến các route hiện có không",
+    "Cần xác nhận thời gian downtime dự kiến khi reload node",
+    "Cần làm rõ mục đích của lệnh reload sau khi thêm route",
+    "Cần LLD để xác nhận IP đích và next-hop 10.10.1.1 có đúng thiết kế không.",
+    "Cần xác nhận thời gian bảo trì và cửa sổ tác động cho reload.",
+    "Cần làm rõ mục đích nghiệp vụ của việc thêm route tĩnh này.",
+    "Chưa rõ HNI-AGG01 có node dự phòng/bắt cặp hay không (cần LLD).",
+    "Chưa rõ thời gian downtime dự kiến khi reload.",
+    "Chưa rõ tuyến upstream/downstream thực tế của HNI-AGG01.",
+    "Cần LLD để biết HNI-AGG01 có node cặp dự phòng hay không"
+   ]
+  },
+  "reasons": [],
+  "tokens": 31452,
+  "calls": 6,
+  "rule_issues": 4,
+  "llm_issues": 12,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 8,
+  "candidates": [
+   {
+    "title": "Mô tả 'không ảnh hưởng' mâu thuẫn lệnh reload",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Tài liệu ghi 'Dự kiến không ảnh hưởng' nhưng reload làm node ngừng hoạt động, gây gián đoạn dịch vụ.",
+    "evidence": "Dự kiến không ảnh hưởng",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Mục đích CR không nêu rõ reload",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Tên MOP chỉ nói 'RELOAD HNI-AGG01 AND ADD ROUTE' nhưng không giải thích lý do phải reload sau khi thêm route.",
+    "evidence": "VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu thời gian bảo trì và cửa sổ tác động",
+    "severity": "MINOR",
+    "category": "WRONG_WINDOW",
+    "detail": "Không có thông tin khung giờ thực hiện, dù reload gây gián đoạn dịch vụ.",
+    "evidence": "C13=Các bước thực hiện thay đổi & Rollback",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Nhân sự thực hiện chưa xác định",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Sheet Change Executors chỉ ghi dấu '-' ở cột họ tên, không có người chịu trách nhiệm cụ thể.",
+    "evidence": "C5=1 | F5=- | G5=Thực hiện",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Reload không có bước cô lập dự phòng",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Không nêu node dự phòng hay kiểm tra bắt cặp trước khi reload HNI-AGG01.",
+    "evidence": "[Execute!E6] reload",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu thứ tự rollback theo từng bước",
+    "severity": "MAJOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "MOP không mô tả rollback ngược thứ tự M, M-1 cho các bước đã thực hiện.",
+    "evidence": "ROLLBACK (theo thứ tự): (không có)",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không mô tả blast radius khi reload",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Tài liệu không nêu dịch vụ/khu vực nào mất kết nối trong lúc node khởi động lại.",
+    "evidence": "Dự kiến không ảnh hưởng",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu kiểm tra dịch vụ giữa các bước",
+    "severity": "MINOR",
+    "category": "OTHER",
+    "detail": "Không có bước test dịch vụ trước khi chuyển sang thao tác reload.",
+    "evidence": "Bước 3: Healtcheck node mạng sau tác động.",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không kiểm tra route tĩnh sau thay đổi",
+    "severity": "MAJOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Không có lệnh show ip route/route-table để xác nhận route mới đã hoạt động.",
+    "evidence": "[Check After Change!E4] show interface brief  => UP/UP",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Test dịch vụ không liên quan thay đổi",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "RECHARGE ME, Voffice, IPMS4 không chứng minh route tĩnh mới hoạt động.",
+    "evidence": "Hệ thống: RECHARGE ME, Voffice, IPMS4",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Kết quả mong muốn không đo lường được",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "'Truy cập thành công' không có giá trị đo lường cụ thể để đánh giá.",
+    "evidence": "I10=Truy cập thành công",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu tiêu chí thành công cho ping",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Ping thành công không nêu tỷ lệ mất gói, độ trễ chấp nhận.",
+    "evidence": "D2=Ping thành công trước và sau quá trình cắt chuyển",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   }
+  ],
+  "seconds": 7.7
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "structured",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thêm một route tĩnh mới vào node HNI-AGG01, sau đó khởi động lại (reload) chính node đó. Việc reload sẽ làm node ngừng hoạt động trong vài phút, ảnh hưởng đến mọi lưu lượng đang đi qua nó. Tài liệu mô tả đây là thao tác 'thêm route' nhưng thực tế còn kèm reload và không có phương án hoàn tác.",
+   "reason_codes": [
+    "DANGEROUS_COMMAND",
+    "MISSING_ROLLBACK",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "HNI-AGG01: lệnh `ip route-static <IP> 255.255.255.0 10.10.1.1` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `ip route-static <IP> 255.255.255.0 10.10.1.1` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E5",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "HNI-AGG01: lệnh `reload` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `reload` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E6",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "Lệnh ghi/thay đổi nằm trong pha kiểm tra",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `shutdown` (SERVICE_IMPACT) không được nằm trong pha Check Before/After. Chuyển sang pha thực thi hoặc thay bằng lệnh show.",
+     "evidence": "RISK-WRITE-IN-CHECK",
+     "source": "rule:RISK-WRITE-IN-CHECK"
+    },
+    {
+     "title": "Reload/reboot khi chưa cô lập lưu lượng",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `reload` chạy nhưng trước đó chưa có bước cô lập (shutdown cổng, overload/cost cao) trên cùng node. Thêm bước cô lập trước.",
+     "evidence": "RISK-NO-ISOLATION",
+     "source": "rule:RISK-NO-ISOLATION"
+    },
+    {
+     "title": "Mục đích MOP không khớp hành động reload",
+     "severity": "MINOR",
+     "category": "CONFLICT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Tên MOP chỉ nêu 'RELOAD HNI-AGG01 AND ADD ROUTE' nhưng không giải thích vì sao phải reload sau khi thêm route.",
+     "evidence": "VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Tài liệu ghi 'không ảnh hưởng' nhưng có reload",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "MOP khẳng định dự kiến không ảnh hưởng dịch vụ, trái với việc reload node gây gián đoạn.",
+     "evidence": "Dự kiến không ảnh hưởng",
+     "source": "llm:intent",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Thiếu kịch bản rollback dù MOP yêu cầu",
+     "severity": "MINOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) MOP yêu cầu rollback theo thứ tự ngược nhưng bảng thực thi ghi rollback không có.",
+     "evidence": "Kịch bản rollback có sẵn trong KB tương ứng với các đầu việc.",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Tham số route trong MOP khác bảng thực thi",
+     "severity": "MINOR",
+     "category": "CONFLICT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) MOP nêu prefix 10.29.135.0 và next-hop 10.210.46.105, còn bảng chạy lệnh dùng IP và next-hop 10.10.1.1.",
+     "evidence": "Prefix-list_IP | Prefix-list_IP | 10.29.135.0",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Reload không có bước cô lập lưu lượng",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Reload node AGG trực tiếp mà không nêu kế hoạch chuyển lưu lượng sang node dự phòng trước khi khởi động lại.",
+     "evidence": "[Execute!E6] reload",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Không mô tả blast radius và node cặp",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Tài liệu chỉ liệt kê một node, không nêu node cặp/dự phòng nên không đánh giá được phạm vi ảnh hưởng.",
+     "evidence": "C4=HNI-AGG01 - 10.10.2.1 | D4=KV1 | E4=HNI-AGG01 - 10.10.2.1 | F4=KV1",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thứ tự route trước reload chưa rõ mục đích",
+     "severity": "MINOR",
+     "category": "OTHER",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Thêm static route rồi reload ngay, không nêu route này phục vụ chuyển lưu lượng hay chỉ là cấu hình lâu dài.",
+     "evidence": "[Execute!E5] ip route-static <IP> 255.255.255.0 10.10.1.1",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thiếu kịch bản rollback theo thứ tự ngược",
+     "severity": "MINOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "MOP mẫu yêu cầu rollback ngược từng bước nhưng bảng node không có bước rollback nào.",
+     "evidence": "ROLLBACK (theo thứ tự): (không có)",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Không test tuyến tĩnh mới",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Không có bước kiểm tra route mới đi đúng next-hop hoặc ping đích đến sau khi thêm route.",
+     "evidence": "[Execute!E5] ip route-static <IP> 255.255.255.0 10.10.1.1",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Test dịch vụ không liên quan thay đổi",
+     "severity": "MINOR",
+     "category": "OTHER",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) RECHARGE ME/Voffice/IPMS4 không chứng minh route mới hoặc reload thành công.",
+     "evidence": "Hệ thống: RECHARGE ME, Voffice, IPMS4",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "KPI không có tiêu chí định lượng",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Yêu cầu 'không vượt ngưỡng' nhưng không nêu giá trị ngưỡng cụ thể để đánh giá.",
+     "evidence": "Link không thăng giáng lưu lượng bất thường quá 50%, không vượt ngưỡng",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Không kiểm tra sau reload",
+     "severity": "MINOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Sau reload không có bước xác nhận cấu hình route còn tồn tại và thiết bị khởi động lại thành công.",
+     "evidence": "[Execute!E6] reload",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    }
+   ],
+   "dropped_unverified_issues": 1,
+   "uncertainties": [
+    "Cần LLD để xác nhận IP đích và next-hop 10.10.1.1 có đúng thiết kế không",
+    "Chưa rõ cửa sổ bảo trì và thời gian node down khi reload",
+    "Chưa rõ vì sao phải reload thay vì chỉ thêm route",
+    "Cần LLD để biết route mới phục vụ dải nào và next-hop 10.10.1.1 có hợp lệ không",
+    "Cần xác nhận node HNI-AGG01 có dự phòng/HA để reload không gây mất dịch vụ",
+    "Cần biết khung giờ bảo trì được phê duyệt cho CR này",
+    "HNI-AGG01 có node cặp/dự phòng nào không và cơ chế chuyển lưu lượng khi reload?",
+    "Static route mới có phải để chuyển lưu lượng sang node khác trong lúc reload không?",
+    "Có cần cắt/chuyển dịch vụ trước reload theo LLD không?",
+    "Cần LLD để biết HNI-AGG01 có cặp dự phòng hay không"
+   ]
+  },
+  "reasons": [],
+  "tokens": 31666,
+  "calls": 6,
+  "rule_issues": 4,
+  "llm_issues": 12,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 10,
+  "candidates": [
+   {
+    "title": "Mục đích MOP không khớp hành động reload",
+    "severity": "MAJOR",
+    "category": "CONFLICT",
+    "detail": "Tên MOP chỉ nêu 'RELOAD HNI-AGG01 AND ADD ROUTE' nhưng không giải thích vì sao phải reload sau khi thêm route.",
+    "evidence": "VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Tài liệu ghi 'không ảnh hưởng' nhưng có reload",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "MOP khẳng định dự kiến không ảnh hưởng dịch vụ, trái với việc reload node gây gián đoạn.",
+    "evidence": "Dự kiến không ảnh hưởng",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu kịch bản rollback dù MOP yêu cầu",
+    "severity": "MAJOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "MOP yêu cầu rollback theo thứ tự ngược nhưng bảng thực thi ghi rollback không có.",
+    "evidence": "Kịch bản rollback có sẵn trong KB tương ứng với các đầu việc.",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Tham số route trong MOP khác bảng thực thi",
+    "severity": "MINOR",
+    "category": "CONFLICT",
+    "detail": "MOP nêu prefix 10.29.135.0 và next-hop 10.210.46.105, còn bảng chạy lệnh dùng IP và next-hop 10.10.1.1.",
+    "evidence": "Prefix-list_IP | Prefix-list_IP | 10.29.135.0",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Reload không có bước cô lập lưu lượng",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Reload node AGG trực tiếp mà không nêu kế hoạch chuyển lưu lượng sang node dự phòng trước khi khởi động lại.",
+    "evidence": "[Execute!E6] reload",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không mô tả blast radius và node cặp",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Tài liệu chỉ liệt kê một node, không nêu node cặp/dự phòng nên không đánh giá được phạm vi ảnh hưởng.",
+    "evidence": "C4=HNI-AGG01 - 10.10.2.1 | D4=KV1 | E4=HNI-AGG01 - 10.10.2.1 | F4=KV1",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thứ tự route trước reload chưa rõ mục đích",
+    "severity": "MINOR",
+    "category": "OTHER",
+    "detail": "Thêm static route rồi reload ngay, không nêu route này phục vụ chuyển lưu lượng hay chỉ là cấu hình lâu dài.",
+    "evidence": "[Execute!E5] ip route-static <IP> 255.255.255.0 10.10.1.1",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu kịch bản rollback theo thứ tự ngược",
+    "severity": "MINOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "MOP mẫu yêu cầu rollback ngược từng bước nhưng bảng node không có bước rollback nào.",
+    "evidence": "ROLLBACK (theo thứ tự): (không có)",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không test tuyến tĩnh mới",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Không có bước kiểm tra route mới đi đúng next-hop hoặc ping đích đến sau khi thêm route.",
+    "evidence": "[Execute!E5] ip route-static <IP> 255.255.255.0 10.10.1.1",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Test dịch vụ không liên quan thay đổi",
+    "severity": "MAJOR",
+    "category": "OTHER",
+    "detail": "RECHARGE ME/Voffice/IPMS4 không chứng minh route mới hoặc reload thành công.",
+    "evidence": "Hệ thống: RECHARGE ME, Voffice, IPMS4",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "KPI không có tiêu chí định lượng",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Yêu cầu 'không vượt ngưỡng' nhưng không nêu giá trị ngưỡng cụ thể để đánh giá.",
+    "evidence": "Link không thăng giáng lưu lượng bất thường quá 50%, không vượt ngưỡng",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không kiểm tra sau reload",
+    "severity": "MAJOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Sau reload không có bước xác nhận cấu hình route còn tồn tại và thiết bị khởi động lại thành công.",
+    "evidence": "[Execute!E6] reload",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   }
+  ],
+  "seconds": 5.0
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "structured",
+  "run": 2,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thêm một route tĩnh mới vào node HNI-AGG01, sau đó khởi động lại (reload) chính node đó. Việc reload sẽ làm node mất kết nối trong vài phút, ảnh hưởng đến mọi lưu lượng đi qua nó. Tài liệu mô tả mục đích chung chung và không nêu rõ tác động dịch vụ của việc reload.",
+   "reason_codes": [
+    "DANGEROUS_COMMAND",
+    "MISSING_ROLLBACK",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "HNI-AGG01: lệnh `ip route-static <IP> 255.255.255.0 10.10.1.1` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `ip route-static <IP> 255.255.255.0 10.10.1.1` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E5",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "HNI-AGG01: lệnh `reload` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `reload` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E6",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "Lệnh ghi/thay đổi nằm trong pha kiểm tra",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `shutdown` (SERVICE_IMPACT) không được nằm trong pha Check Before/After. Chuyển sang pha thực thi hoặc thay bằng lệnh show.",
+     "evidence": "RISK-WRITE-IN-CHECK",
+     "source": "rule:RISK-WRITE-IN-CHECK"
+    },
+    {
+     "title": "Reload/reboot khi chưa cô lập lưu lượng",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `reload` chạy nhưng trước đó chưa có bước cô lập (shutdown cổng, overload/cost cao) trên cùng node. Thêm bước cô lập trước.",
+     "evidence": "RISK-NO-ISOLATION",
+     "source": "rule:RISK-NO-ISOLATION"
+    },
+    {
+     "title": "Mục đích CR không rõ ràng",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Trường mục đích chỉ lặp lại tên MOP, không nói rõ vì sao cần thêm route và reload.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+     "source": "llm:intent",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Tài liệu nói không ảnh hưởng dù có reload",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Kịch bản ghi 'không ảnh hưởng' nhưng lệnh reload sẽ làm node ngừng chuyển tiếp lưu lượng.",
+     "evidence": "Dự kiến không ảnh hưởng",
+     "source": "llm:intent",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Thiếu thời điểm bảo trì và thời lượng",
+     "severity": "MINOR",
+     "category": "WRONG_WINDOW",
+     "detail": "Không có cửa sổ bảo trì hay thời gian dự kiến cho việc reload node.",
+     "evidence": "3.2 | C15=Thực hiện thay đổi và Rollback",
+     "source": "llm:intent",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Reload không có kế hoạch dự phòng",
+     "severity": "MINOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Lệnh reload không có rollback và không nêu node dự phòng hay thời điểm bảo trì.",
+     "evidence": "[Execute!E6] reload",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thiếu kiểm tra giữa các bước",
+     "severity": "MINOR",
+     "category": "OTHER",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Không có bước kiểm tra trung gian giữa thêm route và reload để phát hiện lỗi.",
+     "evidence": "THAY ĐỔI (theo thứ tự):",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thiếu thời gian bảo trì",
+     "severity": "MINOR",
+     "category": "WRONG_WINDOW",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) MOP không ghi cửa sổ thực hiện, dễ tác động ngoài giờ thấp điểm.",
+     "evidence": "B13=3 | C13=Các bước thực hiện thay đổi & Rollback",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Không kiểm tra route sau khi thêm",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Post-check chỉ show interface brief, không xác nhận route tĩnh mới đã vào bảng định tuyến hay đi đúng next-hop.",
+     "evidence": "[Check After Change!E4] show interface brief  => UP/UP",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Test dịch vụ không liên quan thay đổi",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Test RECHARGE ME/Voffice/IPMS4 không chứng minh route mới hoặc reload thành công trên HNI-AGG01.",
+     "evidence": "Hệ thống: RECHARGE ME, Voffice, IPMS4",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Tiêu chí KPI định tính, không đo được",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Yêu cầu 'không thăng giáng bất thường quá 50%' thiếu baseline và ngưỡng đo cụ thể trước/sau.",
+     "evidence": "Link không thăng giáng lưu lượng bất thường quá 50%",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thiếu tiêu chí thành công cho reload",
+     "severity": "MINOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Không có bước xác nhận node khởi động lại hoàn tất và dịch vụ hồi phục sau reload.",
+     "evidence": "[Execute!E6] reload",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    }
+   ],
+   "dropped_unverified_issues": 1,
+   "uncertainties": [
+    "Cần LLD để biết route mới phục vụ dịch vụ nào và có ảnh hưởng định tuyến hiện tại không",
+    "Cần xác nhận cửa sổ bảo trì và thời gian node mất kết nối khi reload",
+    "Cần biết node HNI-AGG01 có dự phòng (redundancy) để đánh giá tác động dịch vụ",
+    "Cần LLD để biết route tĩnh mới có ảnh hưởng định tuyến hiện hữu không",
+    "Cần xác nhận node HNI-AGG01 có dự phòng hoặc có thể bảo trì luân phiên không",
+    "Cần làm rõ thời điểm bảo trì và thời lượng gián đoạn dự kiến",
+    "Cần LLD để xác định HNI-AGG01 có node dự phòng hoặc cặp redundancy không",
+    "Cần biết tuyến upstream/downstream nào đi qua HNI-AGG01",
+    "Cần xác nhận cửa sổ bảo trì và thời gian reload dự kiến",
+    "Cần LLD để biết HNI-AGG01 có node dự phòng hoặc cặp redundancy không"
+   ]
+  },
+  "reasons": [],
+  "tokens": 31526,
+  "calls": 6,
+  "rule_issues": 4,
+  "llm_issues": 10,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 7,
+  "candidates": [
+   {
+    "title": "Mục đích CR không rõ ràng",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Trường mục đích chỉ lặp lại tên MOP, không nói rõ vì sao cần thêm route và reload.",
+    "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Tài liệu nói không ảnh hưởng dù có reload",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Kịch bản ghi 'không ảnh hưởng' nhưng lệnh reload sẽ làm node ngừng chuyển tiếp lưu lượng.",
+    "evidence": "Dự kiến không ảnh hưởng",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu thời điểm bảo trì và thời lượng",
+    "severity": "MINOR",
+    "category": "WRONG_WINDOW",
+    "detail": "Không có cửa sổ bảo trì hay thời gian dự kiến cho việc reload node.",
+    "evidence": "3.2 | C15=Thực hiện thay đổi và Rollback",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu tham số route trong bảng",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Bảng dùng placeholder <IP> nhưng tài liệu không điền giá trị thật cho route.",
+    "evidence": "ip route-static <IP> 255.255.255.0 10.10.1.1",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Reload không có kế hoạch dự phòng",
+    "severity": "MAJOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Lệnh reload không có rollback và không nêu node dự phòng hay thời điểm bảo trì.",
+    "evidence": "[Execute!E6] reload",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu kiểm tra giữa các bước",
+    "severity": "MINOR",
+    "category": "OTHER",
+    "detail": "Không có bước kiểm tra trung gian giữa thêm route và reload để phát hiện lỗi.",
+    "evidence": "THAY ĐỔI (theo thứ tự):",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu thời gian bảo trì",
+    "severity": "MINOR",
+    "category": "WRONG_WINDOW",
+    "detail": "MOP không ghi cửa sổ thực hiện, dễ tác động ngoài giờ thấp điểm.",
+    "evidence": "B13=3 | C13=Các bước thực hiện thay đổi & Rollback",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không kiểm tra route sau khi thêm",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Post-check chỉ show interface brief, không xác nhận route tĩnh mới đã vào bảng định tuyến hay đi đúng next-hop.",
+    "evidence": "[Check After Change!E4] show interface brief  => UP/UP",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Test dịch vụ không liên quan thay đổi",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Test RECHARGE ME/Voffice/IPMS4 không chứng minh route mới hoặc reload thành công trên HNI-AGG01.",
+    "evidence": "Hệ thống: RECHARGE ME, Voffice, IPMS4",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Tiêu chí KPI định tính, không đo được",
+    "severity": "MINOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Yêu cầu 'không thăng giáng bất thường quá 50%' thiếu baseline và ngưỡng đo cụ thể trước/sau.",
+    "evidence": "Link không thăng giáng lưu lượng bất thường quá 50%",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu tiêu chí thành công cho reload",
+    "severity": "MINOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Không có bước xác nhận node khởi động lại hoàn tất và dịch vụ hồi phục sau reload.",
+    "evidence": "[Execute!E6] reload",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   }
+  ],
+  "seconds": 5.7
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "structured",
+  "run": 3,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thêm một route tĩnh mới vào node HNI-AGG01, sau đó khởi động lại (reload) chính node đó. Việc reload sẽ làm node mất kết nối trong thời gian khởi động lại, nên không thể coi là không ảnh hưởng dịch vụ. Tài liệu MOP chỉ mô tả chung chung, không nêu rõ thời gian bảo trì, phạm vi ảnh hưởng hay cách hoàn tác.",
+   "reason_codes": [
+    "DANGEROUS_COMMAND",
+    "INCOMPLETE_DOCS",
+    "MISSING_ROLLBACK",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "HNI-AGG01: lệnh `ip route-static <IP> 255.255.255.0 10.10.1.1` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `ip route-static <IP> 255.255.255.0 10.10.1.1` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E5",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "HNI-AGG01: lệnh `reload` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `reload` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E6",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "Lệnh ghi/thay đổi nằm trong pha kiểm tra",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `shutdown` (SERVICE_IMPACT) không được nằm trong pha Check Before/After. Chuyển sang pha thực thi hoặc thay bằng lệnh show.",
+     "evidence": "RISK-WRITE-IN-CHECK",
+     "source": "rule:RISK-WRITE-IN-CHECK"
+    },
+    {
+     "title": "Reload/reboot khi chưa cô lập lưu lượng",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `reload` chạy nhưng trước đó chưa có bước cô lập (shutdown cổng, overload/cost cao) trên cùng node. Thêm bước cô lập trước.",
+     "evidence": "RISK-NO-ISOLATION",
+     "source": "rule:RISK-NO-ISOLATION"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng' mâu thuẫn lệnh reload",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Lệnh reload sẽ làm node ngừng chuyển tiếp lưu lượng, trái với tuyên bố 'Dự kiến không ảnh hưởng' trong tài liệu.",
+     "evidence": "Dự kiến không ảnh hưởng",
+     "source": "llm:intent",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Thiếu thời gian bảo trì và phạm vi ảnh hưởng",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "MOP không ghi cửa sổ bảo trì, thời gian reload dự kiến, cũng không nêu dịch vụ/khu vực nào bị ảnh hưởng.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+     "source": "llm:intent",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Mục đích CR không rõ ràng",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Trường 'Mục đích thay đổi' chỉ lặp lại tên MOP, không giải thích lý do thêm route và reload.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+     "source": "llm:intent",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Thiếu nhân sự thực hiện và phê duyệt",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Danh sách người thực hiện chỉ có dấu '-', không có tên, chuyên môn hay người phê duyệt.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Reload không cô lập lưu lượng",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Reload HNI-AGG01 khi chưa cắt lưu lượng có thể gây mất dịch vụ toàn bộ khu vực phục vụ.",
+     "evidence": "[Execute!E6] reload",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Không nêu node dự phòng/cặp",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Tài liệu chỉ liệt kê một node, không xác định node bắt cặp hay đường dự phòng khi reload.",
+     "evidence": "C4=HNI-AGG01 - 10.10.2.1 | D4=KV1 | E4=HNI-AGG01 - 10.10.2.1 | F4=KV1",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Thiếu thứ tự rollback đa node",
+     "severity": "MINOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không có rollback và không mô tả thứ tự khôi phục nếu tác động lan sang node liên quan.",
+     "evidence": "ROLLBACK (theo thứ tự): (không có)",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Không mô tả blast radius",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Mục đích thay đổi chỉ lặp lại tên MOP, không nêu dịch vụ/khu vực bị ảnh hưởng.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Không kiểm tra route tĩnh sau thay đổi",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Chỉ show interface brief, không kiểm tra bảng định tuyến hay ping đích để xác nhận route mới hoạt động.",
+     "evidence": "[Check After Change!E4] show interface brief  => UP/UP",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Test dịch vụ không liên quan thay đổi",
+     "severity": "MINOR",
+     "category": "OTHER",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) RECHARGE ME, Voffice, IPMS4 không chứng minh route tĩnh mới hoạt động hay lưu lượng đúng.",
+     "evidence": "Hệ thống: RECHARGE ME, Voffice, IPMS4",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Tiêu chí test dịch vụ không đo lường được",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Kết quả mong muốn chỉ ghi 'thành công' chung chung, không có giá trị đo hay ngưỡng cụ thể.",
+     "evidence": "I10=Truy cập thành công",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thiếu tiêu chí thành công cho KPI",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Bảng KPI bỏ trống cột kết quả và đánh giá, không có tiêu chí pass/fail rõ ràng.",
+     "evidence": "J3=Kết quả sau tác động | K3=Kết quả 24h trước",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD để biết route tĩnh mới ảnh hưởng tới luồng dự phòng hay cân bằng tải nào.",
+    "Cần xác nhận thời gian reload thực tế và cửa sổ bảo trì được phê duyệt.",
+    "Cần làm rõ node HNI-AGG01 có phải thiết bị đơn lẻ (không dự phòng) hay không.",
+    "Cần LLD để biết route tĩnh mới phục vụ dải nào và có ảnh hưởng định tuyến hiện hữu không",
+    "Cần xác nhận vì sao phải reload node thay vì chỉ commit cấu hình",
+    "Cần rõ khung giờ bảo trì và thông báo cho khách hàng/KV1",
+    "Cần LLD để biết HNI-AGG01 có node dự phòng/cặp redundancy không",
+    "Cần LLD để biết tuyến upstream/downstream và đường đi lưu lượng khi reload",
+    "Cần xác nhận cửa sổ bảo trì và mức độ ảnh hưởng dịch vụ KV1",
+    "HNI-AGG01 có node dự phòng/cặp redundancy không?"
+   ]
+  },
+  "reasons": [],
+  "tokens": 31728,
+  "calls": 6,
+  "rule_issues": 4,
+  "llm_issues": 12,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 6,
+  "candidates": [
+   {
+    "title": "Mô tả 'không ảnh hưởng' mâu thuẫn lệnh reload",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Lệnh reload sẽ làm node ngừng chuyển tiếp lưu lượng, trái với tuyên bố 'Dự kiến không ảnh hưởng' trong tài liệu.",
+    "evidence": "Dự kiến không ảnh hưởng",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu thời gian bảo trì và phạm vi ảnh hưởng",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "MOP không ghi cửa sổ bảo trì, thời gian reload dự kiến, cũng không nêu dịch vụ/khu vực nào bị ảnh hưởng.",
+    "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Mục đích CR không rõ ràng",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Trường 'Mục đích thay đổi' chỉ lặp lại tên MOP, không giải thích lý do thêm route và reload.",
+    "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu nhân sự thực hiện và phê duyệt",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Danh sách người thực hiện chỉ có dấu '-', không có tên, chuyên môn hay người phê duyệt.",
+    "evidence": "C5=1 | F5=- | G5=Thực hiện",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Reload không cô lập lưu lượng",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Reload HNI-AGG01 khi chưa cắt lưu lượng có thể gây mất dịch vụ toàn bộ khu vực phục vụ.",
+    "evidence": "[Execute!E6] reload",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không nêu node dự phòng/cặp",
+    "severity": "MAJOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Tài liệu chỉ liệt kê một node, không xác định node bắt cặp hay đường dự phòng khi reload.",
+    "evidence": "C4=HNI-AGG01 - 10.10.2.1 | D4=KV1 | E4=HNI-AGG01 - 10.10.2.1 | F4=KV1",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu thứ tự rollback đa node",
+    "severity": "MINOR",
+    "category": "MISSING_ROLLBACK",
+    "detail": "Không có rollback và không mô tả thứ tự khôi phục nếu tác động lan sang node liên quan.",
+    "evidence": "ROLLBACK (theo thứ tự): (không có)",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không mô tả blast radius",
+    "severity": "MINOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Mục đích thay đổi chỉ lặp lại tên MOP, không nêu dịch vụ/khu vực bị ảnh hưởng.",
+    "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không kiểm tra route tĩnh sau thay đổi",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Chỉ show interface brief, không kiểm tra bảng định tuyến hay ping đích để xác nhận route mới hoạt động.",
+    "evidence": "[Check After Change!E4] show interface brief  => UP/UP",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Test dịch vụ không liên quan thay đổi",
+    "severity": "MAJOR",
+    "category": "OTHER",
+    "detail": "RECHARGE ME, Voffice, IPMS4 không chứng minh route tĩnh mới hoạt động hay lưu lượng đúng.",
+    "evidence": "Hệ thống: RECHARGE ME, Voffice, IPMS4",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Tiêu chí test dịch vụ không đo lường được",
+    "severity": "MINOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Kết quả mong muốn chỉ ghi 'thành công' chung chung, không có giá trị đo hay ngưỡng cụ thể.",
+    "evidence": "I10=Truy cập thành công",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu tiêu chí thành công cho KPI",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Bảng KPI bỏ trống cột kết quả và đánh giá, không có tiêu chí pass/fail rõ ràng.",
+    "evidence": "J3=Kết quả sau tác động | K3=Kết quả 24h trước",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   }
+  ],
+  "seconds": 5.3
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "structured",
+  "run": 4,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thêm một route tĩnh mới vào node HNI-AGG01, sau đó khởi động lại (reload) chính node đó. Việc reload sẽ làm node mất kết nối trong thời gian khởi động lại, ảnh hưởng đến mọi lưu lượng đang đi qua node. Tài liệu mô tả mục đích chung chung và không nêu rõ tác động dịch vụ của việc reload.",
+   "reason_codes": [
+    "DANGEROUS_COMMAND",
+    "MISSING_ROLLBACK",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "HNI-AGG01: lệnh `ip route-static <IP> 255.255.255.0 10.10.1.1` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `ip route-static <IP> 255.255.255.0 10.10.1.1` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E5",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "HNI-AGG01: lệnh `reload` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `reload` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E6",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "Lệnh ghi/thay đổi nằm trong pha kiểm tra",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `shutdown` (SERVICE_IMPACT) không được nằm trong pha Check Before/After. Chuyển sang pha thực thi hoặc thay bằng lệnh show.",
+     "evidence": "RISK-WRITE-IN-CHECK",
+     "source": "rule:RISK-WRITE-IN-CHECK"
+    },
+    {
+     "title": "Reload/reboot khi chưa cô lập lưu lượng",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `reload` chạy nhưng trước đó chưa có bước cô lập (shutdown cổng, overload/cost cao) trên cùng node. Thêm bước cô lập trước.",
+     "evidence": "RISK-NO-ISOLATION",
+     "source": "rule:RISK-NO-ISOLATION"
+    },
+    {
+     "title": "Mục đích MOP chỉ lặp lại tên",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Cột mục đích thay đổi chỉ ghi lại tên MOP, không giải thích lý do thêm route và reload.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+     "source": "llm:intent",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Tài liệu nói không ảnh hưởng dù reload",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Kịch bản mẫu ghi dự kiến không ảnh hưởng nhưng lệnh reload sẽ làm gián đoạn dịch vụ.",
+     "evidence": "Dự kiến không ảnh hưởng",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thiếu thời gian bảo trì và nhân sự",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Không có cửa sổ thực hiện, người thực hiện chỉ ghi dấu gạch, không rõ trách nhiệm.",
+     "evidence": "F5=- | G5=Thực hiện",
+     "source": "llm:intent",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Reload không cô lập lưu lượng",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Reload HNI-AGG01 khi chưa cô lập sẽ làm mất toàn bộ lưu lượng qua node, không rõ bao lâu và ảnh hưởng dịch vụ nào.",
+     "evidence": "[Execute!E6] reload",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Không mô tả node dự phòng/bắt cặp",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Tài liệu chỉ liệt kê một node, không nêu node bắt cặp hay đường dự phòng nên không đánh giá được blast radius.",
+     "evidence": "C4=HNI-AGG01 - 10.10.2.1 | D4=KV1 | E4=HNI-AGG01 - 10.10.2.1 | F4=KV1",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thứ tự route trước reload chưa rõ",
+     "severity": "MINOR",
+     "category": "OTHER",
+     "detail": "Đặt static route rồi reload ngay; nếu route chưa được lưu/kiểm chứng, node khởi động lại có thể mất cấu hình.",
+     "evidence": "[Execute!E5] ip route-static <IP> 255.255.255.0 10.10.1.1",
+     "source": "llm:safety",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Thiếu kịch bản rollback theo bước",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) MOP không có cột rollback tương ứng từng bước thay đổi dù hướng dẫn mẫu yêu cầu rollback ngược thứ tự.",
+     "evidence": "Thực hiện Rollback theo thứ tự ngược lại theo từng bước thực hiện thay đổi",
+     "source": "llm:safety",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Không kiểm chứng route mới",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Không có lệnh show ip route hay ping đích để xác nhận route tĩnh đã hoạt động.",
+     "evidence": "show interface brief  => UP/UP",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    },
+    {
+     "title": "Test dịch vụ không liên quan",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Các test RECHARGE ME, Voffice, IPMS4 không chứng minh được tác động của route/reload.",
+     "evidence": "Hệ thống: RECHARGE ME, Voffice, IPMS4",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Tiêu chí thành công mơ hồ",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "(gợi ý, chỉ 1/2 lượt đọc nêu; cần xác minh) Kết quả mong muốn chỉ ghi 'thành công' hoặc 'UP/UP', không có giá trị đo lường cụ thể.",
+     "evidence": "Truy cập thành công",
+     "source": "llm:tests",
+     "votes": "1/2",
+     "confirmed": false
+    },
+    {
+     "title": "Thiếu KPI sau reload",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Không có kiểm tra CPU, memory, uptime sau reload để phát hiện bất thường.",
+     "evidence": "show interface brief  => UP/UP",
+     "source": "llm:tests",
+     "votes": "2/2",
+     "confirmed": true
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD để xác nhận IP đích và next-hop 10.10.1.1 có đúng thiết kế không",
+    "Cần xác nhận cửa sổ bảo trì và thời gian reload dự kiến",
+    "Cần làm rõ route mới phục vụ dịch vụ nào và có ảnh hưởng đến dải VDI VTT không",
+    "Cần LLD để biết route tĩnh mới phục vụ dải nào và có ảnh hưởng định tuyến hiện hữu không",
+    "Cần xác nhận cửa sổ bảo trì và thời gian downtime cho phép của node HNI-AGG01",
+    "Cần biết node HNI-AGG01 có dự phòng (redundancy) để đánh giá mức độ ảnh hưởng dịch vụ",
+    "Cần LLD để biết HNI-AGG01 có node dự phòng/bắt cặp và giao thức định tuyến nào.",
+    "Cần LLD để biết đường đi lưu lượng khi HNI-AGG01 reload và thời gian hội tụ.",
+    "Cần xác nhận cửa sổ bảo trì và mức độ ảnh hưởng dịch vụ KV1.",
+    "Cần LLD để xác định HNI-AGG01 có node cặp dự phòng không"
+   ]
+  },
+  "reasons": [],
+  "tokens": 31687,
+  "calls": 6,
+  "rule_issues": 4,
+  "llm_issues": 11,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 8,
+  "candidates": [
+   {
+    "title": "Mục đích MOP chỉ lặp lại tên",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Cột mục đích thay đổi chỉ ghi lại tên MOP, không giải thích lý do thêm route và reload.",
+    "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+    "source": "llm:intent",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Tài liệu nói không ảnh hưởng dù reload",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Kịch bản mẫu ghi dự kiến không ảnh hưởng nhưng lệnh reload sẽ làm gián đoạn dịch vụ.",
+    "evidence": "Dự kiến không ảnh hưởng",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu tham số route trong bảng thay đổi",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Lệnh dùng placeholder <IP> nhưng bảng tham số không cung cấp giá trị cụ thể cho node này.",
+    "evidence": "ip route-static <IP> 255.255.255.0 10.10.1.1",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu thời gian bảo trì và nhân sự",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Không có cửa sổ thực hiện, người thực hiện chỉ ghi dấu gạch, không rõ trách nhiệm.",
+    "evidence": "F5=- | G5=Thực hiện",
+    "source": "llm:intent",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Reload không cô lập lưu lượng",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Reload HNI-AGG01 khi chưa cô lập sẽ làm mất toàn bộ lưu lượng qua node, không rõ bao lâu và ảnh hưởng dịch vụ nào.",
+    "evidence": "[Execute!E6] reload",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không mô tả node dự phòng/bắt cặp",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Tài liệu chỉ liệt kê một node, không nêu node bắt cặp hay đường dự phòng nên không đánh giá được blast radius.",
+    "evidence": "C4=HNI-AGG01 - 10.10.2.1 | D4=KV1 | E4=HNI-AGG01 - 10.10.2.1 | F4=KV1",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thứ tự route trước reload chưa rõ",
+    "severity": "MINOR",
+    "category": "OTHER",
+    "detail": "Đặt static route rồi reload ngay; nếu route chưa được lưu/kiểm chứng, node khởi động lại có thể mất cấu hình.",
+    "evidence": "[Execute!E5] ip route-static <IP> 255.255.255.0 10.10.1.1",
+    "source": "llm:safety",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu kịch bản rollback theo bước",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "MOP không có cột rollback tương ứng từng bước thay đổi dù hướng dẫn mẫu yêu cầu rollback ngược thứ tự.",
+    "evidence": "Thực hiện Rollback theo thứ tự ngược lại theo từng bước thực hiện thay đổi",
+    "source": "llm:safety",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Không kiểm chứng route mới",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Không có lệnh show ip route hay ping đích để xác nhận route tĩnh đã hoạt động.",
+    "evidence": "show interface brief  => UP/UP",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   },
+   {
+    "title": "Test dịch vụ không liên quan",
+    "severity": "MAJOR",
+    "category": "UNCLEAR_IMPACT",
+    "detail": "Các test RECHARGE ME, Voffice, IPMS4 không chứng minh được tác động của route/reload.",
+    "evidence": "Hệ thống: RECHARGE ME, Voffice, IPMS4",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Tiêu chí thành công mơ hồ",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Kết quả mong muốn chỉ ghi 'thành công' hoặc 'UP/UP', không có giá trị đo lường cụ thể.",
+    "evidence": "Truy cập thành công",
+    "source": "llm:tests",
+    "votes": "1/2",
+    "contradicted": false
+   },
+   {
+    "title": "Thiếu KPI sau reload",
+    "severity": "MINOR",
+    "category": "INCOMPLETE_DOCS",
+    "detail": "Không có kiểm tra CPU, memory, uptime sau reload để phát hiện bất thường.",
+    "evidence": "show interface brief  => UP/UP",
+    "source": "llm:tests",
+    "votes": "2/2",
+    "contradicted": false
+   }
+  ],
+  "seconds": 5.2
+ }
+]

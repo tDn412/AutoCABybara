@@ -115,7 +115,18 @@ async def lifespan(app: FastAPI):
     app.state.test_evaluation_store = EvaluationStore(
         Path(os.getenv("AUTOCAB_TEST_EVALUATIONS_DB", str(default_test_db)))
     )
-    app.state.advisor_service = AdvisorService()
+    def folder_for(cr_id: str):
+        """Original Office files of a CR, for the AI review (None for CRs that only exist as parser output)."""
+        try:
+            cr = app.state.cr_repository.get_studio_cr(cr_id)
+        except KeyError:
+            return None
+        folder = Path(cr["path"]) if cr.get("path") else None
+        return folder if cr.get("origin") == "LOCAL_FOLDER" and folder and folder.is_dir() else None
+
+    from app.advisor.criteria import CriteriaStore
+    app.state.criteria_store = CriteriaStore(cr_db_path)
+    app.state.advisor_service = AdvisorService(folder_resolver=folder_for, criteria_store=app.state.criteria_store)
     app.state.advisor_worker = AdvisorWorker(app.state.advisor_store, app.state.advisor_service)
     app.state.advisor_worker.start()
 

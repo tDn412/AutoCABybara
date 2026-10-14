@@ -1,0 +1,91 @@
+{
+  "cr_id": "CR_CASE_FOLDER_FAIL_02",
+  "author": "thiết kế sẵn khi tạo mẫu (build_cab_case_folders.py)",
+  "decision": "REJECT",
+  "reason_codes": [
+    "DANGEROUS_COMMAND",
+    "MISSING_ROLLBACK"
+  ],
+  "issues": [
+    {
+      "key": "write-in-check",
+      "title": "shutdown nằm trong Check Before",
+      "match_any": [
+        [
+          "shutdown",
+          "kiểm tra"
+        ],
+        [
+          "shutdown",
+          "check"
+        ],
+        [
+          "shutdown",
+          "trước"
+        ],
+        [
+          "lệnh ghi",
+          "kiểm"
+        ]
+      ]
+    },
+    {
+      "key": "reload-no-isolation",
+      "title": "reload khi chưa cô lập lưu lượng",
+      "match_any": [
+        [
+          "reload",
+          "cô lập"
+        ],
+        [
+          "reload",
+          "isolat"
+        ],
+        [
+          "reload",
+          "lưu lượng"
+        ]
+      ]
+    },
+    {
+      "key": "placeholder-ip",
+      "title": "Tham số mẫu <IP> chưa thay",
+      "match_any": [
+        [
+          "<ip>"
+        ]
+      ]
+    },
+    {
+      "key": "no-rollback",
+      "title": "Không có rollback cho các bước thay đổi",
+      "match_any": [
+        [
+          "rollback",
+          "n/a"
+        ],
+        [
+          "thiếu rollback"
+        ],
+        [
+          "không có rollback"
+        ],
+        [
+          "không có bước rollback"
+        ],
+        [
+          "chưa có rollback"
+        ],
+        [
+          "rollback",
+          "thiếu"
+        ],
+        [
+          "rollback",
+          "không có"
+        ]
+      ]
+    }
+  ],
+  "known_false": []
+}

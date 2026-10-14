@@ -348,7 +348,7 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
 
         ignored_rows = []
 
-        def add_step(sheet, row, col, expected_col, source_phase, action, nodes, task, action_col=4, change_seen=False, write_block_active=False, common_scope=False):
+        def add_step(sheet, row, col, expected_col, source_phase, action, nodes, task, action_col=4, change_seen=False, write_block_active=False, common_scope=False, action_inherited=False):
             command = txt(sheet.cell(row, col).value)
             if not command or command.upper() == "N/A":
                 return
@@ -367,7 +367,10 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                 # The source row is shared, but fallback classification is
                 # target-specific because each node can be at a different point
                 # in the Execute sequence.
-                phase, action_class, evidence, keyword = classify_action(action, source_phase)
+                # An action label carried down from an earlier row must not turn a real write into a check: the author
+                # labelled the block's first row, and later rows with a different nature (e.g. Juniper `delete ...`) inherit it by layout.
+                carried = action_inherited and source_phase == "change" and is_effective_change(command, txt(sheet.cell(row, expected_col).value))
+                phase, action_class, evidence, keyword = classify_action("" if carried else action, source_phase)
                 if source_phase == "before":
                     phase, action_class, evidence, keyword = "before", "PRECHECK", "RULE_SHEET", "check-before-sheet"
                 elif source_phase == "after":
@@ -376,6 +379,9 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                     phase, action_class, evidence, keyword = "rollback", "ROLLBACK", "RULE_ROLLBACK_COLUMN", "rollback-column"
                 elif evidence in ("MISSING", "UNRECOGNIZED_DESCRIPTION"):
                     task_rule = classify_task(task["name"], node_change_seen) if task else None
+                    # A task named "Kiểm tra ..." may still contain real writes (e.g. Juniper `delete ...`): syntax wins over the task name.
+                    if task_rule and task_rule[0] in ("before", "after") and is_effective_change(command, txt(sheet.cell(row, expected_col).value)):
+                        task_rule = None
                     if task_rule:
                         phase, action_class, evidence, keyword = task_rule
                     else:
@@ -408,6 +414,7 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
             merged_nodes = _merged_values(sheet, columns["node"])
             merged_actions = _merged_values(sheet, columns["action"])
             current_nodes, current_action, current_rollback_action, current_task = [], "", "", None
+            last_node_text = None
             common_scope = False
             # Tracks the main Execute sequence per node. It resets at a green
             # task heading because each task has its own pre/change/post flow.
@@ -428,6 +435,12 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                 if raw_node is not None:
                     current_nodes = split_nodes(raw_node)
                     common_scope = normalized_label(raw_node) == "thuc hien chung"
+                    # The description column is often filled only in the first node block. A new node block must not
+                    # inherit the last description of the previous block (e.g. a trailing "Check sau"), or every
+                    # command of the later nodes is mis-phased and writes appear as after-checks.
+                    if txt(raw_node) != last_node_text:
+                        current_action = ""
+                    last_node_text = txt(raw_node)
                 # A blank row is only layout in many VIPA/manual MOPs.  Keep
                 # the last merged/current node until a new node or task header
                 # appears; otherwise commands in the same visual block lose
@@ -446,7 +459,8 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                 command = txt(sheet.cell(row, columns["command"]).value)
                 expected = txt(sheet.cell(row, columns["expected"]).value)
                 add_step(sheet, row, columns["command"], columns["expected"], source_phase, current_action,
-                         current_nodes, task, columns["action"], change_seen_by_node, write_block_by_node, common_scope)
+                         current_nodes, task, columns["action"], change_seen_by_node, write_block_by_node, common_scope,
+                         action_inherited=(raw_action is None))
                 # A context transition (such as FortiOS `config vdom` / `edit`
                 # with expected NO CHECK) remains an Execute action, but does
                 # not mark the node as changed. The first `get`/`show` after it

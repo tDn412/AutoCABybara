@@ -73,6 +73,9 @@ class AdvisorStore:
         self._lock = threading.RLock()
         with self._connect() as db:
             db.executescript(SCHEMA)
+            # structured payload of an event (counts, per-call timings, verdicts); added after the table first shipped
+            if 'data' not in {row['name'] for row in db.execute('PRAGMA table_info(advisory_events)')}:
+                db.execute('ALTER TABLE advisory_events ADD COLUMN data TEXT')
 
     def _connect(self) -> AbstractContextManager[sqlite3.Connection]:
         return sqlite_transaction(self.path)
@@ -199,7 +202,7 @@ class AdvisorStore:
             raise LeaseLost("Worker no longer owns this attempt")
 
     def append_event(self, job_id, owner, attempt, step, message, *, status=None, outcome=None,
-                     level='INFO', code='PROGRESS', evaluated=None, total=None):
+                     level='INFO', code='PROGRESS', evaluated=None, total=None, data=None):
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -214,14 +217,17 @@ class AdvisorStore:
             elif evaluated is not None or total is not None:
                 db.execute('UPDATE advisory_step_progress SET evaluated=COALESCE(?,evaluated),total=COALESCE(?,total),message=? WHERE job_id=? AND step=?',
                            (evaluated, total, message, job_id, step))
-            db.execute('INSERT INTO advisory_events(job_id,attempt,step,timestamp,level,code,message) VALUES (?,?,?,?,?,?,?)',
-                       (job_id, attempt, step, now, level, code, message))
+            db.execute('INSERT INTO advisory_events(job_id,attempt,step,timestamp,level,code,message,data) VALUES (?,?,?,?,?,?,?,?)',
+                       (job_id, attempt, step, now, level, code, message, self._json(data) if data is not None else None))
 
     def events(self, job_id: str, after_seq: int = 0, limit: int = 100) -> list[dict]:
         with self._connect() as db:
-            return [dict(row) for row in db.execute(
+            rows = [dict(row) for row in db.execute(
                 'SELECT * FROM advisory_events WHERE job_id=? AND seq>? ORDER BY seq LIMIT ?',
                 (job_id, max(0, after_seq), min(max(limit, 1), 500)))]
+        for row in rows:
+            row['data'] = json.loads(row['data']) if row.get('data') else None
+        return rows
 
     def finish_owned(self, job_id, owner, attempt, result, idempotency_key, request_hash):
         # Persist result and terminal state in one fenced transaction.

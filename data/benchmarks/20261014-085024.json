@@ -1,0 +1,453 @@
+[
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "structured",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thực hiện hai việc trên node HNI-AGG01: (1) thêm một route tĩnh mới chỉ đến next-hop 10.10.1.1, và (2) khởi động lại (reload) thiết bị. Bảng thực hiện ghi rõ hai lệnh này chạy tuần tự, nhưng không có bước hoàn tác (rollback) nào cho cả hai lệnh. Trong khi đó, tài liệu MOP chỉ mô tả mục đích chung chung là 'RELOAD HNI-AGG01 AND ADD ROUTE' và phần đánh giá tác động lại ghi 'Dự kiến không ảnh hưởng', điều này không khớp với việc reload một node aggregation đang phục vụ lưu lượng.",
+   "reason_codes": [
+    "DANGEROUS_COMMAND",
+    "INCOMPLETE_DOCS",
+    "MISSING_ROLLBACK",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "HNI-AGG01: lệnh `ip route-static <IP> 255.255.255.0 10.10.1.1` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `ip route-static <IP> 255.255.255.0 10.10.1.1` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E5",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "HNI-AGG01: lệnh `reload` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `reload` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E6",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "Lệnh ghi/thay đổi nằm trong pha kiểm tra",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `shutdown` (SERVICE_IMPACT) không được nằm trong pha Check Before/After. Chuyển sang pha thực thi hoặc thay bằng lệnh show.",
+     "evidence": "RISK-WRITE-IN-CHECK",
+     "source": "rule:RISK-WRITE-IN-CHECK"
+    },
+    {
+     "title": "Reload/reboot khi chưa cô lập lưu lượng",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `reload` chạy nhưng trước đó chưa có bước cô lập (shutdown cổng, overload/cost cao) trên cùng node. Thêm bước cô lập trước.",
+     "evidence": "RISK-NO-ISOLATION",
+     "source": "rule:RISK-NO-ISOLATION"
+    },
+    {
+     "title": "Tài liệu MOP không có kịch bản rollback cho reload",
+     "severity": "BLOCKING",
+     "category": "MISSING_ROLLBACK",
+     "detail": "MOP mô tả quy trình chung 'Rollback theo thứ tự ngược lại' nhưng không có bước cụ thể nào để hoàn tác việc reload hoặc xóa route tĩnh vừa thêm; nếu reload gây sự cố, không có cách quay lại trạng thái ban đầu.",
+     "evidence": "Kịch bản rollback có sẵn trong KB tương ứng với các đầu việc.",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có bước kiểm tra dịch vụ thực tế sau reload",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kiểm tra sau tác động chỉ dùng 'show interface brief' để xem cổng UP/UP, không kiểm tra route mới có hoạt động không, không ping/kiểm tra dịch vụ, không xác nhận node đã khởi động xong hoàn toàn.",
+     "evidence": "[Check After Change!E4] show interface brief  => UP/UP",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có node dự phòng/cặp redundancy trong phạm vi tác động",
+     "severity": "BLOCKING",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Bảng Affected Nodes chỉ liệt kê duy nhất HNI-AGG01, không có node bắt cặp (peer) hay node dự phòng. Với lệnh `reload`, nếu HNI-AGG01 là một nửa của cặp redundancy thì việc reload không có node còn lại gánh tải sẽ gây mất dịch vụ toàn bộ vùng KV1. CR chưa chứng minh được điều này là an toàn.",
+     "evidence": "C4=HNI-AGG01 - 10.10.2.1 | D4=KV1 | E4=HNI-AGG01 - 10.10.2.1 | F4=KV1",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Thứ tự đặt static route rồi reload ngay chưa được kiểm chứng",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "Route mới được cấu hình xong là reload ngay, không có bước kiểm tra route đã vào bảng định tuyến và đi đúng next-hop trước khi khởi động lại. Nếu route sai, node reload xong sẽ mất kết nối và không thể sửa từ xa, đồng thời không có rollback cho `reload`.",
+     "evidence": "[Execute!E5] ip route-static <IP> 255.255.255.0 10.10.1.1\n  [Execute!E6] reload",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có rollback cho thay đổi định tuyến và reload",
+     "severity": "BLOCKING",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Phần ROLLBACK ghi '(không có)'. Với thay đổi định tuyến, cần lệnh xóa route tương ứng; với reload, cần phương án khôi phục cấu hình nếu node không lên đúng. Việc thiếu rollback khiến sự cố sau tác động không thể hoàn nguyên nhanh.",
+     "evidence": "ROLLBACK (theo thứ tự): (không có)",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có kiểm tra xác nhận route tĩnh mới hoạt động",
+     "severity": "BLOCKING",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Mục tiêu CR là thêm route tĩnh nhưng cả pre-check, post-check lẫn KPI/test đều không kiểm tra bảng định tuyến, không ping/kiểm tra đích đến của prefix mới. Không có bằng chứng route đã được cài và đi đúng next-hop, cũng không phát hiện được nếu route bị sai/không hiệu lực.",
+     "evidence": "[Execute!E5] ip route-static <IP> 255.255.255.0 10.10.1.1",
+     "source": "llm:tests",
+     "votes": "2/2"
+    },
+    {
+     "title": "Test dịch vụ không liên quan tới thay đổi định tuyến",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "Các test RECHARGE ME (SMS/USSD), Voffice, IPMS4 là dịch vụ ứng dụng, không đo được tác động của route tĩnh mới trên HNI-AGG01. Kể cả khi các test này OK cũng không chứng minh route mới hoạt động, và nếu NOK cũng không xác định được có phải do thay đổi mạng hay không.",
+     "evidence": "A5=Hệ thống: RECHARGE ME, Voffice, IPMS4",
+     "source": "llm:tests",
+     "votes": "2/2"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD/thiết kế mạng để biết route tĩnh mới (prefix đích, next-hop 10.10.1.1) phục vụ dịch vụ nào và có ảnh hưởng tới các route hiện hữu không.",
+    "Cần xác nhận HNI-AGG01 có phải node đơn lẻ hay có dự phòng; nếu không dự phòng thì reload sẽ gây mất dịch vụ hoàn toàn trong thời gian khởi động.",
+    "Cần biết thời gian khởi động lại dự kiến của thiết bị để đánh giá cửa sổ tác động có phù hợp.",
+    "Cần làm rõ mục đích của việc reload: cập nhật phần mềm, khắc phục lỗi, hay chỉ để áp cấu hình route mới.",
+    "Giá trị cụ thể của <IP> trong lệnh ip route-static là gì? Cần LLD hoặc yêu cầu cấu hình để xác định.",
+    "Node HNI-AGG01 đang chạy thiết bị hãng nào (Huawei/Cisco/Juniper)? Điều này ảnh hưởng đến cú pháp lệnh rollback và kiểm tra.",
+    "Thời gian dự kiến cho reload là bao lâu? Có cửa sổ bảo trì (maintenance window) được phê duyệt không?",
+    "Có kế hoạch dự phòng hoặc chuyển lưu lượng sang node khác trong thời gian reload không?",
+    "Route tĩnh mới thêm có ảnh hưởng đến các route hiện có hoặc gây xung đột định tuyến không? Cần kiểm tra bảng định tuyến hiện tại.",
+    "Cần LLD để xác định HNI-AGG01 có node bắt cặp redundancy hay không, và nếu có thì node nào giữ vai trò dự phòng."
+   ]
+  },
+  "reasons": [],
+  "tokens": 36098,
+  "calls": 6,
+  "rule_issues": 4,
+  "llm_issues": 7,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 11,
+  "seconds": 16.8
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "structured",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thực hiện hai việc trên node HNI-AGG01: (1) thêm một route tĩnh mới (ip route-static <IP> 255.255.255.0 10.10.1.1) và (2) khởi động lại thiết bị (reload). Đây là thao tác có ảnh hưởng lớn vì reload sẽ làm node ngừng chuyển tiếp lưu lượng trong vài phút, còn route tĩnh mới có thể làm thay đổi hướng đi của một dải địa chỉ. Tài liệu không mô tả rõ dải IP đích, mục đích nghiệp vụ của route mới, cũng như không có phương án hoàn tác cho cả hai lệnh.",
+   "reason_codes": [
+    "DANGEROUS_COMMAND",
+    "INCOMPLETE_DOCS",
+    "MISSING_ROLLBACK",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "HNI-AGG01: lệnh `ip route-static <IP> 255.255.255.0 10.10.1.1` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `ip route-static <IP> 255.255.255.0 10.10.1.1` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E5",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "HNI-AGG01: lệnh `reload` chưa có lệnh hoàn tác tương ứng trong rollback",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không tìm thấy lệnh đảo ngược của `reload` trong cột rollback của HNI-AGG01.",
+     "evidence": "Execute!E6",
+     "source": "rule:XCHK-ROLLBACK-ASYM"
+    },
+    {
+     "title": "Lệnh ghi/thay đổi nằm trong pha kiểm tra",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `shutdown` (SERVICE_IMPACT) không được nằm trong pha Check Before/After. Chuyển sang pha thực thi hoặc thay bằng lệnh show.",
+     "evidence": "RISK-WRITE-IN-CHECK",
+     "source": "rule:RISK-WRITE-IN-CHECK"
+    },
+    {
+     "title": "Reload/reboot khi chưa cô lập lưu lượng",
+     "severity": "BLOCKING",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "HNI-AGG01: `reload` chạy nhưng trước đó chưa có bước cô lập (shutdown cổng, overload/cost cao) trên cùng node. Thêm bước cô lập trước.",
+     "evidence": "RISK-NO-ISOLATION",
+     "source": "rule:RISK-NO-ISOLATION"
+    },
+    {
+     "title": "Mục đích thay đổi ghi lặp lại tên MOP, không nêu nội dung",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Trường 'Mục đích thay đổi' chỉ chép lại đúng tên MOP nên người đọc không biết vì sao phải reload node và thêm route; không có căn cứ phê duyệt cho thao tác nguy hiểm bậc nhất là reload.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Tài liệu tự nhận 'không ảnh hưởng' nhưng có lệnh reload",
+     "severity": "BLOCKING",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Reload thiết bị aggregation sẽ làm gián đoạn mọi luồng lưu lượng đi qua node trong thời gian khởi động lại, mâu thuẫn trực tiếp với khẳng định dự kiến không ảnh hưởng dịch vụ; cần nêu rõ cửa sổ downtime, dịch vụ bị ảnh hưởng và phương án chuyển lưu lượng dự phòng.",
+     "evidence": "Dự kiến không ảnh hưởng",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không nêu node dự phòng/cặp redundancy cho HNI-AGG01",
+     "severity": "BLOCKING",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Lệnh `reload` sẽ làm node ngừng hoạt động; nếu HNI-AGG01 là một nửa của cặp dự phòng hoặc là điểm truyền tải duy nhất thì lưu lượng sẽ bị đứt trong suốt thời gian reload. Bảng thay đổi và tài liệu không chỉ ra node bắt cặp, giao thức dự phòng (VRRP/HSRP/BFD/ECMP...) hay node thay thế, nên không thể đánh giá liệu mất node có được bù đắp hay không.",
+     "evidence": "C4=HNI-AGG01 - 10.10.2.1 | D4=KV1 | E4=HNI-AGG01 - 10.10.2.1 | F4=KV1",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không mô tả đường đi lưu lượng khi CR đang thực hiện dở",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Thứ tự thực hiện là thêm route tĩnh rồi reload ngay. Trong khoảng giữa hai bước, node vẫn chạy nhưng đã có route mới; nếu route này chưa được kiểm chứng hoặc chưa được quảng bá/đồng bộ sang node khác, lưu lượng có thể bị hút vào HNI-AGG01 rồi mất khi reload. CR không mô tả luồng traffic trước/trong/sau tác động nên không xác định được cửa sổ rủi ro.",
+     "evidence": "[Execute!E5] ip route-static <IP> 255.255.255.0 10.10.1.1\n  [Execute!E6] reload",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có bước kiểm tra giữa thêm route và reload",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "Hai thay đổi có mức ảnh hưởng rất khác nhau (thêm route vs reload) nhưng được đặt liền nhau, không có bước xác nhận route đã hoạt động đúng trước khi reload. Nếu route sai, reload sẽ biến lỗi cấu hình thành sự cố mất node, và không có cơ hội phát hiện trước khi mất kết nối.",
+     "evidence": "THAY ĐỔI (theo thứ tự): \n  [Execute!E5] ip route-static <IP> 255.255.255.0 10.10.1.1\n  [Execute!E6] reload",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Rollback rỗng nên không thể khôi phục nếu reload thất bại",
+     "severity": "BLOCKING",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Ngoài việc thiếu lệnh hoàn tác cho từng câu lệnh, việc rollback không có nội dung nghĩa là nếu node không lên lại được hoặc route mới gây lỗi, không có quy trình đưa node về trạng thái ban đầu. Với một node aggregation, điều này làm tăng thời gian gián đoạn và có thể ảnh hưởng đến các node phụ thuộc.",
+     "evidence": "ROLLBACK (theo thứ tự): (không có)",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có kiểm tra xác nhận route tĩnh sau khi thêm",
+     "severity": "BLOCKING",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Sau khi chạy lệnh ip route-static, MOP chỉ kiểm tra show interface brief (trạng thái cổng), không kiểm tra bảng định tuyến, không ping/kiểm tra next-hop 10.10.1.1. Như vậy không có bằng chứng route đã được cài đúng và hoạt động.",
+     "evidence": "[Execute!E5] ip route-static <IP> 255.255.255.0 10.10.1.1",
+     "source": "llm:tests",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có tiêu chí thành công cho lệnh reload",
+     "severity": "BLOCKING",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Lệnh reload không kèm tiêu chí xác nhận node khởi động lại thành công (thời gian uptime, trạng thái dịch vụ, log khởi động). Kiểm tra sau chỉ show interface brief => UP/UP không đủ để khẳng định reload đã hoàn tất đúng và không gây gián đoạn.",
+     "evidence": "[Execute!E6] reload",
+     "source": "llm:tests",
+     "votes": "2/2"
+    },
+    {
+     "title": "Test dịch vụ không liên quan đến thay đổi",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Các test RECHARGE ME, Voffice, IPMS4 là dịch vụ ứng dụng, không kiểm tra trực tiếp tác động của route tĩnh/reload trên HNI-AGG01. Kết quả các test này có thể OK nhưng không chứng minh thay đổi mạng đã thành công.",
+     "evidence": "Hệ thống: RECHARGE ME, Voffice, IPMS4",
+     "source": "llm:tests",
+     "votes": "2/2"
+    },
+    {
+     "title": "Kết quả mong muốn không đo lường được",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Nhiều mục 'Kết quả mong muốn' chỉ ghi 'thành công' hoặc 'UP/UP' mà không có ngưỡng định lượng (ví dụ: ping thành công bao nhiêu gói, độ trễ tối đa, tỷ lệ mất gói). Không thể đánh giá khách quan là đạt hay không.",
+     "evidence": "I8=- Lấy Mật Khẩu thành công",
+     "source": "llm:tests",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không kiểm tra dịch vụ bị ảnh hưởng trực tiếp bởi route mới",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Không có bước kiểm tra lưu lượng đi qua dải <IP>/24 sau khi thêm route, cũng không xác nhận next-hop 10.10.1.1 reachable. Nếu route sai, dịch vụ phụ thuộc dải này có thể hỏng mà không được phát hiện.",
+     "evidence": "[Check After Change!E4] show interface brief  => UP/UP",
+     "source": "llm:tests",
+     "votes": "2/2"
+    }
+   ],
+   "dropped_unverified_issues": 1,
+   "uncertainties": [
+    "Cần LLD/thiết kế định tuyến để biết dải <IP> đích, next-hop 10.10.1.1 có đúng thiết kế và có trùng với route hiện hữu không.",
+    "Cần biết HNI-AGG01 có node dự phòng/định tuyến thay thế để đánh giá mức độ gián đoạn khi reload.",
+    "Cần xác nhận cửa sổ bảo trì được phê duyệt và thời lượng downtime dự kiến của node.",
+    "Cần làm rõ vì sao phải reload thay vì chỉ commit cấu hình route tĩnh.",
+    "Cần LLD/cấu hình hiện tại để xác nhận prefix đích thực sự của route mới (bảng chỉ ghi <IP> 255.255.255.0) và next-hop 10.10.1.1 có tồn tại, có dự phòng không.",
+    "Cần biết HNI-AGG01 có phải thiết bị đơn (không có thiết bị dự phòng) hay không, để đánh giá mức độ gián đoạn khi reload.",
+    "Cần xác nhận cửa sổ bảo trì được phê duyệt và thời gian downtime cho phép của node này.",
+    "Cần làm rõ mối liên hệ giữa kịch bản 'Định tuyến dải VDI VTT' trong hướng dẫn và route thực tế sẽ thêm trên HNI-AGG01.",
+    "Cần LLD/tài liệu thiết kế để biết HNI-AGG01 có node dự phòng hay không, giao thức dự phòng nào đang dùng, và thời gian hội tụ khi node reload.",
+    "Cần biết route tĩnh mới trỏ đến 10.10.1.1 phục vụ dải nào, có trùng với route động/route hiện hữu không, và có được quảng bá sang các node khác không."
+   ]
+  },
+  "reasons": [],
+  "tokens": 36024,
+  "calls": 6,
+  "rule_issues": 4,
+  "llm_issues": 11,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 7,
+  "seconds": 16.8
+ },
+ {
+  "cr": "CR_CASE_FOLDER_OK_01",
+  "strategy": "structured",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này tạo mới một VLAN có số hiệu 702 trên node HNI-AGG01, sau đó tạo interface Vlan702 (cổng logic lớp 3) trên chính node đó. Đây là thao tác thêm cấu hình VLAN mới, không đụng tới các VLAN hay interface đang chạy. Mục đích nghiệp vụ (dùng VLAN 702 để làm gì, gán IP ra sao, kết nối tới đâu) không được mô tả trong tài liệu.",
+   "reason_codes": [
+    "DANGEROUS_COMMAND",
+    "MISSING_ROLLBACK"
+   ],
+   "issues": [
+    {
+     "title": "Lệnh tạo interface Vlan702 thiếu địa chỉ IP và trạng thái",
+     "severity": "MAJOR",
+     "category": "DANGEROUS_COMMAND",
+     "detail": "Bảng thay đổi chỉ có 'interface Vlan702' mà không kèm ip address, không 'undo shutdown', không mô tả VLAN 702 thuộc interface vật lý/uplink nào. Một interface VLAN không có IP sẽ không mang lưu lượng, nên CR không đạt được mục đích 'ADD VLAN' theo tên MOP; đồng thời không rõ đây là cố ý (chỉ tạo VLAN chờ) hay thiếu bước.",
+     "evidence": "[Execute!E6] interface Vlan702",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Rollback không đúng thứ tự ngược và có lệnh thừa/không hợp lệ",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Thay đổi theo thứ tự: tạo vlan 702 rồi vào interface Vlan702. Rollback ghi 'undo vlan 702' trước rồi mới 'undo interface Vlan702' — sai nguyên tắc thứ tự ngược (phải xoá interface trước khi xoá VLAN). Trên nhiều dòng thiết bị, 'undo vlan 702' khi interface Vlan702 còn tồn tại sẽ bị từ chối hoặc để lại interface mồ côi; còn 'undo interface Vlan702' thường không phải cú pháp hợp lệ (interface Vlan702 tự mất khi VLAN bị xoá). Cần xác nhận theo vendor thực tế.",
+     "evidence": "[Execute!L5] undo vlan 702",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Tài liệu MOP thiếu thông tin mục đích và tham số",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Sheet MOP info chỉ lặp lại mã/tên MOP ở cột Mục đích thay đổi, không nêu VLAN 702 phục vụ dịch vụ gì; sheet nhân sự để trống tên người thực hiện; sheet Materials/Expediency toàn N/A. Thiếu các thông tin này khiến không thể đánh giá phạm vi ảnh hưởng thực tế và không có đầu mối chịu trách nhiệm khi sự cố.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.ADD VLAN 702 TO HNI-AGG01",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có kiểm tra xác nhận VLAN 702 được tạo và hoạt động",
+     "severity": "BLOCKING",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Thay đổi chính là tạo VLAN 702 và interface Vlan702, nhưng cả kiểm tra trước và sau đều không có lệnh xem cấu hình/trạng thái VLAN hay interface Vlan702. Vì vậy không có bằng chứng thay đổi đã thành công, cũng không phát hiện được nếu lệnh tạo VLAN/interface bị lỗi hoặc thiếu cấu hình (ví dụ thiếu IP, thiếu cổng thành viên).",
+     "evidence": "[Execute!E5] vlan 702\n[Execute!E6] interface Vlan702",
+     "source": "llm:tests",
+     "votes": "2/2"
+    },
+    {
+     "title": "Checklist ping không gắn với node/VLAN tác động",
+     "severity": "MINOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Checklist chỉ ping 10.240.175.156 và 10.240.175.254 từ PC công ty, không nêu các địa chỉ này thuộc VLAN 702 hay đi qua HNI-AGG01, nên không chứng minh được thay đổi có hiệu lực và cũng không phát hiện được sự cố chỉ ảnh hưởng VLAN mới.",
+     "evidence": "C2=ping 10.240.175.156 | D2=Ping thành công trước và sau quá trình cắt chuyển (nếu FE không có kết nối để ping thì nhờ FOIP ping)",
+     "source": "llm:tests",
+     "votes": "2/2"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "VLAN 702 dùng cho dịch vụ/hệ thống nào, có cần IP address và subnet cụ thể không (cần LLD).",
+    "VLAN 702 sẽ được gán vào cổng vật lý/uplink nào, trunk hay access (cần LLD).",
+    "VLAN ID 702 có đang tồn tại hoặc trùng với VLAN khác trên HNI-AGG01 không (cần show vlan trên thiết bị).",
+    "Cú pháp rollback đúng theo vendor thiết bị (Huawei/Cisco/Juniper) là gì; 'undo interface Vlan702' có hợp lệ không.",
+    "Node HNI-AGG01 là thiết bị gì (vendor/model) để xác nhận cú pháp lệnh trong bảng.",
+    "Có cần cấu hình thêm VRRP/HSRP, route, hoặc ACL đi kèm interface Vlan702 không.",
+    "VLAN 702 dùng cho dịch vụ gì, gán vào cổng nào, có cần địa chỉ IP hay không — cần LLD/thiết kế mạng để xác nhận.",
+    "VLAN 702 đã tồn tại trên HNI-AGG01 hay chưa — nếu đã tồn tại thì rollback 'undo vlan 702' sẽ phá cấu hình hiện hữu.",
+    "Node HNI-AGG01 (10.10.2.1) đang chạy vendor nào (Huawei/Cisco/Juniper) để xác nhận cú pháp 'vlan 702' / 'interface Vlan702' / 'undo' là đúng.",
+    "Có cần cấu hình VRRP/HSRP, STP, hoặc trunk uplink cho VLAN 702 không — cần LLD."
+   ]
+  },
+  "reasons": [],
+  "tokens": 35902,
+  "calls": 6,
+  "rule_issues": 0,
+  "llm_issues": 5,
+  "dropped_contradicted": 1,
+  "dropped_unconfirmed": 11,
+  "seconds": 13.5
+ },
+ {
+  "cr": "CR_CASE_FOLDER_OK_01",
+  "strategy": "structured",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này tạo mới một VLAN có số hiệu 702 trên node HNI-AGG01, sau đó tạo interface Vlan702 (cổng logic lớp 3) trên chính node đó. Đây là thao tác thêm cấu hình mới, không sửa/xóa cấu hình đang chạy, nên về lý thuyết ít rủi ro cho dịch vụ hiện hữu. Tuy nhiên CR chưa nói VLAN 702 dùng để làm gì, gán vào cổng nào, đặt IP ra sao và định tuyến/peering thế nào nên chưa thể khẳng định mục đích thực sự của thay đổi.",
+   "reason_codes": [
+    "INCOMPLETE_DOCS",
+    "MISSING_ROLLBACK"
+   ],
+   "issues": [
+    {
+     "title": "Mục đích thay đổi trong tài liệu MOP bị bỏ trống",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Cột 'Mục đích thay đổi' (H4) trong sheet MOP info chỉ lặp lại đúng tên MOP, không nêu VLAN 702 phục vụ dịch vụ/khách hàng nào, dải địa chỉ nào, kết nối tới đâu. Người thực hiện không có cơ sở để xác nhận cấu hình đúng, và người kiểm tra không biết phải test gì ngoài ping/route.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.ADD VLAN 702 TO HNI-AGG01",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Rollback gỡ VLAN trước interface Vlan",
+     "severity": "MAJOR",
+     "category": "MISSING_ROLLBACK",
+     "detail": "Thứ tự rollback đang là 'undo vlan 702' rồi mới 'undo interface Vlan702'. Trên thiết bị, gỡ VLAN trước khi gỡ interface Vlan có thể để lại interface logic trỏ tới VLAN không còn tồn tại, gây trạng thái cấu hình không nhất quán và làm bước rollback tiếp theo/kiểm tra sau rollback không phản ánh đúng trạng thái ban đầu. Rollback phải là đảo ngược đúng thứ tự thay đổi (gỡ interface Vlan trước, rồi gỡ VLAN).",
+     "evidence": "[Execute!L5] undo vlan 702\n[Execute!L6] undo interface Vlan702",
+     "source": "llm:safety",
+     "votes": "2/2"
+    }
+   ],
+   "dropped_unverified_issues": 4,
+   "uncertainties": [
+    "VLAN 702 dùng cho dịch vụ/khách hàng nào, dải địa chỉ IP nào, VRF nào — cần LLD hoặc yêu cầu dịch vụ (PYC) để xác nhận.",
+    "Interface Vlan702 sẽ gán cổng vật lý nào (access/trunk), có cần cấu hình VRRP/OSPF/BGP hay không — cần LLD.",
+    "Node HNI-AGG01 là thiết bị hãng nào (Huawei/Cisco/Juniper) để chọn đúng cú pháp lệnh; bảng đang dùng cú pháp kiểu Huawei nhưng tài liệu KPI liệt kê cả ba hãng.",
+    "Có cần thông báo tới các đơn vị liên quan (FO, chủ dịch vụ) trước khi thực hiện hay không — tài liệu MOP không nêu.",
+    "Thời điểm thực hiện và cửa sổ bảo dưỡng chưa được ghi trong tài liệu — cần xác nhận với đơn vị vận hành.",
+    "Cần LLD/thiết kế để biết VLAN 702 dùng cho dịch vụ nào, gán vào cổng nào, có cần địa chỉ IP và VRF nào không.",
+    "Cần xác nhận thiết bị HNI-AGG01 là Huawei hay vendor khác để đánh giá cú pháp 'undo vlan'/'undo interface' và hành vi xóa VLAN kèm interface.",
+    "Cần biết cửa sổ bảo dưỡng và mức độ ảnh hưởng dịch vụ đã được phê duyệt, vì tài liệu không nêu thời gian thực hiện.",
+    "Cần làm rõ vì sao kiểm tra trước/sau chỉ có interface brief và BGP summary, trong khi KPI yêu cầu đo băng thông, CPU, quang, delay, CRC.",
+    "Cần LLD/thiết kế mạng để biết VLAN 702 được dùng cho dịch vụ nào, gắn với cổng/uplink nào và có node đối tác (bắt cặp) nào không."
+   ]
+  },
+  "reasons": [],
+  "tokens": 35848,
+  "calls": 6,
+  "rule_issues": 0,
+  "llm_issues": 2,
+  "dropped_contradicted": 2,
+  "dropped_unconfirmed": 14,
+  "seconds": 13.8
+ }
+]

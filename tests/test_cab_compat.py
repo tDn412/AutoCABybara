@@ -200,3 +200,94 @@ def test_cr_simulate_scenario(client: TestClient):
     )
     assert sim_resp.status_code == 200
     assert "id" in sim_resp.json()
+
+
+def test_cr_check_before_evaluations_endpoint(client: TestClient):
+    client.post(
+        "/api/sync",
+        headers={"Host": "127.0.0.1:8000", "Origin": "http://127.0.0.1:8000", "X-CAB-Demo": "1"},
+    )
+    crs = client.get("/api/crs").json()
+    valid_cr = next((c for c in crs if not c.get("sync_error")), None)
+    if not valid_cr:
+        pytest.skip("No valid CR folder available for test")
+
+    cr_id = valid_cr["id"]
+    eval_resp = client.get(f"/api/crs/{cr_id}/check-before-evaluations")
+    assert eval_resp.status_code == 200
+    data = eval_resp.json()
+    assert data["cr_id"] == cr_id
+    assert "total_steps" in data
+    assert "items" in data
+
+    post_resp = client.post(f"/api/crs/{cr_id}/check-before-evaluations/evaluate")
+    assert post_resp.status_code == 200
+    assert post_resp.json()["cr_id"] == cr_id
+
+
+# ---------------------------------------------------------------------------
+# BO decision: DUYỆT / KHÔNG DUYỆT
+# ---------------------------------------------------------------------------
+
+POST_HEADERS = {"Host": "127.0.0.1:8000", "Origin": "http://127.0.0.1:8000", "X-CAB-Demo": "1"}
+
+
+def _decision_target(client: TestClient):
+    client.post("/api/sync", headers=POST_HEADERS)
+    crs = client.get("/api/crs").json()
+    cr = next(c for c in crs if not c.get("sync_error"))
+    detail = client.get(f"/api/crs/{cr['id']}").json()
+    return cr["id"], detail
+
+
+def _decide(client, cr_id, detail, **extra):
+    body = {"file_hash": detail["mop"]["hash"], "run_id": None,
+            "source_revision": detail["snapshot"]["source_revision"], **extra}
+    return client.post(f"/api/crs/{cr_id}/review", json=body, headers=POST_HEADERS)
+
+
+def test_reject_requires_reason_code_and_note(client: TestClient):
+    cr_id, detail = _decision_target(client)
+    assert _decide(client, cr_id, detail, decision="REJECTED", note="Thiếu rollback").status_code == 400
+    assert _decide(client, cr_id, detail, decision="REJECTED", reason_codes=["NOPE"], note="Thiếu rollback").status_code == 400
+    assert _decide(client, cr_id, detail, decision="REJECTED", reason_codes=["MISSING_ROLLBACK"], note="x").status_code == 400
+    ok = _decide(client, cr_id, detail, decision="REJECTED", reason_codes=["MISSING_ROLLBACK"], note="Thiếu rollback bước 5")
+    assert ok.status_code == 200 and ok.json()["saved"] is True
+
+
+def test_approve_blocked_without_current_advisory(client: TestClient):
+    cr_id, detail = _decision_target(client)
+    response = _decide(client, cr_id, detail, decision="APPROVED", note="")
+    assert response.status_code == 409
+    assert "AutoCAB" in response.json()["detail"]
+
+
+def test_unknown_decision_rejected_and_reasons_listed(client: TestClient):
+    cr_id, detail = _decision_target(client)
+    assert _decide(client, cr_id, detail, decision="MAYBE", note="abc").status_code == 400
+    assert "MISSING_ROLLBACK" in client.get("/api/review-reasons").json()
+
+
+def test_reject_queues_gnoc_return_and_netchat_notice_once(client: TestClient, monkeypatch):
+    from app.notify import outbox as ob
+    sent = []
+    monkeypatch.setattr(ob, "_post", lambda url, payload, token: sent.append((url, payload)) or 200)
+    monkeypatch.setenv("AUTOCAB_GNOC_RETURN_URL", "http://gnoc.test/return")
+    monkeypatch.delenv("AUTOCAB_NETCHAT_FLOW_URL", raising=False)
+    cr_id, detail = _decision_target(client)
+    for _ in range(2):  # a repeated click must not double-send
+        r = _decide(client, cr_id, detail, decision="REJECTED", reason_codes=["WRONG_WINDOW"], note="Sai khung giờ")
+        assert r.status_code == 200
+    rows = {row["kind"]: row for row in client.get(f"/api/crs/{cr_id}/outbox").json()}
+    assert rows["GNOC_RETURN"]["status"] == "SENT"
+    assert rows["NETCHAT_NOTIFY"]["status"] == "NOT_CONFIGURED"
+    assert len(sent) == 1
+    payload = sent[0][1]
+    assert payload["event"] == "CR_RETURNED" and payload["reasons"][0]["code"] == "WRONG_WINDOW"
+    assert "token" not in str(payload).lower()
+
+
+def test_approve_does_not_notify(client: TestClient):
+    cr_id, detail = _decision_target(client)
+    _decide(client, cr_id, detail, decision="APPROVED", note="")
+    assert client.get(f"/api/crs/{cr_id}/outbox").json() == []

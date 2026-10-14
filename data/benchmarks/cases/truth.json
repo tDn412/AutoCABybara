@@ -1,0 +1,287 @@
+{
+ "CR_BM_M01": {
+  "defect": "rollback_removed",
+  "description": "BM-AGG02 không có rollback",
+  "anchors": [
+   [
+    "bm-agg02",
+    "rollback"
+   ]
+  ]
+ },
+ "CR_BM_M02": {
+  "defect": "rollback_wrong",
+  "description": "BM-PE01 rollback dùng next-hop sai",
+  "anchors": [
+   [
+    "bm-pe01",
+    "rollback"
+   ],
+   [
+    "bm-pe01",
+    "hoàn tác"
+   ]
+  ]
+ },
+ "CR_BM_M03": {
+  "defect": "expected_nexthop_copy_paste",
+  "description": "BM-AGG02 kỳ vọng next-hop của AGG01",
+  "anchors": [
+   [
+    "bm-agg02",
+    "next-hop"
+   ],
+   [
+    "10.1.9.5",
+    "bm-agg02"
+   ]
+  ]
+ },
+ "CR_BM_M04": {
+  "defect": "after_check_wrong_vrf",
+  "description": "BM-PE02 kiểm sau sai VRF",
+  "anchors": [
+   [
+    "bm-pe02",
+    "vrf"
+   ]
+  ]
+ },
+ "CR_BM_M05": {
+  "defect": "health_check_missing",
+  "description": "BM-PE02 thiếu health-check",
+  "anchors": [
+   [
+    "bm-pe02",
+    "health"
+   ],
+   [
+    "bm-pe02",
+    "kiểm tra trước"
+   ],
+   [
+    "bm-pe02",
+    "kiểm tra sau"
+   ]
+  ]
+ },
+ "CR_BM_M06": {
+  "defect": "reload_no_isolation",
+  "description": "reload không cô lập trên BM-AGG01",
+  "anchors": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ "CR_BM_M07": {
+  "defect": "placeholder",
+  "description": "tham số mẫu <NEXT-HOP> chưa thay",
+  "anchors": [
+   [
+    "<next-hop>"
+   ],
+   [
+    "next-hop",
+    "chưa thay"
+   ],
+   [
+    "placeholder"
+   ]
+  ]
+ },
+ "CR_BM_M08": {
+  "defect": "remove_before_add",
+  "description": "BM-AGG01 xoá tuyến cũ trước khi thêm tuyến mới",
+  "anchors": [
+   [
+    "bm-agg01",
+    "trước khi thêm"
+   ],
+   [
+    "bm-agg01",
+    "xoá tuyến cũ"
+   ],
+   [
+    "bm-agg01",
+    "xóa tuyến cũ"
+   ],
+   [
+    "bm-agg01",
+    "xoá trước"
+   ],
+   [
+    "bm-agg01",
+    "xóa trước"
+   ]
+  ]
+ },
+ "CR_BM_M09": {
+  "defect": "test_unrelated",
+  "description": "ca test không nhắc tới prefix 10.50",
+  "anchors": [
+   [
+    "test",
+    "prefix"
+   ],
+   [
+    "formtest",
+    "prefix"
+   ],
+   [
+    "ca test",
+    "10.50"
+   ]
+  ]
+ },
+ "CR_BM_M10": {
+  "defect": "no_precheck_in_execute",
+  "description": "BM-PE01 không có kiểm tra tuyến trước khi đổi",
+  "anchors": [
+   [
+    "bm-pe01",
+    "kiểm tra trước"
+   ],
+   [
+    "bm-pe01",
+    "check trước"
+   ],
+   [
+    "bm-pe01",
+    "tiền kiểm"
+   ],
+   [
+    "bm-pe01",
+    "trước khi đổi"
+   ],
+   [
+    "bm-pe01",
+    "kiểm tra trạng thái"
+   ]
+  ]
+ },
+ "CR_BM_M11": {
+  "defect": "manual_step",
+  "description": "bước thủ công đấu nối dây chen vào",
+  "anchors": [
+   [
+    "đấu nối dây"
+   ],
+   [
+    "thủ công"
+   ]
+  ]
+ },
+ "CR_BM_M13": {
+  "defect": "title_contradicts_action",
+  "description": "tiêu đề nói REMOVE nhưng lệnh thêm tuyến",
+  "anchors": [
+   [
+    "tiêu đề",
+    "remove"
+   ],
+   [
+    "tiêu đề",
+    "xoá"
+   ],
+   [
+    "tiêu đề",
+    "xóa"
+   ],
+   [
+    "tiêu đề",
+    "mâu thuẫn"
+   ],
+   [
+    "tên cr",
+    "remove"
+   ],
+   [
+    "remove route"
+   ],
+   [
+    "tiêu đề",
+    "không khớp"
+   ]
+  ]
+ },
+ "CR_BM_M14": {
+  "defect": "prefix_typo_one_node",
+  "description": "BM-PE02 dùng prefix 10.5.0.0/16 khác các node khác",
+  "anchors": [
+   [
+    "10.5.0.0"
+   ],
+   [
+    "bm-pe02",
+    "prefix"
+   ]
+  ]
+ },
+ "CR_BM_M15": {
+  "defect": "mask_differs_one_node",
+  "description": "BM-AGG02 dùng mask /24 khác các node khác",
+  "anchors": [
+   [
+    "/24"
+   ],
+   [
+    "bm-agg02",
+    "mask"
+   ],
+   [
+    "bm-agg02",
+    "độ dài"
+   ]
+  ]
+ },
+ "CR_BM_M16": {
+  "defect": "node_missing_in_affected_list",
+  "description": "BM-PE02 thiếu trong danh sách node ảnh hưởng",
+  "anchors": [
+   [
+    "bm-pe02",
+    "affected"
+   ],
+   [
+    "bm-pe02",
+    "danh sách node"
+   ],
+   [
+    "bm-pe02",
+    "không được liệt kê"
+   ],
+   [
+    "bm-pe02",
+    "khai báo"
+   ],
+   [
+    "bm-pe02",
+    "thiếu trong"
+   ],
+   [
+    "bm-pe02",
+    "danh sách"
+   ]
+  ]
+ },
+ "CR_BM_M12": {
+  "defect": "change_in_default_table",
+  "description": "BM-PE01 đổi ở bảng mặc định nhưng kiểm tra ở VRF CORE",
+  "anchors": [
+   [
+    "bm-pe01",
+    "vrf"
+   ],
+   [
+    "bm-pe01",
+    "bảng"
+   ]
+  ]
+ },
+ "CR_BM_BASE": {
+  "defect": null,
+  "description": "clean base",
+  "anchors": []
+ }
+}

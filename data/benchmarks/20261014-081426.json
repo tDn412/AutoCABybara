@@ -1,0 +1,1192 @@
+[
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "global",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.9,
+   "summary": "Hồ sơ chưa đủ an toàn để phê duyệt: thiếu thời gian bảo trì, thiếu nhân sự thực hiện, và các bước kiểm tra/rollback không khớp với thay đổi trên nhiều node. Đặc biệt có dấu hiệu cấu hình sai (định tuyến /16 nhưng dùng mặt nạ /24) và rollback không đưa hệ thống về đúng trạng thái ban đầu.",
+   "reason_codes": [
+    "MISSING_ROLLBACK",
+    "INCOMPLETE_DOCS",
+    "CONFLICT",
+    "DANGEROUS_COMMAND",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "Thiếu thời gian cửa sổ bảo trì",
+     "severity": "BLOCKING",
+     "detail": "CR không nêu thời gian bắt đầu/kết thúc thực hiện, nên không thể xác nhận thay đổi nằm trong khung bảo trì được duyệt.",
+     "evidence": "MOP Manual không thực hiện nhập tham số"
+    },
+    {
+     "title": "Không có nhân sự thực hiện",
+     "severity": "BLOCKING",
+     "detail": "Bảng nhân sự thực hiện chỉ có dòng trống, không xác định ai thực hiện, ai giám sát, không đủ điều kiện triển khai.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Rollback không khôi phục đúng trạng thái ban đầu",
+     "severity": "BLOCKING",
+     "detail": "Trên PDL9103DCS01/02, rollback thêm lại route Vlan10/Vlan910 và xóa route Vlan900/Vlan901, nhưng không khôi phục các route Vlan900/Vlan901 vốn có trước đó; cấu hình sau rollback khác trạng thái ban đầu.",
+     "evidence": "L54=ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1"
+    },
+    {
+     "title": "Sai mặt nạ định tuyến /16 so với /24",
+     "severity": "BLOCKING",
+     "detail": "Lệnh set dst 10.136.0.0 255.255.0.0 là /16, nhưng các lệnh khác dùng 10.136.0.0/16; nếu thiết bị hiểu là /24 sẽ tạo route sai, gây mất kết nối.",
+     "evidence": "E41=set dst 10.136.0.0 255.255.0.0"
+    },
+    {
+     "title": "Kiểm tra trước/sau không khớp VRF",
+     "severity": "MAJOR",
+     "detail": "Trên PDL9103BYP03/04, lệnh kiểm tra dùng vrf OUTSIDE trong khi thay đổi thực hiện trong VRF_IPMS_CORE, nên không xác nhận được route đã thêm.",
+     "evidence": "E120=show ip route 10.136.0.0/16 longer-prefixes vrf OUTSIDE"
+    },
+    {
+     "title": "Thiếu bước kiểm tra sau trên PDL9103IFW09",
+     "severity": "MAJOR",
+     "detail": "Node PDL9103IFW09 có thay đổi static route nhưng không có bước kiểm tra sau tương ứng trong sheet Execute.",
+     "evidence": "A48=29 | E48=get router info routing-table details 10.136.0.0/16"
+    },
+    {
+     "title": "Thiếu bước kiểm tra trước trên PDL9103FWD03",
+     "severity": "MAJOR",
+     "detail": "Node PDL9103FWD03 thực hiện sửa static route 955 nhưng không có bước kiểm tra trước khi thay đổi.",
+     "evidence": "A86=1 | B86=PDL9103FWD03 - 10.56.53.12"
+    },
+    {
+     "title": "Rollback PDL9103FWD03 không khôi phục comment gốc",
+     "severity": "MAJOR",
+     "detail": "Rollback đặt lại gateway/device nhưng không khôi phục comment gốc của static route 955, có thể làm sai nhãn định tuyến.",
+     "evidence": "L90=set comment \"VRF_PVN_OAM\""
+    },
+    {
+     "title": "Thiếu kiểm tra KPI sau tác động",
+     "severity": "MAJOR",
+     "detail": "KPI yêu cầu so sánh sau tác động với 24h trước và cùng thời điểm tuần trước nhưng không có kết quả/ngưỡng cụ thể cho từng node.",
+     "evidence": "I4=Link không thăng giáng lưu lượng bất thường quá 50%, không vượt ngưỡng"
+    },
+    {
+     "title": "Danh sách node không thống nhất",
+     "severity": "MAJOR",
+     "detail": "Sheet Affected Nodes có 10 node nhưng phần tham số IP chỉ liệt kê 8 node, thiếu PDL9103IFW09 và PDL9103FWD03.",
+     "evidence": "B12=9 | C12=PDL9103IFW09 - 10.255.125.1"
+    },
+    {
+     "title": "Thiếu thông tin rollback cho bước đấu nối vật lý",
+     "severity": "MAJOR",
+     "detail": "Bước FT thực hiện đấu nối dây không có phương án rollback tương ứng.",
+     "evidence": "E14=# FT thực hiện đấu nối dây"
+    },
+    {
+     "title": "Thiếu thông tin node ảnh hưởng",
+     "severity": "MINOR",
+     "detail": "Mục 'Node mạng ảnh hưởng' trong thông tin chung bỏ trống, không xác nhận phạm vi ảnh hưởng.",
+     "evidence": "B7=1.2 | C7=Node mạng ảnh hưởng (Nếu có)"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần xác nhận thời gian cửa sổ bảo trì và thời lượng dự kiến",
+    "Cần xác nhận nhân sự thực hiện/giám sát cụ thể",
+    "Cần LLD/thiết kế để xác nhận VRF, next-hop và mặt nạ định tuyến đúng",
+    "Cần xác nhận trạng thái cấu hình ban đầu của các route Vlan900/Vlan901 trên PDL9103DCS01/02",
+    "Cần xác nhận comment gốc của static route 955 trên PDL9103FWD03"
+   ]
+  },
+  "reasons": [],
+  "calls": 1,
+  "seconds": 9.2
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "global",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.82,
+   "summary": "Hồ sơ chưa đủ an toàn để phê duyệt: thiếu thời gian bảo trì/khung giờ, thiếu nhân sự thực hiện và người phê duyệt, đồng thời có dấu hiệu mâu thuẫn giữa các bước kiểm tra trước và sau tác động trên một số node. Cần bổ sung và làm rõ trước khi thực hiện.",
+   "reason_codes": [
+    "INCOMPLETE_DOCS",
+    "MISSING_ROLLBACK",
+    "CONFLICT",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "Thiếu khung thời gian bảo trì",
+     "severity": "BLOCKING",
+     "detail": "CR không nêu thời gian bắt đầu/kết thúc, khung giờ bảo trì hay cửa sổ thay đổi, nên không thể xác nhận thay đổi được thực hiện đúng thời điểm an toàn.",
+     "evidence": "MOP Manual không thực hiện nhập tham số"
+    },
+    {
+     "title": "Thiếu nhân sự thực hiện và phê duyệt",
+     "severity": "BLOCKING",
+     "detail": "Sheet Change Executors chỉ có một dòng với đơn vị và vai trò 'Thực hiện' nhưng không có họ tên, chuyên môn; không có người phê duyệt LĐP cụ thể. Không xác định được ai chịu trách nhiệm thực hiện và ai phê duyệt.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Rollback không khớp với thay đổi trên nhiều node",
+     "severity": "BLOCKING",
+     "detail": "Trên PDL9103DCS01/DCS02, lệnh thay đổi thêm route qua Vlan900/Vlan901 nhưng rollback lại xóa route qua Vlan10/Vlan910 và thêm lại route Vlan900/Vlan901, không phải đảo ngược chính xác cấu hình đã thêm. Trên PDL9103BYP03/BYP04, rollback cũng không khớp với các route Vlan56/Vlan41/Vlan917/Vlan910 đã thay đổi.",
+     "evidence": "L56=no ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL"
+    },
+    {
+     "title": "Mâu thuẫn kết quả kiểm tra trước và sau",
+     "severity": "MAJOR",
+     "detail": "Cùng một node PDL9103DCS01, bước check trước yêu cầu 'Có route về next-hop 10.56.53.12' nhưng bước check sau lại yêu cầu 'Có route về next-hop 10.240.242.2', trong khi lệnh thay đổi lại thêm route qua Vlan900 10.240.242.2. Cần làm rõ next-hop đúng.",
+     "evidence": "F52=Có route về next-hop 10.56.53.12"
+    },
+    {
+     "title": "Thiếu tham số cho nhiều bước",
+     "severity": "MAJOR",
+     "detail": "Nhiều bước trong sheet Execute không có tham số hoặc nội dung mô tả (ví dụ các dòng 7, 11, 14, 15, 25, 28, 31, 47, 50, 61, 64, 68, 85, 102, 123, 144, 158), khiến không thể xác định hành động cụ thể.",
+     "evidence": "A11=7 | D11=Khai báo"
+    },
+    {
+     "title": "Thiếu thông tin node mạng liên quan",
+     "severity": "MAJOR",
+     "detail": "Sheet Affected Nodes có cột 'Tên node mạng liên quan' nhưng giá trị chỉ là số thứ tự (1,2,3...), không phải tên node, nên không xác định được quan hệ phụ thuộc giữa các node.",
+     "evidence": "E4=1"
+    },
+    {
+     "title": "Thiếu thông tin nhân sự cross-check",
+     "severity": "MINOR",
+     "detail": "CR có nhân sự cross-check tại đơn vị nhưng không nêu rõ vai trò, thời điểm và nội dung cross-check, khó đảm bảo kiểm tra chéo được thực hiện.",
+     "evidence": "duongvt3@viettel.com.vn"
+    },
+    {
+     "title": "KPI kiểm tra chưa đầy đủ",
+     "severity": "MINOR",
+     "detail": "KPI yêu cầu lấy CPU, MEM nhưng sheet IP KPI checking còn nhiều ô trống và ngưỡng so sánh chưa rõ ràng cho từng node.",
+     "evidence": "Lấy KPI CPU, MEM"
+    },
+    {
+     "title": "Thiếu thông tin vendor/thiết bị",
+     "severity": "MINOR",
+     "detail": "Sheet Materials & Devices ghi N/A toàn bộ, không xác định được thiết bị/vật tư cần thiết cho thay đổi.",
+     "evidence": "D4=N/A | E4=N/A | F4=N/A | G4=N/A"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần xác nhận khung thời gian bảo trì và thời lượng dự kiến của CR",
+    "Cần xác nhận danh sách nhân sự thực hiện, cross-check và người phê duyệt LĐP",
+    "Cần xác nhận next-hop đúng cho từng node DCS01/DCS02 và các node BYP03/BYP04",
+    "Cần xác nhận rollback đã được kiểm thử và khớp với từng lệnh thay đổi",
+    "Cần xác nhận các bước còn thiếu tham số/mô tả trong sheet Execute"
+   ]
+  },
+  "reasons": [],
+  "calls": 1,
+  "seconds": 8.7
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "blocks+global",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.9,
+   "summary": "CR này chưa đủ an toàn để phê duyệt: kế hoạch thực thi (sheet Execute) thiếu rollback cho nhiều bước cấu hình chính, thiếu kiểm tra trước/sau cho một số node, và có mâu thuẫn về phạm vi ảnh hưởng dịch vụ. Cần bổ sung đầy đủ rollback tương ứng từng bước, kiểm tra cho tất cả node, và làm rõ các tham số còn để trống trước khi tác động.",
+   "reason_codes": [
+    "MISSING_ROLLBACK",
+    "INCOMPLETE_DOCS",
+    "CONFLICT",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "Thiếu rollback cho các bước cấu hình chính",
+     "severity": "BLOCKING",
+     "detail": "Các bước 'Khai báo' thêm route và prefix-list (ví dụ bước 4-6 trên PDL9102ITN01/ITN02) không có lệnh rollback tương ứng ở cột K/L. Khi tác động lỗi giữa chừng, không có hướng dẫn hoàn tác cụ thể cho từng bước, trái với yêu cầu mỗi bước tác động phải có rollback.",
+     "evidence": "A8=4 | D8=Khai báo | E8=configure terminal | F8=Tác động thành công không lỗi | G8=3"
+    },
+    {
+     "title": "Thiếu kiểm tra trước thay đổi cho 2 node",
+     "severity": "BLOCKING",
+     "detail": "Danh sách node tác động có PDL9103IFW09 và PDL9103FWD03 nhưng sheet Check Before Change chỉ healthcheck 8 node, không có bước kiểm tra trước cho 2 node này. Vi phạm nguyên tắc 'NOK thì dừng tác động' vì không có baseline để so sánh.",
+     "evidence": "PDL9102ITN01 - 10.240.128.240 / PDL9102ITN02 - 10.240.128.241 / PDL9103DCS01 - 10.56.245.1 / PDL9103DCS02 - 10.56.245.2 / PDL9103BYP03 - 10.61.251.242 / PDL9103BYP04 - 10.61.251.246"
+    },
+    {
+     "title": "Mâu thuẫn về mức độ ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "detail": "MOP ghi 'Không ảnh hưởng dịch vụ' nhưng ghi chú tham số lại cảnh báo 'sai có thể mất dịch vụ'. Đánh giá rủi ro không nhất quán, dễ dẫn đến không chuẩn bị phương án dự phòng hoặc thông báo sai mức độ ảnh hưởng.",
+     "evidence": "Không ảnh hưởng dịch vụ"
+    },
+    {
+     "title": "Thiếu node trong bảng tham số IP",
+     "severity": "MAJOR",
+     "detail": "Bảng tham số chỉ liệt kê 8 node, thiếu PDL9103IFW09 - 10.255.125.1 và PDL9103FWD03 - 10.56.53.12 so với danh sách Affected Nodes. Có thể dẫn đến bỏ sót cấu hình trên các thiết bị này.",
+     "evidence": "PDL9102ITN01 - 10.240.128.240 / PDL9102ITN02 - 10.240.128.241 / PDL9103DCS01 - 10.56.245.1 / PDL9103DCS02 - 10.56.245.2 / PDL9103BYP03 - 10.61.251.242 / PDL9103BYP04 - 10.61.251.246 / PDL9103VRT01 - 10.255.124.104 / PDL9103VRT02 - 10.255.124.105"
+    },
+    {
+     "title": "Thiếu rollback cho bước copy running-config",
+     "severity": "MAJOR",
+     "detail": "Bước copy running-config startup-config ghi cấu hình vĩnh viễn nhưng không có rollback tương ứng. Nếu cấu hình sai, startup-config đã bị ghi đè và không thể khôi phục bằng các bước rollback đã liệt kê.",
+     "evidence": "A13=9 | D13=Khai báo | E13=copy running-config startup-config | F13=Tác động thành công không lỗi | G13=3"
+    },
+    {
+     "title": "Check sau không kiểm tra prefix-list",
+     "severity": "MAJOR",
+     "detail": "Phần Check sau chỉ kiểm tra route và running-config, không có bước xác nhận prefix-list INTRANET đã được thêm, dù đây là một phần thay đổi chính. Không chứng minh được thay đổi đã hoàn tất đúng.",
+     "evidence": "A16=12 | D16=Check sau | E16=show ip route 10.136.0.0/16 longer-prefixes | F16=Tồn tại route | G16=3"
+    },
+    {
+     "title": "Bước FT đấu nối dây không có rollback/kiểm tra",
+     "severity": "MAJOR",
+     "detail": "Bước '# FT thực hiện đấu nối dây' không có kết quả mong đợi, thời gian, rollback hay bước check sau tương ứng cho thay đổi vật lý. Không thể xác nhận hoàn tác nếu thay đổi vật lý gây sự cố.",
+     "evidence": "A14=10 | D14=khai báo | E14=# FT thực hiện đấu nối dây"
+    },
+    {
+     "title": "Thiếu thông tin nhân sự thực hiện",
+     "severity": "MAJOR",
+     "detail": "Sheet Change Executors chỉ có dòng STT=1 với họ tên trống ('-'), thiếu chuyên môn, đơn vị, ký tên. Không xác định được người chịu trách nhiệm thực hiện tác động.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Thiếu số điện thoại FO",
+     "severity": "MAJOR",
+     "detail": "Tham số 'Số điện thoại FO' chỉ là placeholder, không có số cụ thể. Không thể thực hiện bước liên hệ FO giám sát theo quy trình.",
+     "evidence": "F5=\"Số điện thoại FO\""
+    },
+    {
+     "title": "Thiếu bước B4 trong quy trình MOP",
+     "severity": "MINOR",
+     "detail": "Các bước nhảy từ B3 sang B5, không có B4. Quy trình bị thiếu bước hoặc đánh số sai, gây khó đối chiếu và có thể bỏ sót công việc.",
+     "evidence": "B3. Thực hiện kiểm tra node mạng sau tác động tại sheet “Check After Change” /  / B5. Test dịch vụ CNTT cơ bản"
+    },
+    {
+     "title": "Node test SSH không nằm trong danh sách tác động",
+     "severity": "MINOR",
+     "detail": "Case test SSH/TELNET dùng node HLC9106.IT.MNG.ASW09 - 10.60.123.192, không có trong danh sách Affected Nodes. Test không phản ánh đúng node bị tác động.",
+     "evidence": "HLC9106.IT.MNG.ASW09 - 10.60.123.192"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần xác nhận platform thực tế của PDL9103VRT01/VRT02 để biết lệnh 'show processes cpu/memory' có đúng không (khác với các node SW dùng 'show system resources').",
+    "Cần LLD/quy hoạch xác nhận next-hop, VRF và interface (Vlan99, Vlan900/901/910/917, Tunnel100, VRF_VPN_MYANMAR, VRF_IPMS_CORE) cho từng node có đúng thiết kế không.",
+    "Cần xác nhận thời điểm bắt đầu tính 45 phút lấy KPI sau tác động và cửa sổ bảo trì cụ thể.",
+    "Cần xác nhận các dòng trống (A11, A15, A18...) là bước bị thiếu hay chỉ là dòng trống định dạng."
+   ]
+  },
+  "reasons": [],
+  "tokens": 64476,
+  "block_findings": 114,
+  "calls": 16,
+  "seconds": 64.8
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "blocks+global",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.9,
+   "summary": "CR này chưa đủ an toàn để triển khai: nhiều bước thực thi bị bỏ trống hoặc thiếu lệnh, kịch bản rollback không khớp với thay đổi và thiếu kiểm tra trước/sau trên một số node. Ngoài ra tài liệu còn mâu thuẫn về tham số và thiếu nhân sự thực hiện, nên cần trả lại để hoàn thiện.",
+   "reason_codes": [
+    "MISSING_ROLLBACK",
+    "INCOMPLETE_DOCS",
+    "CONFLICT",
+    "UNCLEAR_IMPACT",
+    "DANGEROUS_COMMAND"
+   ],
+   "issues": [
+    {
+     "title": "Nhiều bước thực thi bị bỏ trống, không có lệnh",
+     "severity": "BLOCKING",
+     "detail": "Trong sheet Execute, các bước 7, 11, 14 của node PDL9102ITN01 chỉ có số thứ tự, không có mô tả hành động, lệnh thực hiện, kết quả mong muốn hay thời gian. Bước 11 nằm giữa chuỗi cấu hình nên không thể biết cần làm gì, dễ gây cấu hình sai hoặc bỏ sót.",
+     "evidence": "A11=7 | D11=Khai báo"
+    },
+    {
+     "title": "Rollback không khớp với thay đổi",
+     "severity": "BLOCKING",
+     "detail": "Lệnh rollback 'no ip route ...' và 'no ip prefix-list ...' được đặt ở các dòng trước cả khi lệnh cấu hình tương ứng được thực thi, và nhiều bước thêm route/prefix-list không có lệnh rollback tương ứng. Khi có sự cố, thao tác rollback có thể không hoàn tác đúng cấu hình đã thêm.",
+     "evidence": "L21=no ip route 10.136.0.0/16 Vlan99 10.255.125.1 name MYTEL | M21=Tác động thành công không lỗi | N21=3"
+    },
+    {
+     "title": "Thiếu kiểm tra trước thay đổi cho một số node",
+     "severity": "BLOCKING",
+     "detail": "Sheet Check Before Change chỉ healthcheck 8 node, không bao gồm PDL9103IFW09 và PDL9103FWD03 dù hai node này vẫn bị cấu hình trong sheet Execute. Thiếu kiểm tra trước khi tác động khiến không có mốc so sánh và không phát hiện được lỗi sẵn có.",
+     "evidence": "PDL9102ITN01 - 10.240.128.240 / PDL9102ITN02 - 10.240.128.241 / PDL9103DCS01 - 10.56.245.1 / PDL9103DCS02 - 10.56.245.2 / PDL9103BYP03 - 10.61.251.242 / PDL9103BYP04 - 10.61.251.246"
+    },
+    {
+     "title": "Mâu thuẫn về việc nhập tham số",
+     "severity": "MAJOR",
+     "detail": "Mục A ghi 'MOP Manual không thực hiện nhập tham số' nhưng ngay sau đó lại có bảng Parameter với IP, node mạng khai báo, cách lấy. Người thực hiện không rõ có phải nhập tham số hay không, dễ dẫn tới thao tác sai.",
+     "evidence": "A. HƯỚNG DẪN NHẬP ĐẦU VÀO: MOP Manual không thực hiện nhập tham số"
+    },
+    {
+     "title": "Thiếu nhân sự thực hiện",
+     "severity": "MAJOR",
+     "detail": "Sheet Change Executors chỉ ghi vai trò 'Thực hiện' nhưng cột Họ và tên để trống '-'. Không xác định được ai chịu trách nhiệm thực hiện và cross-check, không đảm bảo nguyên tắc hai người kiểm soát.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Node test SSH không nằm trong danh sách tác động",
+     "severity": "MAJOR",
+     "detail": "Kịch bản test SSH/TELNET dùng node HLC9106.IT.MNG.ASW09 - 10.60.123.192, nhưng node này không có trong danh sách Affected Nodes. Test không đúng đối tượng bị tác động nên không chứng minh được dịch vụ sau thay đổi hoạt động đúng.",
+     "evidence": "HLC9106.IT.MNG.ASW09 - 10.60.123.192"
+    },
+    {
+     "title": "Thiếu node trong bảng tham số",
+     "severity": "MAJOR",
+     "detail": "Bảng tham số chỉ liệt kê 8 node, thiếu PDL9103IFW09 - 10.255.125.1 và PDL9103FWD03 - 10.56.53.12 so với danh sách node tác động. Việc thiếu node trong khai báo tham số có thể dẫn tới bỏ sót cấu hình trên các thiết bị này.",
+     "evidence": "PDL9103VRT02 - 10.255.124.105 | Theo quy hoạch"
+    },
+    {
+     "title": "Lệnh kiểm tra CPU/Memory bị đảo giữa các vendor",
+     "severity": "MAJOR",
+     "detail": "Trong bảng IP KPI checking, cột Huawei ghi 'Display memory-usage'/'display cpu-usage' còn cột Cisco ghi 'Show processes cpu'/'show processes  memory', nội dung CPU và Memory bị đảo ngược. Người kiểm tra có thể chạy sai lệnh và đánh giá sai KPI.",
+     "evidence": "F5=Display memory-usage | G5=Show processes cpu"
+    },
+    {
+     "title": "Thiếu tiêu chí thời gian cho phép",
+     "severity": "MAJOR",
+     "detail": "Ghi chú nêu kết quả 'OK' khi thời gian trong thời gian cho phép nhưng không định nghĩa khoảng thời gian cho phép cụ thể cho từng bước. Không thể đánh giá đúng kết quả và kiểm soát cửa sổ thay đổi.",
+     "evidence": "- Kết quả là \"OK\" trong trường hợp thời gian trong thời gian cho phép và kết quả mong muốn đúng yêu cầu"
+    },
+    {
+     "title": "Thiếu cột ghi nhận kết quả kiểm tra trước thay đổi",
+     "severity": "MAJOR",
+     "detail": "Cột I2='Kết quả' được khai báo nhưng không có giá trị cho bất kỳ dòng nào trong sheet Check Before Change, nên không có chỗ ghi nhận OK/NOK để quyết định dừng tác động theo ghi chú A1.",
+     "evidence": "I2=Kết quả"
+    },
+    {
+     "title": "KPI kiểm tra chưa đầy đủ",
+     "severity": "MINOR",
+     "detail": "KPI kiểm tra chỉ ghi 'Lấy KPI CPU, MEM' trong khi B5 yêu cầu lấy KPI sơ bộ sau 45 phút theo kịch bản SAP. Thiếu tiêu chí pass/fail và ngưỡng KPI cụ thể để xác nhận thay đổi thành công.",
+     "evidence": "Lấy KPI CPU, MEM"
+    },
+    {
+     "title": "Nhảy bước B3 sang B5, thiếu B4",
+     "severity": "MINOR",
+     "detail": "Danh sách các bước thực hiện đánh số B1, B2, B3 rồi nhảy sang B5, không có B4. Việc đánh số không liên tục gây khó theo dõi và có thể ám chỉ một bước đã bị bỏ sót khỏi tài liệu.",
+     "evidence": "B5. Test dịch vụ CNTT cơ bản"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần xác nhận lệnh healthcheck đúng theo từng model thiết bị (show system resources vs show processes cpu/memory)",
+    "Cần xác nhận prefix 10.136.0.0/16 được add vào VRF/interface nào trên từng node và next-hop tương ứng",
+    "Cần xác nhận thứ tự thực thi và rollback đúng cho từng node, đặc biệt các bước bị bỏ trống",
+    "Cần xác nhận node test SSH HLC9106.IT.MNG.ASW09 có phải là đối tượng bị tác động hay chỉ là điểm test dịch vụ",
+    "Cần xác nhận thời gian cửa sổ thay đổi và thời gian cho phép cho từng bước"
+   ]
+  },
+  "reasons": [],
+  "tokens": 63894,
+  "block_findings": 114,
+  "calls": 16,
+  "seconds": 60.3
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "agent",
+  "run": 0,
+  "status": "FAILED",
+  "opinion": null,
+  "reasons": [
+   "ValueError"
+  ],
+  "tokens": 46720,
+  "calls": 18,
+  "seconds": 18.9
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "agent",
+  "run": 1,
+  "status": "FAILED",
+  "opinion": null,
+  "reasons": [
+   "ValueError"
+  ],
+  "tokens": 33829,
+  "calls": 18,
+  "seconds": 16.6
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "global",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.9,
+   "summary": "Hồ sơ yêu cầu thay đổi còn thiếu và mâu thuẫn nghiêm trọng: lệnh thêm route dùng IP placeholder không xác định, lệnh reload thiết bị không có phương án rollback thực sự, và bước kiểm tra trước thay đổi lại là lệnh shutdown cổng uplink. Vì vậy không thể phê duyệt ở trạng thái hiện tại, cần hoàn thiện và xác nhận lại trước khi thực hiện.",
+   "reason_codes": [
+    "MISSING_ROLLBACK",
+    "DANGEROUS_COMMAND",
+    "INCOMPLETE_DOCS",
+    "CONFLICT",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "Lệnh thêm route dùng IP placeholder, không xác định",
+     "severity": "BLOCKING",
+     "detail": "Lệnh cấu hình route tĩnh chứa '<IP>' và next-hop 10.10.1.1 không khớp với tham số IP_NEXT_HOP 10.210.46.105 trong file hướng dẫn. Không thể xác định route thực tế sẽ thêm, dải đích, VRF hay next-hop đúng, nên không thể đánh giá tác động và tính đúng đắn.",
+     "evidence": "ip route-static <IP> 255.255.255.0 10.10.1.1"
+    },
+    {
+     "title": "Thiếu thông tin node, VRF và phạm vi route",
+     "severity": "MAJOR",
+     "detail": "Không nêu rõ route được thêm vào VRF nào, dải đích là gì, ảnh hưởng tới dịch vụ nào. Danh sách node chỉ có HNI-AGG01 nhưng không xác nhận các node liên quan khác.",
+     "evidence": "HNI-AGG01 - 10.10.2.1"
+    },
+    {
+     "title": "Mâu thuẫn giữa mục đích CR và nội dung thực hiện",
+     "severity": "MAJOR",
+     "detail": "Tên CR là 'RELOAD HNI-AGG01 AND ADD ROUTE' nhưng phần mô tả kịch bản trong file hướng dẫn lại nói về 'Định tuyến dải VDI VTT' trên N3K, không khớp với node HNI-AGG01. Điều này cho thấy tài liệu có thể copy từ MOP khác, chưa được rà soát.",
+     "evidence": "VNM.BO.DCN.SW.CIS.Configure interface and add-remove static route on N3K.MOP"
+    },
+    {
+     "title": "Thiếu thông tin nhân sự và thời gian thực hiện",
+     "severity": "MAJOR",
+     "detail": "Danh sách nhân sự thực hiện chỉ ghi 'Thực hiện' không có tên, đơn vị; không có khung thời gian bảo trì (maintenance window) cụ thể. Không thể xác nhận thay đổi được thực hiện đúng cửa sổ cho phép.",
+     "evidence": "F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Thiếu tham số cụ thể cho KPI kiểm tra",
+     "severity": "MINOR",
+     "detail": "Các ngưỡng KPI như băng thông, CPU, memory, delay được nêu chung chung nhưng không gắn với giá trị cụ thể của node HNI-AGG01, khó đánh giá đúng/sai sau tác động.",
+     "evidence": "Link không thăng giáng lưu lượng bất thường quá 50%, không vượt ngưỡng"
+    },
+    {
+     "title": "Checklist test dịch vụ không liên quan tới thay đổi",
+     "severity": "MINOR",
+     "detail": "Checklist ping các IP 10.240.175.156/254 và test RECHARGE ME/Voffice/IPMS4 không thể hiện mối liên hệ với route tĩnh được thêm trên HNI-AGG01, khó chứng minh dịch vụ bị ảnh hưởng đã được kiểm tra đúng.",
+     "evidence": "ping 10.240.175.156"
+    }
+   ],
+   "dropped_unverified_issues": 3,
+   "uncertainties": [
+    "Giá trị thực của '<IP>' trong lệnh ip route-static là gì?",
+    "Next-hop đúng là 10.10.1.1 hay 10.210.46.105?",
+    "Route được thêm vào VRF nào và dải đích là gì?",
+    "Khung thời gian bảo trì (maintenance window) cụ thể là khi nào?",
+    "Nhân sự thực hiện và người cross-check là ai?",
+    "Việc reload HNI-AGG01 có gây mất dịch vụ bao lâu và có phương án dự phòng không?"
+   ]
+  },
+  "reasons": [],
+  "calls": 1,
+  "seconds": 9.1
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "global",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.9,
+   "summary": "Hồ sơ yêu cầu thay đổi còn thiếu và mâu thuẫn nghiêm trọng: lệnh thêm route dùng IP placeholder không xác định, lệnh reload thiết bị không có phương án rollback thực tế, và bước kiểm tra trước thay đổi lại là lệnh shutdown cổng uplink. Vì vậy không thể phê duyệt ở trạng thái hiện tại, cần hoàn thiện và xác nhận lại toàn bộ tham số cũng như quy trình rollback.",
+   "reason_codes": [
+    "MISSING_ROLLBACK",
+    "DANGEROUS_COMMAND",
+    "INCOMPLETE_DOCS",
+    "CONFLICT",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "Lệnh thêm route dùng IP placeholder, không xác định",
+     "severity": "BLOCKING",
+     "detail": "Lệnh cấu hình route tĩnh chứa '<IP>' thay vì địa chỉ cụ thể, không thể thực thi và không thể kiểm chứng đúng/sai. Cần ghi rõ prefix đích và next-hop thực tế trước khi phê duyệt.",
+     "evidence": "ip route-static <IP> 255.255.255.0 10.10.1.1"
+    },
+    {
+     "title": "Thiếu thông tin nhân sự thực hiện",
+     "severity": "MAJOR",
+     "detail": "Danh sách nhân sự thực hiện chỉ có dấu '-', không có họ tên, chuyên môn, đơn vị hay vai trò cụ thể. Không xác định được ai chịu trách nhiệm thực hiện và rollback.",
+     "evidence": "1 | F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Thiếu thời gian cửa sổ thay đổi",
+     "severity": "MAJOR",
+     "detail": "Hồ sơ không nêu thời gian bắt đầu/kết thúc cửa sổ bảo trì, không thể đánh giá tác động có nằm trong khung thấp điểm hay không.",
+     "evidence": "Thời gian thực hiện (Giây)"
+    },
+    {
+     "title": "Mâu thuẫn giữa tên MOP và nội dung tham số",
+     "severity": "MAJOR",
+     "detail": "Tên MOP nói về HNI-AGG01 nhưng file hướng dẫn tham số lại ghi thiết bị '10.60.250.6 / 10.60.250.10' và prefix 10.29.135.0, không khớp với node HNI-AGG01 10.10.2.1 trong danh sách node ảnh hưởng.",
+     "evidence": "Prefix-list_IP | Prefix-list_IP | 10.29.135.0 | 10.60.250.6 / 10.60.250.10"
+    },
+    {
+     "title": "Thiếu thông tin node mạng ảnh hưởng",
+     "severity": "MINOR",
+     "detail": "Mục 'Node mạng ảnh hưởng' trong phần thông tin chung để trống, dù danh sách node phía sau có liệt kê HNI-AGG01.",
+     "evidence": "Node mạng ảnh hưởng (Nếu có)"
+    },
+    {
+     "title": "Vật tư thiết bị và phương tiện đều ghi N/A",
+     "severity": "MINOR",
+     "detail": "Toàn bộ mục vật tư thiết bị và phương tiện hỗ trợ đều là N/A hoặc để trống, không rõ có cần dự phòng thiết bị hay không.",
+     "evidence": "D4=N/A | E4=N/A | F4=N/A | G4=N/A"
+    }
+   ],
+   "dropped_unverified_issues": 3,
+   "uncertainties": [
+    "Cần xác nhận prefix đích và next-hop thực tế cho route tĩnh (hiện là '<IP>' và 10.10.1.1).",
+    "Cần xác nhận node nào thực sự bị tác động: HNI-AGG01 (10.10.2.1) hay 10.60.250.6/10.60.250.10 trong file hướng dẫn.",
+    "Cần xác nhận mục đích và sự cần thiết của việc reload thiết bị, cũng như phương án dự phòng nếu reload thất bại.",
+    "Cần xác nhận thời gian cửa sổ bảo trì và nhân sự chịu trách nhiệm thực hiện/rollback.",
+    "Cần xác nhận bước 'shutdown' cổng uplink trong phần kiểm tra trước thay đổi là lỗi soạn thảo hay hành động thực tế."
+   ]
+  },
+  "reasons": [],
+  "calls": 1,
+  "seconds": 7.9
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "blocks+global",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.95,
+   "summary": "CR này chưa thể phê duyệt vì thiếu nội dung thực thi và rollback: lệnh thêm route còn để placeholder <IP>, bước reload thiết bị không có cách hoàn tác, và bảng kiểm tra trước thay đổi lại chứa lệnh shutdown cổng uplink. Ngoài ra hướng dẫn MOP không khớp với CR (không có bước reload, tên kịch bản lại là thiết bị N3K), nên rủi ro tác động sai/mất dịch vụ là rất cao.",
+   "reason_codes": [
+    "MISSING_ROLLBACK",
+    "DANGEROUS_COMMAND",
+    "INCOMPLETE_DOCS",
+    "CONFLICT",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "Lệnh thêm route còn placeholder <IP>, không thực thi được",
+     "severity": "BLOCKING",
+     "detail": "Lệnh cấu hình dùng ký tự giữ chỗ <IP> thay vì địa chỉ mạng cụ thể, nên không thể thực hiện chính xác và cũng không thể đối chiếu/kiểm chứng sau khi làm. Đây là nội dung bắt buộc phải có trước khi phê duyệt.",
+     "evidence": "ip route-static <IP> 255.255.255.0 10.10.1.1"
+    },
+    {
+     "title": "Reload thiết bị không có phương án rollback",
+     "severity": "BLOCKING",
+     "detail": "Bước khởi động lại HNI-AGG01 là hành động ảnh hưởng lớn nhưng cột rollback chỉ ghi N/A, không có lệnh hay quy trình khôi phục nếu thiết bị không lên lại hoặc dịch vụ không hồi phục. Với thao tác reload, việc không có rollback khả thi là rủi ro nghiêm trọng.",
+     "evidence": "K6=Khởi động lại thiết bị (rollback) | L6=N/A | M6=N/A"
+    },
+    {
+     "title": "Bước 'kiểm tra trước thay đổi' lại chứa lệnh shutdown cổng uplink",
+     "severity": "BLOCKING",
+     "detail": "Bảng Check Before Change đáng lẽ chỉ để kiểm tra trạng thái, nhưng bước 2 dùng lệnh shutdown để tắt cổng uplink và mong đợi 'Cổng down'. Đây là hành động thay đổi cấu hình có thể gây mất kết nối ngay trước khi tác động chính, và không có rollback trong block này.",
+     "evidence": "Tắt cổng uplink"
+    },
+    {
+     "title": "Hướng dẫn MOP không có bước reload HNI-AGG01",
+     "severity": "BLOCKING",
+     "detail": "CR có thao tác reload HNI-AGG01 nhưng phần hướng dẫn thực hiện chỉ nêu 4 bước (healthcheck trước, khai báo route, healthcheck sau, báo FO), không có bước reload. Thiếu bước tác động chính nên không thể coi là quy trình đầy đủ.",
+     "evidence": "- Bước 1: Healthcheck node mạng trước tác động. / - Bước 2: Thực hiện khai báo route –stactic theo kịch bản vipa “Định tuyến dải VDI VTT” /  / Lỗi VIPA thực hiện manual /  / - Bước 3: Healtcheck node mạng sau tác động. / - Bước 4: Báo FO kết thúc tác động và test dịch vụ sau tác động."
+    },
+    {
+     "title": "Tên kịch bản trong GUIDE khác thiết bị/CR",
+     "severity": "MAJOR",
+     "detail": "Kịch bản mẫu ghi là cấu hình interface và add-remove static route trên N3K, trong khi CR yêu cầu reload HNI-AGG01 và add route. Sự không khớp này có thể dẫn tới thực hiện sai thiết bị hoặc sai đối tượng tác động.",
+     "evidence": "VNM.BO.DCN.SW.CIS.Configure interface and add-remove static route on N3K.MOP"
+    },
+    {
+     "title": "Không nêu interface cụ thể cho lệnh shutdown",
+     "severity": "MAJOR",
+     "detail": "Lệnh shutdown không kèm tên interface hay tham số xác định cổng nào, nên không biết cổng uplink nào bị tắt và rủi ro tác động nhầm cổng khác là rất cao.",
+     "evidence": "E6=shutdown"
+    },
+    {
+     "title": "Kiểm tra sau thay đổi không xác nhận route đã thêm",
+     "severity": "MAJOR",
+     "detail": "Sau khi add route và reload, bảng kiểm tra chỉ dùng 'show interface brief' để xem trạng thái cổng, không kiểm tra bảng định tuyến hay kết nối dịch vụ. Như vậy không có bằng chứng thay đổi đã thành công.",
+     "evidence": "E4=show interface brief"
+    },
+    {
+     "title": "Thiếu tiêu chí xác nhận thành công sau reload",
+     "severity": "MAJOR",
+     "detail": "Kết quả mong muốn chỉ ghi 'Thiết bị khởi động lại', không có tiêu chí cụ thể (ping, route, log, dịch vụ) để xác nhận thiết bị hoạt động bình thường sau reload.",
+     "evidence": "F6=Thiết bị khởi động lại"
+    },
+    {
+     "title": "Không nêu ảnh hưởng dịch vụ và thời gian downtime",
+     "severity": "MAJOR",
+     "detail": "CR không nêu thời gian downtime dự kiến, mức ảnh hưởng lưu lượng hay biện pháp giảm thiểu khi reload HNI-AGG01, nên không đánh giá được tác động tới dịch vụ.",
+     "evidence": "D6=Khởi động lại thiết bị"
+    },
+    {
+     "title": "Thiếu thông tin nhân sự thực hiện",
+     "severity": "MAJOR",
+     "detail": "Sheet nhân sự chỉ có vai trò 'Thực hiện', còn họ tên, chuyên môn, đơn vị đều để trống '-', không xác định được ai chịu trách nhiệm thực hiện CR reload node HNI-AGG01.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Tham số đầu vào không hợp lệ/không rõ thiết bị",
+     "severity": "MAJOR",
+     "detail": "Prefix-list_IP ghi '10.29.135.0' thiếu độ dài prefix, và cột thiết bị ghi địa chỉ IP thay vì tên node, nên không đủ cơ sở để thực hiện đúng và không xác định rõ thiết bị đích.",
+     "evidence": "Prefix-list_IP | Prefix-list_IP | 10.29.135.0 | 10.60.250.6 / 10.60.250.10 | PYC |"
+    },
+    {
+     "title": "Mục đích thay đổi ghi trùng tên MOP",
+     "severity": "MINOR",
+     "detail": "Cột 'Mục đích thay đổi' bị điền trùng với mã/tên MOP thay vì mô tả mục tiêu cụ thể của việc reload và add route, gây khó hiểu khi phê duyệt.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.RELOAD HNI-AGG01 AND ADD ROUTE"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD/thiết kế để xác nhận prefix mạng thật thay cho <IP> và next-hop 10.10.1.1 có reachable không",
+    "Cần xác nhận cổng uplink nào bị shutdown ở bước kiểm tra trước thay đổi và mục đích thực sự của bước này",
+    "Cần xác nhận quan hệ giữa HNI-AGG01 (10.10.2.1) và các IP 10.60.250.6 / 10.60.250.10 trong bảng tham số",
+    "Cần xác nhận cửa sổ thay đổi, thời gian downtime cho phép và phương án dự phòng khi reload thất bại"
+   ]
+  },
+  "reasons": [],
+  "tokens": 28150,
+  "block_findings": 47,
+  "calls": 8,
+  "seconds": 35.0
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "blocks+global",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.95,
+   "summary": "Hồ sơ này chưa đủ an toàn để triển khai: lệnh thêm route còn để chỗ trống '<IP>', không có lệnh rollback cụ thể cho cả việc thêm route lẫn việc khởi động lại thiết bị, và bước 'kiểm tra trước thay đổi' lại chứa lệnh shutdown cổng uplink. Ngoài ra hậu kiểm không kiểm tra lại route sau khi reload, nên không thể phát hiện lỗi. Đề nghị trả lại người tạo để bổ sung đầy đủ tham số, lệnh và tiêu chí kiểm tra.",
+   "reason_codes": [
+    "MISSING_ROLLBACK",
+    "DANGEROUS_COMMAND",
+    "INCOMPLETE_DOCS",
+    "UNCLEAR_IMPACT",
+    "CONFLICT"
+   ],
+   "issues": [
+    {
+     "title": "Lệnh thêm route còn để chỗ trống <IP>",
+     "severity": "BLOCKING",
+     "detail": "Lệnh cấu hình dùng placeholder '<IP>' thay vì địa chỉ/prefix thật, nên không thể thực thi chính xác và không thể xác minh sau khi làm. Cần ghi rõ prefix đích và mask trước khi phê duyệt.",
+     "evidence": "ip route-static <IP> 255.255.255.0 10.10.1.1"
+    },
+    {
+     "title": "Không có lệnh rollback cho việc thêm route",
+     "severity": "BLOCKING",
+     "detail": "Cột rollback ghi 'Thêm route tĩnh (rollback)' nhưng lệnh và kết quả mong muốn đều là N/A, tức không có cách khôi phục (ví dụ 'undo ip route-static ...') nếu thay đổi thất bại.",
+     "evidence": "K5=Thêm route tĩnh (rollback) | L5=N/A | M5=N/A | N5=30"
+    },
+    {
+     "title": "Không có rollback cho hành động reload thiết bị",
+     "severity": "BLOCKING",
+     "detail": "Hành động khởi động lại thiết bị là rủi ro cao nhưng phần rollback chỉ ghi 'Khởi động lại thiết bị (rollback)' với lệnh và kết quả mong muốn là N/A, không có quy trình khôi phục thực tế.",
+     "evidence": "K6=Khởi động lại thiết bị (rollback) | L6=N/A | M6=N/A"
+    },
+    {
+     "title": "Bước 'kiểm tra trước thay đổi' lại chứa lệnh shutdown cổng uplink",
+     "severity": "BLOCKING",
+     "detail": "Sheet Check Before Change dùng lệnh 'shutdown' để 'Tắt cổng uplink'. Đây là hành động thay đổi cấu hình gây mất kết nối, không phải kiểm tra, và không có rollback trong block này; thực hiện trước khi vào bước Execute sẽ down uplink ngoài kế hoạch.",
+     "evidence": "Tắt cổng uplink"
+    },
+    {
+     "title": "Thiếu tham số đầu vào trong tài liệu hướng dẫn",
+     "severity": "BLOCKING",
+     "detail": "Bảng tham số đầu vào vẫn để placeholder {Tên tham số}, {Mô tả tham số}, {Giá trị tham số}, {Node mạng khai báo}, {Sở cứ}, chưa có giá trị thực tế nên không đủ cơ sở thực hiện an toàn.",
+     "evidence": "{Tên tham số} | {Mô tả tham số} | {Giá trị tham số} | {Node mạng khai báo} | {Sở cứ} |"
+    },
+    {
+     "title": "Hậu kiểm không kiểm tra lại route đã thêm",
+     "severity": "MAJOR",
+     "detail": "Check After Change chỉ có một bước healthcheck cổng (show interface brief), không có bước kiểm tra bảng định tuyến để xác nhận route mới đã được cài đặt và hoạt động sau reload.",
+     "evidence": "A4=1 | B4=HNI-AGG01 | C4=Healthcheck | D4=Kiểm tra cổng | E4=show interface brief | G4=UP/UP | H4=60"
+    },
+    {
+     "title": "Không có bước xác nhận trạng thái thiết bị sau reload",
+     "severity": "MAJOR",
+     "detail": "Dòng thực thi chỉ ghi 'reload' và 'Thiết bị khởi động lại', không có bước kiểm tra uptime, route, kết nối sau khi khởi động lại, nên không phát hiện được lỗi sau reload.",
+     "evidence": "D6=Khởi động lại thiết bị | E6=reload | F6=Thiết bị khởi động lại"
+    },
+    {
+     "title": "Tài liệu hướng dẫn tham chiếu sai MOP/thiết bị",
+     "severity": "MAJOR",
+     "detail": "File GUIDE có tên 'RELOAD HNI-AGG01 AND ADD ROUTE' nhưng nội dung lại tham chiếu MOP cấu hình static route trên N3K, không khớp với CR map, có thể dẫn tới thực hiện sai kịch bản/thiết bị.",
+     "evidence": "VNM.BO.DCN.SW.CIS.Configure interface and add-remove static route on N3K.MOP"
+    },
+    {
+     "title": "Prefix-list_IP thiếu độ dài prefix",
+     "severity": "MAJOR",
+     "detail": "Giá trị Prefix-list_IP là 10.29.135.0 thiếu mask/độ dài prefix, không thể cấu hình chính xác trên thiết bị.",
+     "evidence": "Prefix-list_IP | Prefix-list_IP | 10.29.135.0 | 10.60.250.6 / 10.60.250.10 | PYC |"
+    },
+    {
+     "title": "Lệnh shutdown không nêu interface cụ thể",
+     "severity": "MAJOR",
+     "detail": "Bước shutdown chỉ ghi node HNI-AGG01, không ghi interface nào bị tắt, nguy cơ tắt nhầm cổng khác trên thiết bị.",
+     "evidence": "B6=HNI-AGG01"
+    },
+    {
+     "title": "Thiếu thông tin nhân sự thực hiện",
+     "severity": "MAJOR",
+     "detail": "Sheet Change Executors chỉ có vai trò 'Thực hiện', cột Họ và tên, Chuyên môn, Đơn vị đều để trống '-', không xác định được người thực hiện và không thể liên hệ khi có sự cố.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Lệnh kiểm tra CPU/Memory bị hoán đổi",
+     "severity": "MAJOR",
+     "detail": "Trong sheet IP KPI checking, nội dung 'Hiệu suất sử dụng CPU' lại gắn lệnh Huawei 'Display memory-usage' và nội dung 'Memory usage' gắn 'display cpu-usage', dẫn đến kiểm tra sai đối tượng.",
+     "evidence": "E5=Hiệu suất sử dụng CPU (CPU usage) | F5=Display memory-usage"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD/thiết kế xác nhận prefix đích thực tế và next-hop 10.10.1.1 thuộc VRF/interface nào.",
+    "Cần xác nhận cửa sổ thay đổi (ngày giờ bắt đầu/kết thúc) và đơn vị thời gian (giây hay phút) cho các bước.",
+    "Cần xác nhận node HNI-AGG01 có phải thiết bị Huawei hay không để chọn đúng bộ lệnh KPI.",
+    "Cần làm rõ mục đích thực sự của việc reload HNI-AGG01 và phạm vi dịch vụ/khách hàng bị ảnh hưởng."
+   ]
+  },
+  "reasons": [],
+  "tokens": 27958,
+  "block_findings": 48,
+  "calls": 8,
+  "seconds": 30.2
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "agent",
+  "run": 0,
+  "status": "FAILED",
+  "opinion": null,
+  "reasons": [
+   "ValueError"
+  ],
+  "tokens": 47756,
+  "calls": 18,
+  "seconds": 14.5
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "agent",
+  "run": 1,
+  "status": "FAILED",
+  "opinion": null,
+  "reasons": [
+   "ValueError"
+  ],
+  "tokens": 44983,
+  "calls": 18,
+  "seconds": 16.1
+ },
+ {
+  "cr": "CR_CASE_FOLDER_OK_01",
+  "strategy": "global",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.82,
+   "summary": "Hồ sơ tạo VLAN 702 trên HNI-AGG01 còn thiếu thông tin bắt buộc và các bước thực hiện/rollback chưa đầy đủ, chưa chứng minh được là an toàn. Cụ thể chưa có cửa sổ thời gian tác động, chưa có cấu hình IP/interface hoàn chỉnh, lệnh rollback không khớp với thay đổi, và phần kiểm tra sau tác động không xác nhận đúng đối tượng đã thay đổi. Đề nghị trả lại người tạo để bổ sung trước khi trình CAB.",
+   "reason_codes": [
+    "MISSING_ROLLBACK",
+    "INCOMPLETE_DOCS",
+    "UNCLEAR_IMPACT",
+    "CONFLICT"
+   ],
+   "issues": [
+    {
+     "title": "Rollback không khớp với thay đổi",
+     "severity": "BLOCKING",
+     "detail": "Bước thay đổi là tạo VLAN 702 và vào interface Vlan702, nhưng rollback lại dùng lệnh 'undo interface Vlan702' — đây không phải cú pháp hợp lệ để xóa interface VLAN trên thiết bị thông thường, và cũng không có bước cấu hình IP/interface hoàn chỉnh nên không thể xác định rollback có khôi phục đúng trạng thái ban đầu hay không.",
+     "evidence": "K6=Vào interface Vlan702 (rollback) | L6=undo interface Vlan702"
+    },
+    {
+     "title": "Thiếu cửa sổ thời gian tác động",
+     "severity": "BLOCKING",
+     "detail": "CR không nêu thời gian bắt đầu/kết thúc, khung giờ bảo trì hay thời lượng dự kiến, nên không thể đánh giá tác động có nằm trong cửa sổ được duyệt hay không.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.ADD VLAN 702 TO HNI-AGG01"
+    },
+    {
+     "title": "Thiếu cấu hình IP/interface đầy đủ",
+     "severity": "BLOCKING",
+     "detail": "MOP chỉ dừng ở 'vlan 702' và 'interface Vlan702', không có địa chỉ IP, subnet, VRF hay mô tả mục đích sử dụng VLAN, nên không rõ VLAN này phục vụ dịch vụ gì và có ảnh hưởng tới lưu lượng hiện hữu không.",
+     "evidence": "D5=Tạo VLAN 702 | E5=vlan 702"
+    },
+    {
+     "title": "Kiểm tra sau tác động không xác nhận VLAN 702",
+     "severity": "MAJOR",
+     "detail": "Bước kiểm tra sau thay đổi chỉ chạy 'show interface brief' và 'show bgp summary', không có lệnh xác nhận VLAN 702 đã được tạo và interface Vlan702 đã UP, nên không chứng minh được thay đổi thành công.",
+     "evidence": "D4=Kiểm tra cổng | E4=show interface brief"
+    },
+    {
+     "title": "Thiếu thông tin nhân sự thực hiện",
+     "severity": "MAJOR",
+     "detail": "Danh sách nhân sự thực hiện chỉ có dấu '-' ở cột họ tên và đơn vị, không xác định được ai chịu trách nhiệm thực hiện và ai cross-check.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Thiếu thông tin node/VRF và phạm vi ảnh hưởng",
+     "severity": "MAJOR",
+     "detail": "Chỉ nêu node HNI-AGG01, không nêu VRF, không nêu các node liên quan thực tế (cột 'Tên node mạng liên quan' lặp lại chính node tác động), nên không đánh giá được phạm vi ảnh hưởng.",
+     "evidence": "C4=HNI-AGG01 - 10.10.2.1 | D4=KV1 | E4=HNI-AGG01 - 10.10.2.1 | F4=KV1"
+    },
+    {
+     "title": "Tài liệu hướng dẫn không khớp CR",
+     "severity": "MAJOR",
+     "detail": "File GUIDE mô tả kịch bản cấu hình static route trên N3K với prefix-list và next-hop khác hoàn toàn, không liên quan đến việc tạo VLAN 702 trên HNI-AGG01, gây nhầm lẫn khi thực hiện.",
+     "evidence": "Prefix-list_IP | Prefix-list_IP | 10.29.135.0 | 10.60.250.6 / 10.60.250.10"
+    },
+    {
+     "title": "Checklist test dịch vụ không liên quan",
+     "severity": "MINOR",
+     "detail": "Checklist ping các địa chỉ 10.240.175.156/254 không được gắn với VLAN 702 hay node HNI-AGG01, không rõ dùng để xác nhận điều gì sau thay đổi.",
+     "evidence": "C2=ping 10.240.175.156"
+    },
+    {
+     "title": "Thiếu thông tin người viết và phê duyệt",
+     "severity": "MINOR",
+     "detail": "Cột 'Người viết' trong sheet MOP info để trống, không xác định được người chịu trách nhiệm soạn thảo và phê duyệt.",
+     "evidence": "G3=Người viết"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cú pháp rollback đúng cho interface VLAN trên thiết bị HNI-AGG01 là gì (cần LLD/vendor xác nhận)",
+    "VLAN 702 dùng cho dịch vụ nào, có cần cấu hình IP/VRF hay không",
+    "Cửa sổ thời gian tác động được duyệt là khi nào",
+    "Các node/VRF thực sự bị ảnh hưởng ngoài HNI-AGG01"
+   ]
+  },
+  "reasons": [],
+  "calls": 1,
+  "seconds": 4.5
+ },
+ {
+  "cr": "CR_CASE_FOLDER_OK_01",
+  "strategy": "global",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.82,
+   "summary": "Hồ sơ tạo VLAN 702 trên HNI-AGG01 chưa đủ an toàn để phê duyệt: thiếu thời gian bảo trì, thiếu thông tin người thực hiện, và các bước kiểm tra/rollback không khớp với thay đổi. Cần bổ sung và làm rõ trước khi trình CAB lại.",
+   "reason_codes": [
+    "MISSING_ROLLBACK",
+    "INCOMPLETE_DOCS",
+    "UNCLEAR_IMPACT",
+    "CONFLICT"
+   ],
+   "issues": [
+    {
+     "title": "Rollback không khớp với thay đổi",
+     "severity": "BLOCKING",
+     "detail": "Bước thay đổi chỉ tạo VLAN và vào interface Vlan702, nhưng rollback lại dùng lệnh 'undo interface Vlan702' — đây không phải cách xóa interface VLAN trên thiết bị thông thường và không có bước cấu hình IP/VRF nào được rollback tương ứng.",
+     "evidence": "L6=undo interface Vlan702"
+    },
+    {
+     "title": "Thiếu thông tin nhân sự thực hiện",
+     "severity": "MAJOR",
+     "detail": "Danh sách người thực hiện chỉ có dấu '-', không có họ tên, đơn vị, vai trò cụ thể, không đủ để xác nhận trách nhiệm và phân quyền.",
+     "evidence": "F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Không rõ mục đích và phạm vi ảnh hưởng của VLAN 702",
+     "severity": "MAJOR",
+     "detail": "CR không nêu VLAN 702 dùng cho dịch vụ gì, gán vào cổng/uplink nào, có ảnh hưởng đến lưu lượng hiện hữu hay không; phần 'Mục đích thay đổi' chỉ lặp lại tên MOP.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.ADD VLAN 702 TO HNI-AGG01"
+    },
+    {
+     "title": "Kiểm tra trước/sau không xác minh VLAN vừa tạo",
+     "severity": "MAJOR",
+     "detail": "Các bước healthcheck chỉ kiểm tra cổng và BGP, không có lệnh xác nhận VLAN 702 đã tồn tại, đúng interface, đúng VRF/IP — không chứng minh được thay đổi thành công.",
+     "evidence": "E5=show interface brief"
+    },
+    {
+     "title": "Thiếu cấu hình IP/VRF cho interface Vlan702",
+     "severity": "MAJOR",
+     "detail": "MOP chỉ dừng ở 'interface Vlan702' mà không có bước gán IP, VRF hay mô tả, nên VLAN có thể không hoạt động hoặc gây nhầm lẫn khi vận hành.",
+     "evidence": "E6=interface Vlan702"
+    },
+    {
+     "title": "Tài liệu tham chiếu không khớp nội dung",
+     "severity": "MAJOR",
+     "detail": "File GUIDE mô tả kịch bản cấu hình static route trên N3K với prefix-list/next-hop khác hoàn toàn, không liên quan đến việc tạo VLAN 702 trên HNI-AGG01, gây nhầm lẫn khi thực hiện.",
+     "evidence": "VNM.BO.DCN.SW.CIS.Configure interface and add-remove static route on N3K.MOP"
+    },
+    {
+     "title": "Thiếu thông tin node/thiết bị chi tiết",
+     "severity": "MINOR",
+     "detail": "Chỉ ghi HNI-AGG01 - 10.10.2.1, không nêu model, vendor, phiên bản OS, vị trí, nên khó xác nhận cú pháp lệnh đúng.",
+     "evidence": "C4=HNI-AGG01 - 10.10.2.1"
+    },
+    {
+     "title": "Vật tư thiết bị để trống",
+     "severity": "MINOR",
+     "detail": "Mục vật tư thiết bị toàn bộ là N/A, không rõ có cần module quang/cáp hay không cho VLAN mới.",
+     "evidence": "D4=N/A | E4=N/A | F4=N/A | G4=N/A"
+    },
+    {
+     "title": "Checklist test dịch vụ không liên quan VLAN 702",
+     "severity": "MINOR",
+     "detail": "Checklist chỉ ping 10.240.175.156/254, không chứng minh VLAN 702 hoạt động đúng; cần bổ sung test theo đúng dịch vụ mà VLAN phục vụ.",
+     "evidence": "C2=ping 10.240.175.156"
+    }
+   ],
+   "dropped_unverified_issues": 1,
+   "uncertainties": [
+    "Cần LLD/thiết kế xác nhận VLAN 702 dùng cho dịch vụ nào, gán vào cổng/uplink nào và có VRF/IP cụ thể không.",
+    "Cần kỹ sư thiết bị xác nhận cú pháp rollback đúng cho interface Vlan702 trên dòng thiết bị HNI-AGG01.",
+    "Cần xác nhận khung thời gian bảo trì và thời lượng dự kiến của CR.",
+    "Cần xác nhận danh sách nhân sự thực hiện và người cross-check/phê duyệt."
+   ]
+  },
+  "reasons": [],
+  "calls": 1,
+  "seconds": 4.6
+ },
+ {
+  "cr": "CR_CASE_FOLDER_OK_01",
+  "strategy": "blocks+global",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.9,
+   "summary": "Hồ sơ yêu cầu thêm VLAN 702 vào HNI-AGG01 nhưng thiếu nhiều thông tin bắt buộc: không có người thực hiện, không có thời gian cửa sổ tác động, và phần kiểm tra sau thay đổi không hề xác nhận VLAN 702 đã được tạo. Ngoài ra tài liệu hướng dẫn kèm theo lại mô tả một kịch bản khác (định tuyến tĩnh VDI) nên không thể dùng để thực thi an toàn. Vì vậy cần trả lại cho đơn vị tạo để bổ sung trước khi trình CAB.",
+   "reason_codes": [
+    "MISSING_ROLLBACK",
+    "INCOMPLETE_DOCS",
+    "UNCLEAR_IMPACT",
+    "CONFLICT",
+    "WRONG_WINDOW"
+   ],
+   "issues": [
+    {
+     "title": "Không có thời gian cửa sổ tác động",
+     "severity": "BLOCKING",
+     "detail": "Toàn bộ hồ sơ không nêu ngày/giờ bắt đầu - kết thúc của cửa sổ thay đổi, cũng không có thời lượng dự kiến. CAB không thể phê duyệt một thay đổi không xác định thời điểm thực hiện và không thể đối chiếu với khung giờ được phép.",
+     "evidence": "H2=Thời gian thực hiện (GIây)"
+    },
+    {
+     "title": "Không xác định người thực hiện",
+     "severity": "BLOCKING",
+     "detail": "Sheet nhân sự chỉ có vai trò 'Thực hiện' nhưng họ tên, chuyên môn, đơn vị đều để trống '-'. Không có người chịu trách nhiệm thi hành và không có ai ký xác nhận, vi phạm yêu cầu về nhân sự đảm bảo của MOP.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Kiểm tra sau thay đổi không xác nhận VLAN 702",
+     "severity": "BLOCKING",
+     "detail": "Mục tiêu là thêm VLAN 702 nhưng bước kiểm tra sau thay đổi chỉ kiểm tra cổng UP/UP và BGP Established, không có lệnh xác nhận VLAN 702 đã tồn tại và hoạt động (ví dụ show vlan id 702, kiểm tra interface Vlan702, trunk cho phép VLAN 702). Nếu không kiểm tra đúng đối tượng vừa thay đổi thì không thể kết luận thay đổi thành công.",
+     "evidence": "D4=Kiểm tra cổng | E4=show interface brief | G4=UP/UP"
+    },
+    {
+     "title": "Rollback không được kiểm chứng",
+     "severity": "MAJOR",
+     "detail": "Lệnh rollback 'undo vlan 702' và 'undo interface Vlan702' không kèm bước kiểm tra lại trạng thái sau khi xóa, cũng không nêu rõ chỉ áp dụng cho phần cấu hình do CR này thêm. Nếu VLAN/interface đã tồn tại từ trước, rollback có thể xóa nhầm cấu hình đang phục vụ dịch vụ.",
+     "evidence": "L5=undo vlan 702"
+    },
+    {
+     "title": "Tài liệu hướng dẫn mô tả kịch bản khác",
+     "severity": "MAJOR",
+     "detail": "File GUIDE kèm theo mô tả kịch bản 'Định tuyến dải VDI VTT' và MOP 'Configure interface and add-remove static route on N3K', không liên quan đến việc thêm VLAN 702 trên HNI-AGG01. Hướng dẫn không khớp với thay đổi thực tế nên không thể dùng làm cơ sở thực thi.",
+     "evidence": "VNM.BO.DCN.SW.CIS.Configure interface and add-remove static route on N3K.MOP"
+    },
+    {
+     "title": "Tham số đầu vào không liên quan đến VLAN",
+     "severity": "MAJOR",
+     "detail": "Bảng tham số đầu vào chỉ có Prefix-list_IP và IP_NEXT_HOP, không có VLAN ID 702, interface áp dụng, hay thông tin trunk. Thiếu tham số cần thiết để thực hiện đúng thay đổi.",
+     "evidence": "Prefix-list_IP | Prefix-list_IP | 10.29.135.0 | 10.60.250.6 / 10.60.250.10 | PYC"
+    },
+    {
+     "title": "Không kiểm tra VLAN 702 tồn tại trước thay đổi",
+     "severity": "MAJOR",
+     "detail": "Bước kiểm tra trước thay đổi chỉ healthcheck cổng và BGP, không kiểm tra VLAN 702 đã tồn tại hay chưa. Với thao tác ADD VLAN, bỏ qua bước này có thể gây trùng VLAN hoặc ghi đè cấu hình hiện hữu.",
+     "evidence": "D5=Kiểm tra cổng"
+    },
+    {
+     "title": "Lệnh kiểm tra thiếu tham số cụ thể",
+     "severity": "MAJOR",
+     "detail": "'show interface brief' và 'show bgp summary' không chỉ rõ interface/VRF/AS cần kiểm tra, nên kết quả không chứng minh được đúng đối tượng liên quan đến VLAN 702.",
+     "evidence": "E6=show bgp summary"
+    },
+    {
+     "title": "Mục đích thay đổi bị bỏ trống",
+     "severity": "MAJOR",
+     "detail": "Cột 'Mục đích thay đổi' trong sheet MOP info lại điền chính mã MOP thay vì mô tả mục đích, khiến hồ sơ không nêu rõ lý do và phạm vi tác động.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.ADD VLAN 702 TO HNI-AGG01"
+    },
+    {
+     "title": "Lệnh kiểm tra CPU/Memory bị hoán đổi",
+     "severity": "MAJOR",
+     "detail": "Nội dung 'Hiệu suất sử dụng CPU' nhưng lệnh Huawei ghi 'Display memory-usage', và nội dung 'Hiệu suất sử dụng bộ nhớ' lại ghi 'display cpu-usage'. Kiểm tra sai đối tượng dẫn đến đánh giá KPI không chính xác.",
+     "evidence": "E5=Hiệu suất sử dụng CPU (CPU usage) | F5=Display memory-usage"
+    },
+    {
+     "title": "Thiếu thông tin vật tư và phương tiện",
+     "severity": "MINOR",
+     "detail": "Sheet vật tư thiết bị toàn bộ ghi 'N/A' và sheet phương tiện chỉ có số thứ tự, không có nội dung. Không đáp ứng mục 2.3 và 2.4 của MOP.",
+     "evidence": "D4=N/A | E4=N/A | F4=N/A | G4=N/A"
+    },
+    {
+     "title": "Thiếu số CR và kết quả test",
+     "severity": "MINOR",
+     "detail": "Formtest để trống 'Số CR:' và 'Đánh giá kết quả (OK/NOK):', gây khó truy vết giữa hồ sơ test và CR.",
+     "evidence": "A4=Số CR:"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD/thiết kế xác nhận VLAN 702 dùng cho dịch vụ nào, gắn với interface/trunk nào trên HNI-AGG01",
+    "Cần xác nhận khung thời gian bảo dưỡng được phép và thời lượng dự kiến của thay đổi",
+    "Cần xác nhận các tham số Prefix-list_IP/IP_NEXT_HOP trong file GUIDE có thuộc CR này hay là tài liệu copy nhầm",
+    "Cần xác nhận VLAN 702 đã tồn tại trên thiết bị hay chưa để đánh giá rủi ro trùng cấu hình"
+   ]
+  },
+  "reasons": [],
+  "tokens": 28440,
+  "block_findings": 49,
+  "calls": 8,
+  "seconds": 25.8
+ },
+ {
+  "cr": "CR_CASE_FOLDER_OK_01",
+  "strategy": "blocks+global",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.93,
+   "summary": "Hồ sơ thay đổi thêm VLAN 702 vào HNI-AGG01 còn thiếu và mâu thuẫn nhiều thứ: không có người thực hiện, không có cửa sổ thời gian, phần kiểm tra trước/sau không hề kiểm tra VLAN 702, và lệnh rollback không khôi phục đúng trạng thái ban đầu. Vì vậy không đủ cơ sở để phê duyệt an toàn.",
+   "reason_codes": [
+    "MISSING_ROLLBACK",
+    "INCOMPLETE_DOCS",
+    "UNCLEAR_IMPACT",
+    "CONFLICT",
+    "WRONG_WINDOW"
+   ],
+   "issues": [
+    {
+     "title": "Rollback không khôi phục trạng thái ban đầu",
+     "severity": "BLOCKING",
+     "detail": "Lệnh rollback chỉ xóa interface/VLAN mà không khôi phục cấu hình trước đó. Nếu VLAN 702 hoặc interface Vlan702 đã tồn tại với cấu hình cũ, rollback sẽ làm mất cấu hình, không đưa hệ thống về đúng trạng thái trước thay đổi.",
+     "evidence": "L6=undo interface Vlan702"
+    },
+    {
+     "title": "Không có người thực hiện tác động",
+     "severity": "BLOCKING",
+     "detail": "Sheet nhân sự thực hiện chỉ ghi vai trò 'Thực hiện', còn họ tên, chuyên môn, đơn vị đều trống. Không xác định được ai chịu trách nhiệm thực hiện và rollback.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện"
+    },
+    {
+     "title": "Kiểm tra trước thay đổi không kiểm tra VLAN 702",
+     "severity": "BLOCKING",
+     "detail": "Mục tiêu là thêm VLAN 702 nhưng bước kiểm tra trước chỉ healthcheck cổng và BGP, không kiểm tra VLAN 702 đã tồn tại hay chưa. Nếu VLAN đã tồn tại, thao tác thêm có thể gây xung đột mà không bị phát hiện.",
+     "evidence": "D5=Kiểm tra cổng"
+    },
+    {
+     "title": "Kiểm tra sau thay đổi không xác nhận VLAN 702",
+     "severity": "BLOCKING",
+     "detail": "Phần kiểm tra sau thay đổi cũng chỉ kiểm tra cổng và BGP, không có bước xác nhận VLAN 702 đã được tạo và hoạt động đúng. Không có bằng chứng thay đổi thành công.",
+     "evidence": "D4=Kiểm tra cổng | E4=show interface brief"
+    },
+    {
+     "title": "Thiếu cửa sổ thời gian thay đổi",
+     "severity": "MAJOR",
+     "detail": "Ghi chú yêu cầu kết quả OK phải nằm 'trong thời gian cho phép' nhưng hồ sơ không nêu thời gian bắt đầu/kết thúc cửa sổ thay đổi, không thể xác định tác động có đúng khung giờ được duyệt hay không.",
+     "evidence": "- Kết quả là \"OK\" trong trường hợp thời gian trong thời gian cho phép và kết quả mong muốn đúng yêu cầu"
+    },
+    {
+     "title": "Hướng dẫn GUIDE mô tả sai loại thay đổi",
+     "severity": "MAJOR",
+     "detail": "Kịch bản mẫu trong GUIDE nói về định tuyến static/VDI VTT trên N3K, không liên quan đến việc thêm VLAN 702 vào HNI-AGG01. Người thực hiện có thể làm sai đối tượng và loại cấu hình.",
+     "evidence": "VNM.BO.DCN.SW.CIS.Configure interface and add-remove static route on N3K.MOP"
+    },
+    {
+     "title": "Thiếu tham số VLAN ID và interface trong GUIDE",
+     "severity": "MAJOR",
+     "detail": "Bảng tham số đầu vào của GUIDE không có VLAN ID (702) và không chỉ rõ interface/port cần gán VLAN, nên không đủ thông tin để thực hiện đúng.",
+     "evidence": "{Tên tham số} | {Mô tả tham số} | {Giá trị tham số} | {Node mạng khai báo} | {Sở cứ} |"
+    },
+    {
+     "title": "Thiếu lệnh cấu hình cụ thể trong interface Vlan702",
+     "severity": "MAJOR",
+     "detail": "Sau bước vào interface Vlan702 không có lệnh cấu hình nào (IP, description, no shutdown...). Thay đổi dừng ở việc vào interface, không thực hiện nội dung thực tế.",
+     "evidence": "E6=interface Vlan702"
+    },
+    {
+     "title": "Mục đích thay đổi ghi sai nội dung",
+     "severity": "MAJOR",
+     "detail": "Cột 'Mục đích thay đổi' lại điền chính mã/tên MOP thay vì mô tả mục đích, gây khó hiểu và không thể hiện rõ phạm vi tác động.",
+     "evidence": "H4=VNM.BO.IP.HNI.AGG.ADD VLAN 702 TO HNI-AGG01"
+    },
+    {
+     "title": "Lệnh kiểm tra CPU/Memory bị đảo giữa thiết bị",
+     "severity": "MAJOR",
+     "detail": "Trong bảng KPI, lệnh CPU và Memory bị gán lẫn giữa cột Huawei và Cisco, dẫn đến kiểm tra sai lệnh trên thiết bị, kết quả KPI không đáng tin cậy.",
+     "evidence": "F5=Display memory-usage | G5=Show processes cpu"
+    },
+    {
+     "title": "Thiếu bước xác nhận sau khi tạo VLAN và sau rollback",
+     "severity": "MAJOR",
+     "detail": "Cả bước tạo VLAN và rollback đều chỉ ghi kết quả mong muốn chung chung, không có lệnh kiểm tra xác nhận (ví dụ show vlan id 702) để chứng minh thay đổi/rollback đã hoàn tất.",
+     "evidence": "F5=Tạo được VLAN"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD/thiết kế xác nhận VLAN 702 dùng cho dịch vụ nào, gán vào interface/uplink nào và có cần địa chỉ IP hay không.",
+    "Cần xác nhận cửa sổ thay đổi (ngày giờ, thời lượng) và người thực hiện/giám sát cụ thể.",
+    "Cần làm rõ mối quan hệ giữa các file 151010/151011/151012/151013 và file nào là bản chính thức của CR.",
+    "Cần xác nhận ngưỡng KPI (băng thông, CPU, memory, delay) áp dụng cho node HNI-AGG01 và các cổng liên quan."
+   ]
+  },
+  "reasons": [],
+  "tokens": 28419,
+  "block_findings": 54,
+  "calls": 8,
+  "seconds": 28.8
+ },
+ {
+  "cr": "CR_CASE_FOLDER_OK_01",
+  "strategy": "agent",
+  "run": 0,
+  "status": "FAILED",
+  "opinion": null,
+  "reasons": [
+   "ValueError"
+  ],
+  "tokens": 34443,
+  "calls": 18,
+  "seconds": 15.6
+ },
+ {
+  "cr": "CR_CASE_FOLDER_OK_01",
+  "strategy": "agent",
+  "run": 1,
+  "status": "FAILED",
+  "opinion": null,
+  "reasons": [
+   "ValueError"
+  ],
+  "tokens": 34096,
+  "calls": 18,
+  "seconds": 14.7
+ }
+]

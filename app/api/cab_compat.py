@@ -31,7 +31,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel
 
@@ -42,8 +42,15 @@ from app.cr.sources import upsert_folder_cr as _upsert_folder_cr, register_file
 from app.advisor.store import AdvisorStore
 from app.advisor.test_evaluation_store import EvaluationReview
 from app.advisor.versions import current_versions
+from app.advisor.check_before_eval import (
+    CheckBeforeEvaluationResponse,
+    evaluate_cr_check_before,
+)
 from app.api.schemas import EvaluationReviewCreateRequest
 from app.cr.repository import CRRepository
+from app.notify.outbox import GNOC_RETURN, NETCHAT_NOTIFY, Outbox
+from app.advisor import criteria as criteria_mod
+from app.advisor import decision_opinion
 from app.cr.schemas import CRSummary, CRDetail, PortalJob, JobHistory, JobEvents, SyncResult, RecordCreated, ReviewSaved
 
 
@@ -225,6 +232,38 @@ def create_test_evaluation_review(cr_id: str, body: EvaluationReviewCreateReques
     except ValueError as error:
         code = 404 if str(error) == "Test evaluation not found" else 409
         raise HTTPException(status_code=code, detail=str(error)) from error
+
+
+@router.get("/api/crs/{cr_id}/check-before-evaluations", response_model=CheckBeforeEvaluationResponse)
+def get_check_before_evaluations(cr_id: str, request: Request) -> CheckBeforeEvaluationResponse:
+    _check_origin(request)
+    try:
+        detail = _detail(cr_id, request)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    mop = detail.get("mop") or {}
+    latest = detail.get("latest")
+    source_revision = detail.get("snapshot", {}).get("source_revision", "")
+    return evaluate_cr_check_before(cr_id, mop, latest_run=latest, source_revision=source_revision)
+
+
+@router.post("/api/crs/{cr_id}/check-before-evaluations/evaluate", response_model=CheckBeforeEvaluationResponse)
+def run_check_before_evaluations(cr_id: str, request: Request) -> CheckBeforeEvaluationResponse:
+    _check_origin(request)
+    try:
+        detail = _detail(cr_id, request)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    mop = detail.get("mop") or {}
+    latest = detail.get("latest")
+    source_revision = detail.get("snapshot", {}).get("source_revision", "")
+    return evaluate_cr_check_before(cr_id, mop, latest_run=latest, source_revision=source_revision, force_recheck=True)
 
 
 @router.get("/api/crs/{cr_id}/report")
@@ -473,7 +512,7 @@ async def enqueue_autocab_job(
         confirmed_effects=review_state.get("effects", {}),
         coordination=review_state.get("coordination"),
         evaluation_versions=current_versions(),
-        stages=["LINT", "CAB_RULES", "LLM", "IMPACT"],
+        stages=["LINT", "CAB_RULES", "LLM", "IMPACT", "AI_REVIEW"],
     )
     from app.advisor.service import canonical_hash as ch
     request_hash = ch(advisory_request.model_dump(mode="json"))
@@ -588,8 +627,26 @@ async def simulate_cr(cr_id: str, request: Request):
     )
 
 
+DECISIONS = {"APPROVED", "REJECTED", "NEEDS_UPDATE", "REVIEWED_DEMO"}
+BLOCKING_SEVERITIES = {"HIGH", "CRITICAL", "ERROR", "BLOCKING"}
+REJECT_REASONS = {
+    "MISSING_ROLLBACK": "Thiếu / sai rollback",
+    "WRONG_WINDOW": "Sai khung giờ tác động",
+    "UNCLEAR_IMPACT": "Ảnh hưởng chưa rõ",
+    "DANGEROUS_COMMAND": "Lệnh nguy hiểm / thiếu cô lập",
+    "INCOMPLETE_DOCS": "Hồ sơ thiếu hoặc mâu thuẫn",
+    "CONFLICT": "Xung đột CR khác",
+    "OTHER": "Lý do khác",
+}
+
+
+@router.get("/api/review-reasons", include_in_schema=False)
+def review_reasons():
+    return REJECT_REASONS
+
+
 @router.post("/api/crs/{cr_id}/review", response_model=ReviewSaved)
-async def submit_review(cr_id: str, request: Request):
+async def submit_review(cr_id: str, request: Request, background: BackgroundTasks):
     _check_post_origin(request)
     body = await request.json()
     try:
@@ -604,8 +661,19 @@ async def submit_review(cr_id: str, request: Request):
         raise HTTPException(status_code=409, detail="File nguồn đã thay đổi. Tải lại hồ sơ trước khi tiếp tục.")
     decision = body.get("decision")
     note = str(body.get("note", "")).strip()
-    if decision not in ["NEEDS_UPDATE", "REVIEWED_DEMO"] or not 3 <= len(note) <= 4000:
-        raise HTTPException(status_code=400, detail="Chọn kết quả và nhập nhận xét từ 3 đến 4.000 ký tự.")
+    reason_codes = body.get("reason_codes") or []
+    if decision not in DECISIONS or len(note) > 4000:
+        raise HTTPException(status_code=400, detail="Chọn Duyệt hoặc Không duyệt; nhận xét tối đa 4.000 ký tự.")
+    if decision == "REJECTED":
+        if (not isinstance(reason_codes, list) or not reason_codes
+                or any(code not in REJECT_REASONS for code in reason_codes)):
+            raise HTTPException(status_code=400, detail="Không duyệt cần chọn ít nhất một lý do hợp lệ.")
+        if len(note) < 3:
+            raise HTTPException(status_code=400, detail="Không duyệt cần nhận xét từ 3 ký tự.")
+    elif decision == "NEEDS_UPDATE" and len(note) < 3:
+        raise HTTPException(status_code=400, detail="Cần nhận xét từ 3 ký tự.")
+    else:
+        reason_codes = []
     current = _detail(cr_id, request)
     advisory_id = body.get('advisory_id') or None
     source_revision = body.get('source_revision') or None
@@ -614,14 +682,176 @@ async def submit_review(cr_id: str, request: Request):
     latest_advisory = current.get('autocab', {}).get('latest')
     if advisory_id and (not latest_advisory or latest_advisory.get('advisory_id') != advisory_id or latest_advisory.get('stale')):
         raise HTTPException(status_code=409, detail='Kết quả AutoCAB đã thay đổi. Tải lại trước khi ghi nhận.')
+    if decision == "APPROVED":
+        if not latest_advisory or latest_advisory.get('stale') or advisory_id != latest_advisory.get('advisory_id'):
+            raise HTTPException(status_code=409, detail="Chưa có kết quả AutoCAB mới nhất để duyệt. Chạy đánh giá trước.")
+        blocking = [f for f in latest_advisory.get('findings', []) if f.get('severity') in BLOCKING_SEVERITIES]
+        if blocking:
+            raise HTTPException(status_code=409, detail=f"Còn {len(blocking)} lỗi mức cao/chặn; không thể duyệt.")
     try:
         _cr_repository(request).save_decision(
             cr_id, current['snapshot']['snapshot_id'], file_hash=mop['hash'],
             run_id=body.get('run_id'), decision=decision, note=note,
-            source_revision=current['snapshot']['source_revision'], advisory_id=advisory_id)
+            source_revision=current['snapshot']['source_revision'], advisory_id=advisory_id,
+            reason_codes=reason_codes)
     except ReviewConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if decision in ("REJECTED", "NEEDS_UPDATE"):
+        outbox = Outbox(_cr_repository(request).path)
+        payload = _return_payload(cr_id, current, decision, reason_codes, note, advisory_id, latest_advisory)
+        for kind in (GNOC_RETURN, NETCHAT_NOTIFY):
+            background.add_task(outbox.dispatch, outbox.enqueue(cr_id, kind, payload))
     return {"saved": True, "gnoc_updated": False}
+
+
+def _return_payload(cr_id, current, decision, reason_codes, note, advisory_id, advisory) -> dict:
+    issues = [{"code": f.get("code"), "title": f.get("title"), "detail": f.get("detail"), "step_uid": f.get("step_uid")}
+              for f in (advisory or {}).get("findings", []) if f.get("severity") in BLOCKING_SEVERITIES][:20]
+    cr = current.get("cr", {})
+    return {"event": "CR_RETURNED", "cr_id": cr_id, "title": cr.get("title"), "decision": decision,
+            "creator": cr.get("creator") or None, "unit": cr.get("unit") or None,
+            "reasons": [{"code": c, "label": REJECT_REASONS.get(c, c)} for c in reason_codes],
+            "note": note, "issues": issues, "advisory_id": advisory_id,
+            "source_revision": current["snapshot"]["source_revision"], "decided_at": _now()}
+
+
+def _opinion_source(cr_id: str, request: Request) -> tuple[str, str]:
+    """Text the LLM reads: the real Office files when they exist, else the parser output."""
+    detail = _detail(cr_id, request)
+    cr = _cr_repository(request).get_studio_cr(cr_id)
+    folder = Path(cr["path"]) if cr.get("path") else None
+    if cr["origin"] == "LOCAL_FOLDER" and folder and folder.is_dir():
+        text = decision_opinion.render_sources(folder)
+    else:
+        text = decision_opinion.render_parsed(detail["mop"]["steps"], detail["cr"]["title"])
+    return text, detail["snapshot"]["source_revision"]
+
+
+@router.post("/api/crs/{cr_id}/llm-opinion", include_in_schema=False)
+def ask_llm_opinion(cr_id: str, request: Request, strategy: str = Query("structured", pattern="^(global|blocks|agent|structured|standard|thorough|fast)$"),
+                    refresh: bool = False):
+    """Ask the LLM whether it would approve this CR. Advisory only; records no decision.
+
+    strategy: structured (default = fast: code-verified facts + four LLM questions x2 passes), standard / thorough (full-length answers, adversarial verification; slow), blocks, agent, global.
+    Block/agent reading needs the Office files; CRs that only exist as parser output fall back to a global read.
+    """
+    _check_post_origin(request)
+    try:
+        text, revision = _opinion_source(cr_id, request)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Không tìm thấy CR.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    store = decision_opinion.OpinionStore(_cr_repository(request).path)
+    if not refresh and (hit := store.cached(cr_id, revision, strategy)):
+        return {**hit, "cached": True}
+    cr = _cr_repository(request).get_studio_cr(cr_id)
+    folder = Path(cr["path"]) if cr.get("path") else None
+    if strategy != "global" and cr["origin"] == "LOCAL_FOLDER" and folder and folder.is_dir():
+        run = {"agent": decision_opinion.ask_agent, "blocks": decision_opinion.ask_blocks_then_global, "structured": decision_opinion.ask_preset, "standard": lambda f: decision_opinion.ask_preset(f, "standard"), "thorough": lambda f: decision_opinion.ask_preset(f, "thorough"), "fast": lambda f: decision_opinion.ask_preset(f, "fast")}[strategy]
+        result = run(folder)
+    else:
+        result = {**decision_opinion.ask(text), "strategy": "global"}
+    return store.save(cr_id, revision, result)
+
+
+def _criteria_store(request: Request) -> criteria_mod.CriteriaStore:
+    store = getattr(request.app.state, "criteria_store", None)
+    return store or criteria_mod.CriteriaStore(_cr_repository(request).path)
+
+
+def _criteria_queue(store: criteria_mod.CriteriaStore, cr_id: str, advisory: dict | None) -> dict:
+    """Every criterion graded on this CR, grouped by what the BO has to do about it (computed now, from the current votes).
+
+    pending     not settled and the CR fails it or the machine is unsure -> BO chooses Bắt buộc / Không áp dụng / Tùy
+    violations  settled as Bắt buộc and the CR fails it -> reported, no question
+    passed      not settled, the CR passes it or it does not apply
+    settled     everything else that is settled (a settled 'not applicable' is hidden except for the periodic audit sample)
+    """
+    ai = (advisory or {}).get("ai_review") or {}
+    instances = {row["criterion_id"]: row["instances"] for row in ai.get("criteria", [])}
+    board = ai.get("scoreboard") or [
+        {"criterion_id": cid, "verdict": "FAIL", "reason": "", "evidence": "", "method": "rule", "agreement": None, "statement": (store.get(cid) or {}).get("statement", cid),
+         "category": (store.get(cid) or {}).get("category", "OTHER")} for cid in instances]
+    out = {"pending": [], "violations": [], "passed": [], "settled": []}
+    for row in board:
+        cid = row["criterion_id"]
+        status = store.status(cid)
+        item = {**row, "instances": instances.get(cid, []), "status": status, "my_vote": store.my_vote(cid, cr_id)}
+        if status["settled"]:
+            if status["state"] == "REQUIRED" and row["verdict"] == "FAIL":
+                out["violations"].append(item)
+            elif status["state"] == "NOT_APPLICABLE" and not criteria_mod.audit_surfaces(cid, cr_id):
+                out["settled"].append(item)
+            elif status["state"] == "NOT_APPLICABLE":
+                out["pending"].append({**item, "audit": True})
+            else:
+                out["settled"].append(item)
+        elif row["verdict"] in ("FAIL", "UNSURE"):
+            out["pending"].append(item)
+        else:
+            out["passed"].append(item)
+    out["pending"].sort(key=lambda x: (x["my_vote"] is not None, x["verdict"] != "FAIL", -len(x["instances"])))
+    return {**out, "thresholds": {"min_votes": criteria_mod.MIN_VOTES, "min_confidence": criteria_mod.MIN_CONFIDENCE}, "labels": criteria_mod.CHOICE_LABEL}
+
+
+@router.post("/api/crs/{cr_id}/criteria-vote", include_in_schema=False)
+async def criteria_vote(cr_id: str, request: Request):
+    """BO answers one criterion for this CR (Bắt buộc / Không áp dụng / Tùy). Latest answer per CR counts once. Returns the updated queue."""
+    _check_post_origin(request)
+    body = await request.json()
+    try:
+        _cr_repository(request).get_studio_cr(cr_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Không tìm thấy CR.") from exc
+    store = _criteria_store(request)
+    try:
+        store.vote(str(body.get("criterion_id", "")), cr_id, str(body.get("choice", "")), str(body.get("actor", "")), str(body.get("advisory_id", "")))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Không tìm thấy tiêu chí.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="choice phải là REQUIRED, NOT_APPLICABLE hoặc CONTEXTUAL.") from exc
+    return _detail(cr_id, request)["autocab"]["criteria_queue"]
+
+
+@router.get("/api/criteria", include_in_schema=False)
+def criteria_catalog(request: Request):
+    _check_origin(request)
+    store = _criteria_store(request)
+    return [{**c, "status": store.status(c["id"])} for c in store.list()]
+
+
+@router.post("/api/crs/{cr_id}/ai-feedback", include_in_schema=False)
+async def ai_feedback(cr_id: str, request: Request):
+    """Engineer marks an AI finding correct (TRUE) or wrong (FALSE). Label only; changes no result and no decision."""
+    _check_post_origin(request)
+    body = await request.json()
+    try:
+        _cr_repository(request).get_studio_cr(cr_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Không tìm thấy CR.") from exc
+    advisory_id, finding_id = str(body.get("advisory_id", "")), str(body.get("finding_id", ""))
+    if not advisory_id or not finding_id.startswith("ai:") or body.get("verdict") not in ("TRUE", "FALSE"):
+        raise HTTPException(status_code=400, detail="Cần advisory_id, finding_id (ai:…) và verdict TRUE hoặc FALSE.")
+    decision_opinion.FeedbackStore(_cr_repository(request).path).add(cr_id, advisory_id, finding_id, body["verdict"], str(body.get("actor", "")), str(body.get("note", "")))
+    return {"saved": True}
+
+
+@router.get("/api/crs/{cr_id}/llm-opinion", include_in_schema=False)
+def list_llm_opinions(cr_id: str, request: Request):
+    _check_origin(request)
+    return decision_opinion.OpinionStore(_cr_repository(request).path).list(cr_id)
+
+
+@router.get("/api/crs/{cr_id}/outbox", include_in_schema=False)
+def cr_outbox(cr_id: str, request: Request):
+    return Outbox(_cr_repository(request).path).list(cr_id)
+
+
+@router.post("/api/crs/{cr_id}/outbox/retry", include_in_schema=False)
+def cr_outbox_retry(cr_id: str, request: Request):
+    _check_post_origin(request)
+    return {"results": Outbox(_cr_repository(request).path).retry_open(cr_id)}
 
 
 # ---- CAB Studio static files ------------------------------------------------
@@ -661,6 +891,12 @@ def _current_mop(cr: dict):
     from app.compat.bo_parser import MopError, parse_mop
     if cr.get("sync_error"):
         raise ValueError("Lỗi đồng bộ nguồn: " + cr["sync_error"])
+    if cr["origin"] == "PARSED_FIXTURE":
+        b = json.loads(cr["bundle"])
+        mop = b["mop"]
+        mop["mop_hash"] = mop["hash"]
+        mop["hash"] = b["fingerprint"]
+        return mop
     if cr["origin"] == "LOCAL_FOLDER":
         from app.compat.bo_bundles import load_bundle, bundle_findings
         b = load_bundle(Path(cr['path']) if Path(cr['path']).is_dir() else _resolve_cr_dir(cr['id']))
@@ -693,8 +929,11 @@ def _build_detail(cr_id: str, repo: CRRepository, advisor_store: AdvisorStore) -
         raise ValueError(str(exc))
 
     root = _workspace_root()
-    if cr["origin"] == "LOCAL_FOLDER":
-        b = load_bundle(Path(cr['path']) if Path(cr['path']).is_dir() else _resolve_cr_dir(cr_id))
+    if cr["origin"] in ("LOCAL_FOLDER", "PARSED_FIXTURE"):
+        if cr["origin"] == "PARSED_FIXTURE":
+            b = json.loads(cr["bundle"])  # parser output stored directly; no source files
+        else:
+            b = load_bundle(Path(cr['path']) if Path(cr['path']).is_dir() else _resolve_cr_dir(cr_id))
         for key in ("title", "creator", "cab_user", "unit", "scope", "cr_type", "status"):
             cr[key] = b["metadata"].get(key, "")
         mops = b["mops"]
@@ -752,6 +991,8 @@ def _build_detail(cr_id: str, repo: CRRepository, advisor_store: AdvisorStore) -
             or advisory.get("evaluation_versions", {}) != current_versions()
         )
 
+    ai_feedback = (decision_opinion.FeedbackStore(repo.path).latest(cr_id, advisory["advisory_id"]) if advisory else {})
+    criteria_queue = (_criteria_queue(criteria_mod.CriteriaStore(repo.path), cr_id, advisory) if advisory else {"pending": [], "violations": [], "passed": [], "settled": [], "thresholds": {}, "labels": {}})
     return {
         "cr": cr, "mop": mop, "mops": mops, "latest": latest, "history": history,
         "reviews": reviews, "guides": guides, "tests": tests, "gnoc": gnoc,
@@ -759,6 +1000,8 @@ def _build_detail(cr_id: str, repo: CRRepository, advisor_store: AdvisorStore) -
         "autocab": {
             "configured": True,  # Always configured in merged app
             "latest": advisory,
+            "ai_feedback": ai_feedback,
+            "criteria_queue": criteria_queue,
             "review": review_state,
             "suggestions": review_suggestions(snapshot),
         },

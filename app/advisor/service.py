@@ -9,6 +9,8 @@ from uuid import NAMESPACE_URL, uuid5
 
 from app.advisor.models import AdvisoryCreateRequest, AdvisoryFinding, AdvisoryResult, BOSnapshot, StageResult
 from app.mop.linter import MOPLinter
+from app.mop.command_risk import assess_steps
+from app.mop.crosscheck import analyze as crosscheck
 from app.mop.models import MOPBundle, MOPStep, MOPStepType
 from app.parsers.package_llm import annotate_package_steps
 from app.advisor.cab_adapter import evaluate_confirmed_fields
@@ -16,6 +18,9 @@ from app.advisor.topology import analyze_target
 from app.advisor.policy import retrieve_policy
 from app.advisor.coordination import evaluate_coordination
 from app.advisor.llm import summarize
+from app.advisor import criteria as criteria_mod
+from app.advisor import criteria_eval
+from app.advisor import decision_opinion
 from app.advisor.versions import current_versions
 from app.advisor.review_analysis import contextualize, review_groups, summary_sources, coverage_by_phase, NOTES
 
@@ -34,8 +39,12 @@ PHASE_MAP = {
 
 
 class AdvisorService:
-    def __init__(self) -> None:
+    def __init__(self, folder_resolver=None, criteria_store=None) -> None:
         self.linter = MOPLinter()
+        # canonical criteria + BO votes; without it findings are not mapped to criteria and nothing is suppressed
+        self.criteria_store = criteria_store
+        # source_cr_id -> folder with the original Office files (None when only parser output exists); needed by the AI review
+        self.folder_resolver = folder_resolver
 
     def evaluate(self, snapshot: BOSnapshot, request: AdvisoryCreateRequest, request_hash: str, progress=None) -> AdvisoryResult:
         def start(step, message):
@@ -130,6 +139,20 @@ class AdvisorService:
                         title=item.message, detail=item.suggestion or item.evidence or item.message,
                         step_uid=step_uid, evidence_refs=[step_uid] if step_uid else [script["artifact_uid"]],
                     ))
+            for script in scripts:
+                for risk in assess_steps(script.get("steps", [])):
+                    findings.append(AdvisoryFinding(
+                        id=f"risk:{script['artifact_uid']}:{risk.code}:{risk.step_uid}", origin="AUTOCAB_LINT",
+                        code=risk.code, severity=risk.severity, title=risk.title, detail=risk.detail,
+                        step_uid=risk.step_uid, evidence_refs=[risk.step_uid] if risk.step_uid else [script["artifact_uid"]],
+                    ))
+            for script in scripts:
+                for item in crosscheck(script.get("steps", []), script.get("nodes", []), snapshot.parsed.get("tests"), snapshot.parsed.get("guides")):
+                    findings.append(AdvisoryFinding(
+                        id=f"xchk:{script['artifact_uid']}:{item.code}:{item.step_uid or hashlib.sha256(item.title.encode()).hexdigest()[:10]}",
+                        origin="AUTOCAB_LINT", code=item.code, severity=item.severity, title=item.title, detail=item.detail,
+                        step_uid=item.step_uid, evidence_refs=list(item.refs) or [script["artifact_uid"]],
+                    ))
             stages.append(StageResult(stage="LINT", status="COMPLETE", evaluated_units=lint_units, eligible_units=lint_units))
         else:
             stages.append(StageResult(stage="LINT", status="DISABLED"))
@@ -215,6 +238,9 @@ class AdvisorService:
                 evidence_refs=conflict['evidence_refs']))
         stages.append(StageResult(stage='COORDINATION',status=coordination_evaluation['status'],reasons=coordination_evaluation['reasons']))
         finish("COORDINATION", f"Phát hiện {len(coordination_evaluation['conflicts'])} chồng chéo trong nguồn lịch cung cấp." if request.coordination else coordination_evaluation['reasons'][0], coordination_evaluation['status'])
+        ai_review = {}
+        if "AI_REVIEW" in request.stages:
+            ai_review = self._ai_review(snapshot, findings, stages, progress, start, finish)
         start("SUMMARY", "Đang tổng hợp phát hiện và lưu hồ sơ đánh giá.")
         status = "PARTIAL" if any(stage.status in {"NOT_EVALUABLE", "PARTIAL", "FAILED"} for stage in stages) else "COMPLETE"
         summary_evidence = summary_sources(findings, stages, policy_evaluation['clauses'])
@@ -246,8 +272,111 @@ class AdvisorService:
             "policy_evaluation": policy_evaluation,
             "coordination_evaluation": coordination_evaluation,
             "summary": summary,
+            "ai_review": ai_review,
             "evaluation_versions": request.evaluation_versions or current_versions(),
         }
         result = AdvisoryResult(**content, created_at=datetime.now(timezone.utc), result_hash=canonical_hash(content))
         finish("SUMMARY", f"Đã tổng hợp {len(findings)} phát hiện; kết quả hỗ trợ BO xem xét.", status)
         return result
+
+
+    def _ai_review(self, snapshot, findings, stages, progress, start, finish) -> dict:
+        """Code-verified facts + LLM questions, every step written to the run log; LLM findings can never block."""
+        start("AI_REVIEW", "Đang đối chiếu hồ sơ: kiểm tra bằng code, rồi các câu hỏi cho LLM có bỏ phiếu và kiểm chứng.")
+        folder = self.folder_resolver(snapshot.source_cr_id) if self.folder_resolver else None
+        if folder is None:
+            reason = "Không có file nguồn của CR để đọc (chỉ có bản parser); bỏ qua đánh giá AI."
+            stages.append(StageResult(stage="AI_REVIEW", status="NOT_EVALUABLE", reasons=[reason]))
+            finish("AI_REVIEW", reason, "NOT_EVALUABLE")
+            return {"status": "NOT_EVALUABLE", "reasons": [reason]}
+
+        def log(level, code, message, data=None):
+            if progress:
+                progress.emit("AI_REVIEW", message, level=level, code=code, data=data)
+
+        def produce():
+            return decision_opinion.ask_preset(folder, "structured", log=log)
+        result = progress.cached("AI_REVIEW", "ai-review", produce) if progress else produce()
+        if result.get("status") != "COMPLETE":
+            reasons = result.get("reasons") or ["LLM không trả được ý kiến hợp lệ."]
+            stages.append(StageResult(stage="AI_REVIEW", status="FAILED", reasons=reasons))
+            finish("AI_REVIEW", "Đánh giá AI không hoàn tất: " + "; ".join(reasons), "FAILED")
+            return {"status": result.get("status", "FAILED"), "reasons": reasons}
+        opinion = result["opinion"]
+        issues = opinion["issues"]
+        cr_id = snapshot.source_cr_id
+        store = self.criteria_store
+        llm_issues = [i for i in issues if i["source"].startswith("llm")]
+        criterion_of: dict[int, str] = {}
+        suppressed = 0
+        if store is not None:
+            def chat(system, user):
+                import httpx
+                with httpx.Client(timeout=httpx.Timeout(150, connect=10)) as client:
+                    return decision_opinion._chat(client, system, [{"role": "user", "content": user}], 3500)[0]
+            ids = criteria_mod.canonicalize([{"title": i["title"], "detail": i["detail"], "category": i["category"]} for i in llm_issues], store, chat=chat, log=log)
+            criterion_of = {id(item): cid for item, cid in zip(llm_issues, ids)}
+            distinct = len(set(ids))
+            log("INFO", "AI_CRITERIA", f"Ép {len(llm_issues)} nhận định LLM về {distinct} tiêu chí chuẩn", {"criteria": sorted(set(ids))})
+        by_criterion: dict[str, dict] = {}
+
+        def note(cid, finding_id, title, evidence, source):
+            row = by_criterion.setdefault(cid, {"criterion_id": cid, "instances": []})
+            row["instances"].append({"finding_id": finding_id, "title": title, "evidence": evidence, "source": source})
+
+        # deterministic, non-blocking findings can also be voted on; a settled "not applicable" lowers them to information
+        if store is not None:
+            for f in findings:
+                cid = criteria_mod.CODE_TO_CRITERION.get(f.code)
+                if cid and f.severity == "WARNING" and f.origin != "AUTOCAB_AI":
+                    f.criterion_id = cid
+                    state = store.status(cid)["state"]
+                    if state == "NOT_APPLICABLE" and not criteria_mod.audit_surfaces(cid, cr_id):
+                        f.severity = "INFO"
+                        f.detail = "(tiêu chí đã chốt Không áp dụng) " + f.detail
+                    note(cid, f.id, f.title, f.refs[0] if getattr(f, "refs", None) else (f.evidence_refs[0] if f.evidence_refs else ""), "rule")
+        for item in llm_issues:
+            confirmed = item.get("confirmed", True)
+            cid = criterion_of.get(id(item))
+            severity = "WARNING" if confirmed else "INFO"
+            detail = item["detail"] + (" | " + " → ".join(item.get("trail", [])) if item.get("trail") else "")
+            if cid and store is not None:
+                state = store.status(cid)["state"]
+                if state == "NOT_APPLICABLE" and not criteria_mod.audit_surfaces(cid, cr_id):
+                    suppressed += 1
+                    log("INFO", "AI_SUPPRESSED", f"Bỏ qua theo tiêu chí đã chốt Không áp dụng: {item['title'][:90]}", {"criterion_id": cid})
+                    continue
+                if state == "REQUIRED":
+                    severity, detail = "WARNING", "(tiêu chí đã chốt Bắt buộc) " + detail
+                elif state == "CONTEXTUAL":
+                    severity, detail = "INFO", "(tiêu chí đã chốt Tùy trường hợp) " + detail
+            fid = "ai:" + canonical_hash([item["title"], item["evidence"]])[:16]
+            findings.append(AdvisoryFinding(id=fid, origin="AUTOCAB_AI", code="AI-" + item["category"], severity=severity, title=item["title"],
+                                            detail=detail, evidence_refs=[item["evidence"]], criterion_id=cid))
+            if cid:
+                note(cid, fid, item["title"], item["evidence"], "llm")
+        criteria_rows = []
+        for cid, row in by_criterion.items():
+            meta = store.get(cid) if store is not None else None
+            if meta:
+                criteria_rows.append({**row, "statement": meta["statement"], "category": meta["category"]})
+        scoreboard: list[dict] = []
+        if store is not None:
+            def grade():
+                return criteria_eval.evaluate(folder, store.list(), log=log)
+            try:
+                scoreboard = progress.cached("AI_REVIEW", "ai-criteria-eval", grade) if progress else grade()
+            except Exception as error:  # noqa: BLE001 - grading is best effort; the findings above are still valid
+                log("WARN", "AI_CRITERIA_FAILED", f"Không chấm được bảng tiêu chí ({type(error).__name__})", None)
+        llm_confirmed = sum(1 for i in llm_issues if i.get("confirmed", True))
+        hints = sum(1 for i in llm_issues if not i.get("confirmed", True))
+        stages.append(StageResult(stage="AI_REVIEW", status="COMPLETE", evaluated_units=result.get("calls", 0), eligible_units=result.get("calls", 0)))
+        finish("AI_REVIEW", f"Hoàn tất đánh giá AI: {result.get('rule_issues', 0)} phát hiện từ code, {llm_confirmed} nhận định LLM xác nhận, {hints} gợi ý.", "COMPLETE")
+        return {"status": "COMPLETE", "preset": result.get("preset"), "model": result.get("model"), "decision_hint": opinion["decision"],
+                "reason_codes": opinion["reason_codes"], "summary": opinion["summary"], "uncertainties": opinion["uncertainties"],
+                "counts": {"rule": result.get("rule_issues", 0), "llm_confirmed": llm_confirmed, "hints": hints,
+                           "dropped_contradicted": result.get("dropped_contradicted", 0), "dropped_unconfirmed": result.get("dropped_unconfirmed", 0),
+                           "dropped_refuted": result.get("dropped_refuted", 0), "dropped_unverified": opinion["dropped_unverified_issues"]},
+                "tokens": result.get("tokens", 0), "calls": result.get("calls", 0), "issues": issues, "criteria": criteria_rows, "scoreboard": scoreboard, "suppressed_by_criteria": suppressed,
+                "dropped": [{"title": c["title"], "votes": c["votes"], "verdicts": c["verdicts"], "contradicted": c["contradicted"]}
+                            for c in result.get("candidates", []) if c.get("contradicted") or (c.get("verdicts") and c["verdicts"].count("FALSE") * 2 > len(c["verdicts"]))][:30]}

@@ -524,7 +524,8 @@ class CRRepository:
 
     def save_decision(self, cr_id: str, snapshot_id: str, *, file_hash: str,
                       run_id: str | None, decision: str, note: str,
-                      source_revision: str | None, advisory_id: str | None) -> None:
+                      source_revision: str | None, advisory_id: str | None,
+                      reason_codes: list[str] | None = None) -> None:
         from app.compat.bo_review_store import ReviewConflict
         import uuid
         with self._lock, self._connect() as db:
@@ -534,7 +535,8 @@ class CRRepository:
             if run_id != (latest['id'] if latest else None):
                 raise ReviewConflict('Có lần chạy mới. Tải lại hồ sơ trước khi ghi nhận.')
             value = dict(file_hash=file_hash, run_id=run_id, decision=decision, note=note,
-                         source_revision=source_revision, advisory_id=advisory_id)
+                         source_revision=source_revision, advisory_id=advisory_id,
+                         reason_codes=reason_codes or [])
             db.execute('''INSERT INTO cr_review_events
                 (event_id,snapshot_id,cr_id,revision,kind,actor,reason,value,created_at)
                 VALUES (?,?,?,?,?,?,?,?,?)''',

@@ -1,0 +1,1449 @@
+[
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "structured",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thêm tuyến định tuyến tĩnh cho dải địa chỉ 10.136.0.0/16 (prefix mới của MYTEL) vào nhiều node mạng thuộc hệ thống DCN khu vực KV1, đồng thời trên một số node thì xoá tuyến cũ đang chạy và thay bằng tuyến mới trỏ về next-hop/VLAN khác. Trên các node ITN và VRT, thay đổi chỉ là thêm mới tuyến tĩnh (chưa từng tồn tại) nên về mặt cấu hình là bổ sung. Trên các node BYP, DCS và FWD, thay đổi bản chất là đổi hướng đi của lưu lượng 10.136.0.0/16 từ đường cũ sang đường mới, tức là có thay đổi trên tuyến đang hoạt động chứ không phải chỉ thêm mới.",
+   "reason_codes": [
+    "CONFLICT",
+    "INCOMPLETE_DOCS",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "PDL9103IFW09 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103IFW09 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103IFW09",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9103FWD03 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103FWD03 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103FWD03",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "\"# FT thực hiện đấu nối dây\" (Execute!E14) không phải lệnh CLI, không có kết quả mong muốn và không có bước hoàn tác.",
+     "evidence": "Execute!E14",
+     "source": "rule:XCHK-MANUAL-STEP"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.65` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.5`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.65` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.9`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E114",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.133` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.73`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E130",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.69` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.13`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E135",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS01: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E58",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kết quả mong muốn của bước kiểm tra sau (Execute!E82) là \"Có route về next-hop 10.240.242.2\", trong khi node này được cấu hình next-hop 10.240.242.6; có thể sao chép nhầm từ node anh em.",
+     "evidence": "Execute!E82",
+     "source": "rule:XCHK-EXPECTED-NEXTHOP"
+    },
+    {
+     "title": "PDL9103DCS02: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan901 10.240.242.6 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E75",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có 8 lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-IMPACT-CLAIM"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan910 10.240.242.10 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan910 10.240.242.14 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP03: `no ip route 10.136.0.0/16 Vlan56 10.207.245.65` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP03: `no ip route 10.136.0.0/16 Vlan917 10.240.242.65` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP04: `no ip route 10.136.0.0/16 Vlan56 10.207.245.133` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP04: `no ip route 10.136.0.0/16 Vlan917 10.240.242.69` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Tiêu đề 'ADD NEW PREFIX' không phản ánh việc xoá/đổi tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "CONFLICT",
+     "detail": "Tên MOP và mục đích thay đổi chỉ nói 'ADD NEW PREFIX FOR MYTEL', nhưng trên nhiều node lệnh thực thi là 'no ip route ...' xoá tuyến cũ trước khi thêm tuyến mới. Đây là thay đổi định tuyến đang hoạt động, không phải chỉ bổ sung prefix mới, nên người phê duyệt và đơn vị vận hành dễ đánh giá thấp mức độ rủi ro.",
+     "evidence": "VNM.BO.INTRANET_DCN.SW_FW.CIS_FTG.ADD NEW PREFIX FOR MYTEL",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Mô tả 'Không ảnh hưởng dịch vụ' mâu thuẫn với lệnh xoá tuyến",
+     "severity": "BLOCKING",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Trên PDL9103BYP03/BYP04/DCS01/DCS02/FWD03, lệnh 'no ip route' xoá tuyến 10.136.0.0/16 đang tồn tại trước khi thêm tuyến mới. Trong khoảng thời gian giữa hai lệnh, lưu lượng tới 10.136.0.0/16 có thể bị mất hoặc chuyển hướng sai; nếu tuyến mới chưa được cài đặt hoặc next-hop mới chưa sẵn sàng thì dịch vụ sẽ gián đoạn. Do đó tuyên bố 'Không ảnh hưởng dịch vụ' là không có cơ sở.",
+     "evidence": "Không ảnh hưởng dịch vụ",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Bước thủ công 'FT thực hiện đấu nối dây' không có trong quy trình MOP",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "Trên PDL9102ITN01 có bước 'FT thực hiện đấu nối dây' nằm trong phần thay đổi nhưng không thấy mô tả trong MOP (B1-B5 chỉ nói kiểm tra trước, thực hiện, kiểm tra sau, test dịch vụ). Việc đấu nối dây vật lý có thể ảnh hưởng tới cổng/uplink và cần được kiểm soát, rollback riêng.",
+     "evidence": "# FT thực hiện đấu nối dây",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có thứ tự thực hiện giữa các node",
+     "severity": "BLOCKING",
+     "category": "OTHER",
+     "detail": "CR liệt kê 10 node nhưng không nêu node nào làm trước/sau, cũng không nêu thời điểm chuyển traffic. Với các node cùng tham gia một đường đi (ITN01/ITN02 thêm route mới, DCS01/DCS02/BYP03/BYP04 đổi next-hop, FWD03 đổi gateway), thứ tự sai có thể đẩy traffic vào tuyến chưa sẵn sàng hoặc để lại trạng thái nửa vời.",
+     "evidence": "B2. Thực hiện lần lượt các đầu việc trong sheet \"Excute\"",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không mô tả blast radius và đường đi traffic khi CR đang dở dang",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Tài liệu chỉ ghi 'Không ảnh hưởng dịch vụ' nhưng không mô tả prefix 10.136.0.0/16 đi qua các node nào, dịch vụ nào phụ thuộc, và trạng thái traffic khi mới thay đổi một phần các node. Thiếu thông tin này thì không thể đánh giá rủi ro thứ tự thao tác.",
+     "evidence": "Không ảnh hưởng dịch vụ",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Kiểm tra sau không đối chiếu đúng next-hop mong đợi",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Các dòng kiểm tra sau chỉ ghi 'Tồn tại route' mà không nêu next-hop/interface kỳ vọng, nên không thể phán định thay đổi có đúng thiết kế hay không (đặc biệt khi trên node có thể còn route cũ hoặc route khác cùng prefix). Cần ghi rõ next-hop và interface phải thấy trong kết quả.",
+     "evidence": "[Execute!E65] show ip route 10.136.0.0/16 longer-prefixes vrf OUTSIDE  => Có route về next-hop 10.240.242.2",
+     "source": "llm:tests",
+     "votes": "2/2"
+    },
+    {
+     "title": "KPI kiểm tra không được gắn vào từng node trong bảng",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Tài liệu KPI yêu cầu so sánh sau tác động với 24h trước và cùng thời điểm tuần trước, nhưng bảng thực thi không có cột KPI/giá trị đo cho từng node, cũng không có ngưỡng cụ thể cho từng node. Do đó không có bằng chứng 'không ảnh hưởng dịch vụ' ngoài tuyên bố.",
+     "evidence": "I4=Link không thăng giáng lưu lượng bất thường quá 50%, không vượt ngưỡng",
+     "source": "llm:tests",
+     "votes": "2/2"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD/quy hoạch để xác nhận next-hop và VLAN mới (ví dụ 10.240.242.2, 10.240.242.6, Vlan900/Vlan901/Vlan41/Vlan910) có đúng thiết kế và có dự phòng hay không.",
+    "Cần xác nhận thứ tự thực thi giữa các node: nếu xoá tuyến cũ trên node này nhưng node đối tác chưa thêm tuyến mới thì có thể mất kết nối tạm thời.",
+    "Cần làm rõ bước 'FT thực hiện đấu nối dây' trên PDL9102ITN01 là đấu nối gì, có nằm trong cửa sổ bảo trì và có rollback vật lý không.",
+    "Cần xác nhận cửa sổ thay đổi (change window) và thời điểm lấy KPI 45 phút sau tác động có phù hợp với các node bị ảnh hưởng.",
+    "Cần xác nhận 'không ảnh hưởng dịch vụ' có kèm điều kiện gì (ví dụ chỉ áp dụng khi tuyến mới đã sẵn sàng) hay không.",
+    "Cần LLD/quy hoạch để xác nhận next-hop đúng cho từng node (ví dụ DCS02 nên là 10.240.242.2 hay 10.240.242.6) và Vlan tương ứng.",
+    "Cần xác nhận thứ tự thực hiện giữa các node: node nào thay đổi trước, node nào sau, và có cần duy trì kết nối dự phòng trong lúc chuyển không.",
+    "Cần xác nhận 'FT thực hiện đấu nối dây' tại PDL9102ITN01 là bước bắt buộc hay chỉ là ghi chú, và ai chịu trách nhiệm xác nhận hoàn tất.",
+    "Cần xác nhận cửa sổ bảo trì và thời điểm thực hiện để đánh giá rủi ro ảnh hưởng dịch vụ.",
+    "Cần xác nhận prefix-list INTRANET đã tồn tại hay chưa, vì lệnh 'ip prefix-list INTRANET permit 10.136.0.0/16' có thể trùng nếu đã có."
+   ]
+  },
+  "reasons": [],
+  "tokens": 78004,
+  "calls": 6,
+  "rule_issues": 23,
+  "llm_issues": 7,
+  "dropped_contradicted": 1,
+  "dropped_unconfirmed": 10,
+  "seconds": 15.8
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "structured",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thêm tuyến định tuyến tĩnh cho dải địa chỉ 10.136.0.0/16 (prefix của MYTEL) vào nhiều thiết bị mạng thuộc hệ thống DCN, khu vực KV1. Trên một số node, kỹ thuật viên sẽ xoá tuyến cũ đang trỏ tới mạng DCN_KV1 và thay bằng tuyến mới trỏ tới MYTEL, đồng thời thêm prefix-list tên INTRANET trên các node ITN. Mục đích là chuyển hướng lưu lượng tới prefix MYTEL qua hạ tầng mới, sau đó kiểm tra lại cấu hình và trạng thái thiết bị.",
+   "reason_codes": [
+    "CONFLICT",
+    "INCOMPLETE_DOCS",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "PDL9103IFW09 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103IFW09 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103IFW09",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9103FWD03 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103FWD03 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103FWD03",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "\"# FT thực hiện đấu nối dây\" (Execute!E14) không phải lệnh CLI, không có kết quả mong muốn và không có bước hoàn tác.",
+     "evidence": "Execute!E14",
+     "source": "rule:XCHK-MANUAL-STEP"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.65` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.5`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.65` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.9`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E114",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.133` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.73`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E130",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.69` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.13`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E135",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS01: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E58",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kết quả mong muốn của bước kiểm tra sau (Execute!E82) là \"Có route về next-hop 10.240.242.2\", trong khi node này được cấu hình next-hop 10.240.242.6; có thể sao chép nhầm từ node anh em.",
+     "evidence": "Execute!E82",
+     "source": "rule:XCHK-EXPECTED-NEXTHOP"
+    },
+    {
+     "title": "PDL9103DCS02: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan901 10.240.242.6 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E75",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có 8 lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-IMPACT-CLAIM"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan910 10.240.242.10 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan910 10.240.242.14 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP03: `no ip route 10.136.0.0/16 Vlan56 10.207.245.65` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP03: `no ip route 10.136.0.0/16 Vlan917 10.240.242.65` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP04: `no ip route 10.136.0.0/16 Vlan56 10.207.245.133` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP04: `no ip route 10.136.0.0/16 Vlan917 10.240.242.69` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Tiêu đề và mục đích ghi 'ADD NEW PREFIX' nhưng thực tế là thay/xoá tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "CONFLICT",
+     "detail": "Tên MOP và mục đích thay đổi chỉ nói thêm prefix mới, nhưng trên PDL9103BYP03/BYP04/DCS01/DCS02 các lệnh 'no ip route ...' xoá tuyến cũ trước khi thêm tuyến mới. Đây là thay đổi định tuyến đang hoạt động, không phải chỉ bổ sung, nên mô tả gây hiểu nhầm về bản chất và rủi ro của CR.",
+     "evidence": "[Execute!E109] no ip route 10.136.0.0/16 Vlan56 10.207.245.65",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Tuyên bố 'Không ảnh hưởng dịch vụ' trái với việc xoá/thay tuyến đang chạy",
+     "severity": "BLOCKING",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Tài liệu MOP ghi dịch vụ ảnh hưởng là 'Không ảnh hưởng dịch vụ', nhưng các node BYP/DCS thực hiện xoá tuyến cũ rồi mới thêm tuyến mới. Trong khoảng thời gian giữa hai lệnh, lưu lượng tới 10.136.0.0/16 có thể bị mất hoặc chuyển hướng ngoài ý muốn, ảnh hưởng dịch vụ thực tế.",
+     "evidence": "Không ảnh hưởng dịch vụ",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Node PDL9103IFW09 và PDL9103FWD03 không có bước kiểm tra sức khoẻ trước/sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Hai node firewall không có health-check CPU/MEM/log trước và sau thay đổi như các node khác. Nếu cấu hình sai, không có dữ liệu nền để so sánh hoặc phát hiện suy giảm hiệu năng, làm tăng rủi ro khi rollback.",
+     "evidence": "[Execute!E35] get router info routing-table details 10.136.0.0/16  => % Network not in table",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Bước thủ công đấu dây trên PDL9102ITN01 không được mô tả trong phần thay đổi",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Dòng '# FT thực hiện đấu nối dây' xuất hiện trong danh sách thay đổi nhưng không có hướng dẫn chi tiết, không rõ ai thực hiện, thực hiện khi nào và có cần rollback vật lý hay không. Điều này gây khó khăn cho việc phối hợp và kiểm soát thay đổi.",
+     "evidence": "[Execute!E14] # FT thực hiện đấu nối dây",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không mô tả bán kính ảnh hưởng khi CR đang dở dang",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Tài liệu khẳng định 'Không ảnh hưởng dịch vụ' nhưng nhiều node bị xoá/thay tuyến đang chạy. Không có mô tả traffic path nào thay đổi khi mới hoàn thành một phần các node, cũng không nêu dịch vụ nào bị ảnh hưởng nếu dừng giữa chừng.",
+     "evidence": "Không ảnh hưởng dịch vụ",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Test case không gắn với node bị tác động",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "Test SSH/Telnet chỉ đăng nhập một node HLC9106.IT.MNG.ASW09, không nằm trong danh sách node tác động và không kiểm tra prefix 10.136.0.0/16. Test này không chứng minh được thay đổi route trên các node PDL9102/PDL9103 hoạt động đúng.",
+     "evidence": "I3=Thực hiện đăng nhập node mạng bằng GatePro thông qua Telnet: / HLC9106.IT.MNG.ASW09 - 10.60.123.192",
+     "source": "llm:tests",
+     "votes": "2/2"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD/thiết kế mạng để xác nhận Vlan99, Vlan41, Vlan900, Vlan901, Vlan910, Vlan917, Vlan56, Vlan10, Tunnel100, VRF_IPMS_CORE, VRF OUTSIDE, VRF_VPN_MYANMAR và các next-hop có đúng theo quy hoạch không.",
+    "Cần xác nhận thứ tự thực hiện giữa các node: nếu PDL9103DCS01/DCS02 xoá tuyến cũ trước khi PDL9103BYP03/BYP04 cập nhật xong, có thể gây mất kết nối tạm thời tới 10.136.0.0/16.",
+    "Cần làm rõ mục đích của prefix-list INTRANET trên PDL9102ITN01/ITN02: nó được áp dụng ở đâu, có ảnh hưởng tới các route khác không.",
+    "Cần xác nhận cửa sổ thay đổi (change window) và thời điểm thực hiện để đánh giá mức độ ảnh hưởng dịch vụ.",
+    "Cần kiểm tra xem PDL9103IFW09 và PDL9103FWD03 có cần health-check riêng theo thiết bị không, và ngưỡng CPU/MEM/log cụ thể là bao nhiêu.",
+    "Cần LLD/quy hoạch để xác nhận next-hop và cổng (Vlan41/Vlan910/Vlan900/Vlan901, Tunnel100, VL200_MYANMAR, OUTSIDE_VL10) có đúng thiết kế cho prefix 10.136.0.0/16 hay không.",
+    "Cần xác nhận các tuyến bị xoá (Vlan56/Vlan917/Vlan10/Vlan910) có thực sự trùng prefix và có được thay thế đúng hay không, tránh mất route dự phòng.",
+    "Cần biết cửa sổ bảo trì và cam kết SLA của dịch vụ MYTEL/DCN để đánh giá mức độ ảnh hưởng khi có khoảng trống định tuyến.",
+    "Cần làm rõ mục đích thay đổi comment/gateway của static route 955 trên FWD03 và route 8002 trên IFW09 có nằm trong phạm vi CR này không.",
+    "Cần xác nhận prefix-list INTRANET trên ITN01/ITN02 được dùng ở đâu (route-map/neighbor) vì bản thân prefix-list không có tác dụng nếu không được tham chiếu."
+   ]
+  },
+  "reasons": [],
+  "tokens": 77823,
+  "calls": 6,
+  "rule_issues": 23,
+  "llm_issues": 6,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 12,
+  "seconds": 11.6
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "structured",
+  "run": 2,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thêm tuyến định tuyến tĩnh cho dải địa chỉ 10.136.0.0/16 (prefix của mạng MYTEL) vào nhiều thiết bị mạng thuộc hệ thống DCN, khu vực KV1. Trên một số thiết bị, CR không chỉ thêm mới mà còn xoá tuyến cũ đang chạy và thay bằng next-hop/interface khác, tức là chuyển hướng luồng traffic của prefix này. Mục đích là để các node DCN định tuyến được tới prefix MYTEL qua các kết nối mới (Vlan/Tunnel/VL), phục vụ kết nối mạng nội bộ của khách hàng MYTEL.",
+   "reason_codes": [
+    "INCOMPLETE_DOCS",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "PDL9103IFW09 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103IFW09 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103IFW09",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9103FWD03 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103FWD03 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103FWD03",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "\"# FT thực hiện đấu nối dây\" (Execute!E14) không phải lệnh CLI, không có kết quả mong muốn và không có bước hoàn tác.",
+     "evidence": "Execute!E14",
+     "source": "rule:XCHK-MANUAL-STEP"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.65` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.5`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.65` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.9`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E114",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.133` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.73`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E130",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.69` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.13`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E135",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS01: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E58",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kết quả mong muốn của bước kiểm tra sau (Execute!E82) là \"Có route về next-hop 10.240.242.2\", trong khi node này được cấu hình next-hop 10.240.242.6; có thể sao chép nhầm từ node anh em.",
+     "evidence": "Execute!E82",
+     "source": "rule:XCHK-EXPECTED-NEXTHOP"
+    },
+    {
+     "title": "PDL9103DCS02: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan901 10.240.242.6 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E75",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có 8 lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-IMPACT-CLAIM"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan910 10.240.242.10 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan910 10.240.242.14 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP03: `no ip route 10.136.0.0/16 Vlan56 10.207.245.65` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP03: `no ip route 10.136.0.0/16 Vlan917 10.240.242.65` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP04: `no ip route 10.136.0.0/16 Vlan56 10.207.245.133` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP04: `no ip route 10.136.0.0/16 Vlan917 10.240.242.69` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Mô tả 'Không ảnh hưởng dịch vụ' trái với việc xoá/thay tuyến",
+     "severity": "BLOCKING",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Tài liệu MOP ghi dịch vụ ảnh hưởng là 'Không ảnh hưởng dịch vụ', nhưng các node BYP/DCS thực hiện xoá tuyến cũ rồi thêm tuyến mới cho cùng prefix 10.136.0.0/16. Trong khoảng thời gian giữa lệnh xoá và lệnh thêm, prefix có thể mất route hoàn toàn, gây gián đoạn dịch vụ. Cần đánh giá lại và có biện pháp giảm thiểu (ví dụ thêm trước rồi mới xoá, hoặc bảo trì có cửa sổ).",
+     "evidence": "Không ảnh hưởng dịch vụ",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Node PDL9103FWD03 sửa static route 955 nhưng không nêu rõ dịch vụ nào bị ảnh hưởng",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "FWD03 thay đổi gateway của static route 955 từ 10.56.53.36 (PVN_OAM_VL17) sang 10.56.53.9 (OUTSIDE_VL10). Đây là thay đổi hướng đi của traffic, có thể ảnh hưởng đến các dịch vụ khác đang dùng route 955, nhưng CR không phân tích tác động tới các prefix/dịch vụ liên quan.",
+     "evidence": "[Execute!E92] set gateway 10.56.53.9",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Bước thủ công 'FT thực hiện đấu nối dây' không rõ ai làm, khi nào, kiểm tra thế nào",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Trên PDL9102ITN01 có bước '# FT thực hiện đấu nối dây' nằm trong phần thay đổi nhưng không ghi rõ nhân sự, thời điểm, và tiêu chí xác nhận hoàn thành. Đây là bước vật lý có thể ảnh hưởng đến kết nối mạng, cần được mô tả rõ trong MOP.",
+     "evidence": "[Execute!E14] # FT thực hiện đấu nối dây",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không mô tả blast radius và phạm vi dịch vụ bị ảnh hưởng khi thao tác giữa các node",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Tài liệu chỉ ghi 'Không ảnh hưởng dịch vụ' và test web/SSH/TELNET, không nêu rõ prefix 10.136.0.0/16 đang phục vụ dịch vụ nào, bao nhiêu site/người dùng, và mức độ ảnh hưởng nếu tuyến bị chuyển hướng trong lúc CR đang chạy. Thiếu thông tin này thì không thể đánh giá rủi ro của thứ tự thao tác giữa các node.",
+     "evidence": "Không ảnh hưởng dịch vụ",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Node ITN01 có bước thủ công đấu dây nằm giữa chuỗi thay đổi nhưng không có điểm dừng/kiểm tra",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "Trên ITN01, sau khi cấu hình route và lưu cấu hình là bước 'FT thực hiện đấu nối dây'. Bước vật lý này nằm giữa chuỗi thay đổi logic và không có kiểm tra xác nhận trước khi chuyển sang node khác, nên nếu đấu dây sai hoặc chưa xong mà CR tiếp tục ở node kế tiếp thì khó khoanh vùng lỗi và rollback sẽ không đủ để khôi phục.",
+     "evidence": "[Execute!E14] # FT thực hiện đấu nối dây",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Kiểm tra sau chỉ xác nhận cấu hình, không xác nhận lưu lượng đi đúng tuyến mới",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Các lệnh 'show ip route ... longer-prefixes' và 'show running-config | include ...' chỉ cho biết route/prefix-list đã có trong bảng định tuyến và cấu hình. Chúng không chứng minh gói tin thực tế tới 10.136.0.0/16 đi qua Vlan/Tunnel/next-hop mới, cũng không phát hiện route bị chọn sai (ví dụ còn route cũ hoặc route có AD/metric tốt hơn). Với các node đổi next-hop (BYP03/04, DCS01/02, FWD03) và node dùng Tunnel100 (VRT01/02), cần kiểm tra bằng truy vết tuyến thực tế (ping/traceroute tới đích trong prefix, kiểm tra next-hop được chọn) chứ không chỉ nhìn cấu hình.",
+     "evidence": "[Execute!E65] show ip route 10.136.0.0/16 longer-prefixes vrf OUTSIDE  => Có route về next-hop 10.240.242.2",
+     "source": "llm:tests",
+     "votes": "2/2"
+    },
+    {
+     "title": "KPI kiểm tra không có giá trị nền và không gắn với node bị tác động",
+     "severity": "MINOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Bảng KPI yêu cầu so sánh với 24h trước và cùng thời điểm tuần trước nhưng không nêu giá trị nền cụ thể, cũng không chỉ rõ interface/uplink nào của node nào cần đo. Với thay đổi định tuyến, việc chỉ nhìn CPU/MEM/băng thông chung không đủ để kết luận tuyến mới hoạt động đúng hay không.",
+     "evidence": "I4=Link không thăng giáng lưu lượng bất thường quá 50%, không vượt ngưỡng",
+     "source": "llm:tests",
+     "votes": "2/2"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD/quy hoạch để xác nhận next-hop và interface (Vlan41/Vlan910/Vlan900/Vlan901, Tunnel100, VL200_MYANMAR, OUTSIDE_VL10) có đúng thiết kế không, đặc biệt các node BYP/DCS dùng Vlan khác nhau cho cùng prefix.",
+    "Cần xác nhận thứ tự thực hiện giữa các node: nếu các node thay đổi không đồng bộ, có thể gây mất kết nối tạm thời giữa các vùng.",
+    "Cần làm rõ mục đích của prefix-list INTRANET permit 10.136.0.0/16 trên ITN01/ITN02: nó được áp dụng ở đâu, có thể ảnh hưởng đến các route-map/filter hiện có không.",
+    "Cần xác nhận cửa sổ bảo trì (change window) và thời điểm thực hiện, vì tài liệu không nêu rõ.",
+    "Cần xác nhận node PDL9103IFW09 và PDL9103FWD03 có nằm trong luồng traffic production không, và việc thay đổi static route có thể gây mất kết nối đến các dịch vụ khác ngoài MYTEL không.",
+    "Cần LLD/thiết kế chi tiết để xác nhận next-hop, VLAN và giao diện mới có đúng theo quy hoạch và có dự phòng hay không.",
+    "Cần xác nhận thời điểm thực hiện và cửa sổ bảo trì có phù hợp với dịch vụ MYTEL/DCN hay không.",
+    "Cần làm rõ mối quan hệ giữa các VRF (VRF_IPMS_CORE, OUTSIDE, VRF_VPN_MYANMAR, VRF_PVN_OAM) và ảnh hưởng chéo khi thay đổi tuyến.",
+    "Cần xác nhận node PDL9103DCS02 có thực sự mong đợi next-hop 10.240.242.2 hay không, vì lệnh thêm route dùng 10.240.242.6.",
+    "Cần LLD/thiết kế để xác định quan hệ upstream/downstream thực tế giữa 10 node (ITN, DCS, BYP, VRT, IFW, FWD) và thứ tự thay đổi an toàn."
+   ]
+  },
+  "reasons": [],
+  "tokens": 78279,
+  "calls": 6,
+  "rule_issues": 23,
+  "llm_issues": 7,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 11,
+  "seconds": 10.6
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "structured",
+  "run": 3,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thêm tuyến định tuyến tĩnh cho dải mạng 10.136.0.0/16 (prefix mới của MYTEL) vào bảng định tuyến trên 10 node mạng thuộc khu vực KV1, đồng thời trên một số node còn xoá tuyến cũ đang trỏ tới DCN_KV1/VRF_PVN_OAM và thay bằng tuyến mới trỏ tới MYTEL. Trên các node ITN/BYP/DCS/VRT, kỹ sư cấu hình lệnh ip route (có nơi kèm ip prefix-list INTRANET) và lưu cấu hình; trên các node firewall IFW09/FWD03 thì sửa/xoá entry static route trong bảng định tuyến. Mục tiêu cuối cùng là để lưu lượng tới 10.136.0.0/16 đi theo đường mới qua MYTEL thay vì đường DCN cũ, nhưng việc xoá tuyến cũ trước khi thêm tuyến mới có thể gây gián đoạn dịch vụ trong lúc thực hiện.",
+   "reason_codes": [
+    "INCOMPLETE_DOCS",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "PDL9103IFW09 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103IFW09 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103IFW09",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9103FWD03 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103FWD03 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103FWD03",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "\"# FT thực hiện đấu nối dây\" (Execute!E14) không phải lệnh CLI, không có kết quả mong muốn và không có bước hoàn tác.",
+     "evidence": "Execute!E14",
+     "source": "rule:XCHK-MANUAL-STEP"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.65` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.5`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.65` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.9`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E114",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.133` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.73`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E130",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.69` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.13`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E135",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS01: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E58",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kết quả mong muốn của bước kiểm tra sau (Execute!E82) là \"Có route về next-hop 10.240.242.2\", trong khi node này được cấu hình next-hop 10.240.242.6; có thể sao chép nhầm từ node anh em.",
+     "evidence": "Execute!E82",
+     "source": "rule:XCHK-EXPECTED-NEXTHOP"
+    },
+    {
+     "title": "PDL9103DCS02: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan901 10.240.242.6 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E75",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có 8 lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-IMPACT-CLAIM"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan910 10.240.242.10 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan910 10.240.242.14 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP03: `no ip route 10.136.0.0/16 Vlan56 10.207.245.65` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP03: `no ip route 10.136.0.0/16 Vlan917 10.240.242.65` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP04: `no ip route 10.136.0.0/16 Vlan56 10.207.245.133` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP04: `no ip route 10.136.0.0/16 Vlan917 10.240.242.69` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng dịch vụ' trái với hành vi xoá/thay tuyến đang chạy",
+     "severity": "BLOCKING",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Tài liệu MOP ghi dịch vụ ảnh hưởng là 'Không ảnh hưởng dịch vụ', nhưng trên PDL9103BYP03/BYP04/DCS01/DCS02 và PDL9103FWD03 có lệnh 'no ip route ...' xoá tuyến cũ trước khi thêm tuyến mới. Trong khoảng thời gian giữa hai lệnh, dải 10.136.0.0/16 có thể không còn tuyến hợp lệ, gây mất kết nối tới prefix này. Đây là mâu thuẫn trực tiếp giữa tuyên bố tác động và lệnh thực thi.",
+     "evidence": "Không ảnh hưởng dịch vụ",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "PDL9103FWD03 sửa gateway của static route 955 nhưng không kiểm tra route cũ có đang được dùng hay không",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Trên PDL9103FWD03, entry 955 đang trỏ gateway 10.56.53.36 qua PVN_OAM_VL17 được đổi sang gateway 10.56.53.9 qua OUTSIDE_VL10. Đây là thay đổi next-hop của một tuyến đang hoạt động, không phải thêm mới. Nếu route 955 đang phục vụ lưu lượng khác ngoài 10.136.0.0/16 thì việc đổi gateway sẽ ảnh hưởng tới các luồng đó, nhưng CR không nêu rõ phạm vi ảnh hưởng.",
+     "evidence": "[Execute!E92] set gateway 10.56.53.9",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có thứ tự thực hiện giữa các node trong cùng cặp",
+     "severity": "BLOCKING",
+     "category": "OTHER",
+     "detail": "CR liệt kê 10 node thành 5 cặp (ITN01/ITN02, DCS01/DCS02, BYP03/BYP04, VRT01/VRT02, IFW09/FWD03) nhưng không nói node nào làm trước, node nào làm sau, và không có bước kiểm tra dịch vụ giữa hai node của cùng cặp. Nếu làm đồng thời hoặc làm node thứ hai ngay sau node thứ nhất mà không kiểm tra, lưu lượng có thể đi vào node đã đổi nhưng chưa có tuyến ở node còn lại, gây mất kết nối tạm thời mà không có điểm dừng để phát hiện.",
+     "evidence": "B4=1 | C4=PDL9102ITN01 - 10.240.128.240 | D4=KV1 | E4=1\nB5=2 | C5=PDL9102ITN02 - 10.240.128.241 | D5=KV1 | E5=2",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không mô tả đường đi lưu lượng khi CR đang dở",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "CR thay đổi next-hop/VRF trên nhiều node (DCS, BYP, VRT, FW) nhưng không có sơ đồ hoặc mô tả luồng 10.136.0.0/16 đi qua node nào theo thứ tự nào. Khi một node đã đổi và node kế tiếp chưa đổi, gói tin có thể bị định tuyến vòng hoặc bị drop ở node trung gian; không có cơ sở để đánh giá khoảng thời gian ảnh hưởng và phạm vi ảnh hưởng.",
+     "evidence": "H4=VNM.BO.INTRANET_DCN.SW_FW.CIS_FTG.ADD NEW PREFIX FOR MYTEL",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Thiếu bước kiểm tra giữa các node phụ thuộc (upstream/downstream)",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "Các node DCS/BYP/VRT/FW có quan hệ phụ thuộc lẫn nhau (cùng đích 10.136.0.0/16, cùng VRF OUTSIDE/VRF_IPMS_CORE/VRF_VPN_MYANMAR) nhưng CR không có bước xác nhận tuyến đã hội tụ ở node trước rồi mới sang node sau. Nếu node sau làm ngay khi node trước chưa hội tụ, kiểm tra sau ở node sau có thể báo 'tồn tại route' trong khi end-to-end vẫn chưa thông.",
+     "evidence": "B2. Thực hiện lần lượt các đầu việc trong sheet \"Excute\"",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Node ITN01 có bước thủ công đấu dây nằm giữa luồng thay đổi",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9102ITN01 có bước '# FT thực hiện đấu nối dây' nằm sau khi đã copy running-config, tức là cấu hình đã ghi nhớ trước khi đấu dây. Nếu đấu dây không đúng hoặc chưa xong, node đã ở trạng thái cấu hình mới nhưng chưa có kết nối vật lý; CR không nói node nào phụ thuộc vào bước này và có cần tạm dừng các node khác hay không.",
+     "evidence": "[Execute!E14] # FT thực hiện đấu nối dây",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có test chứng minh prefix MYTEL thực sự hoạt động end-to-end",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Toàn bộ kiểm tra sau chỉ là 'show ip route' và 'show running-config' trên chính node vừa cấu hình — đây là bằng chứng cấu hình đã nạp, không phải bằng chứng định tuyến đã hội tụ tới đích. Không có bước ping/traceroute tới một địa chỉ thuộc 10.136.0.0/16, không kiểm tra bảng route của node đối tác/next-hop, không kiểm tra prefix-list INTRANET có thực sự được dùng trong route-map/neighbor nào. Nếu prefix-list không được gắn vào policy quảng bá thì 'show running-config | include 10.136.0.0/16' vẫn báo tồn tại nhưng dịch vụ không chạy.",
+     "evidence": "[Execute!E16] show ip route 10.136.0.0/16 longer-prefixes  => Tồn tại route",
+     "source": "llm:tests",
+     "votes": "2/2"
+    },
+    {
+     "title": "Kết quả kiểm tra không đo được, không có tiêu chí đạt/không đạt",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Các dòng '=> Thành công', '=> Lấy được cấu hình hệ thống', '=> Lấy log thành công', '=> Tồn tại route', '=> Chứa cấu hình' không kèm giá trị so sánh hay ngưỡng. Không thể phán định PASS/FAIL, cũng không phát hiện được hồi quy (ví dụ route cũ vẫn còn, route mới bị reject, log có bản ghi lỗi định tuyến).",
+     "evidence": "[Check After Change!E12] show running-config  => Lấy được cấu hình hệ thống",
+     "source": "llm:tests",
+     "votes": "2/2"
+    },
+    {
+     "title": "Test dịch vụ và KPI trong tài liệu không gắn với node/VRF bị tác động",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kịch bản test chỉ nêu web/SSH tới một node bất kỳ (HLC9106.IT.MNG.ASW09) và KPI chỉ nói chung 'link không suy giảm', 'CPU/MEM không vượt ngưỡng' — không chỉ ra node nào trong 10 node của CR, không chỉ ra VRF nào (VRF_IPMS_CORE, OUTSIDE, VRF_VPN_MYANMAR) cần kiểm, không có lưu lượng/đích cụ thể để chứng minh prefix 10.136.0.0/16 đi đúng đường mới. Vì vậy không thể khẳng định thay đổi thành công cũng như không phát hiện được dịch vụ khác bị ảnh hưởng.",
+     "evidence": "I2=Ping and login to web sites: / http://voffice.viettel.vn/ / http://thongtinnhansu.viettel.vn / https://ipms4.viettel.vn/",
+     "source": "llm:tests",
+     "votes": "2/2"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "Cần LLD/quy hoạch để xác nhận next-hop 10.255.125.1 (Vlan99) trên PDL9102ITN01/ITN02 và 10.255.125.81 (VL200_MYANMAR) trên PDL9103IFW09 có đúng là cổng MYTEL không, và interface Vlan99/VL200_MYANMAR đã tồn tại chưa.",
+    "Cần xác nhận VRF nào thực sự chứa prefix 10.136.0.0/16 trên PDL9103BYP03/BYP04: thay đổi dùng 'vrf context VRF_IPMS_CORE' nhưng kiểm tra sau lại dùng 'vrf OUTSIDE', có thể là hai VRF khác nhau.",
+    "Cần xác nhận trên PDL9103DCS01/DCS02, tuyến cũ Vlan10 10.56.53.12 và Vlan910 10.240.242.x có đang mang lưu lượng thật cho 10.136.0.0/16 không, để đánh giá rủi ro khi xoá trước khi thêm.",
+    "Cần xác nhận entry static 955 trên PDL9103FWD03 ngoài 10.136.0.0/16 còn phục vụ prefix nào khác không, trước khi đổi gateway.",
+    "Cần xác nhận thời điểm thực hiện (change window) và có phương án dự phòng nếu rollback không khôi phục được kết nối tới 10.136.0.0/16.",
+    "Cần LLD/quy hoạch để xác nhận next-hop và VLAN đúng cho từng node (ví dụ PDL9103DCS02 nên dùng 10.240.242.2 hay 10.240.242.6).",
+    "Cần xác nhận route 955 trên PDL9103FWD03 đang phục vụ dịch vụ nào và việc đổi gateway/device có ảnh hưởng tới các prefix khác ngoài 10.136.0.0/16 không.",
+    "Cần xác nhận bước 'FT thực hiện đấu nối dây' trên PDL9102ITN01 có nằm trong cửa sổ bảo trì và có phương án rollback vật lý không.",
+    "Cần xác nhận thời điểm thực hiện và cửa sổ bảo trì (CR không nêu rõ khung giờ).",
+    "Cần xác nhận có cần kiểm tra KPI băng thông/CPU/MEM sau tác động theo đúng sheet IP KPI checking hay không."
+   ]
+  },
+  "reasons": [],
+  "tokens": 79094,
+  "calls": 6,
+  "rule_issues": 23,
+  "llm_issues": 9,
+  "dropped_contradicted": 0,
+  "dropped_unconfirmed": 9,
+  "seconds": 13.7
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "structured",
+  "run": 4,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": null,
+   "summary": "CR này thêm tuyến định tuyến tĩnh cho dải địa chỉ 10.136.0.0/16 (prefix của MYTEL) vào nhiều thiết bị mạng thuộc hệ thống DCN khu vực KV1, đồng thời trên một số thiết bị thì xoá tuyến cũ và thay bằng tuyến mới trỏ sang next-hop khác. Trên các thiết bị ITN/BYP/DCS/VRT, kỹ sư cấu hình route tĩnh (có nơi kèm prefix-list INTRANET) và lưu cấu hình; trên các thiết bị IFW/FWD thì sửa entry static route có sẵn. Mục đích là để lưu lượng tới 10.136.0.0/16 đi theo đường mới qua MYTEL, nhưng cách mô tả 'không ảnh hưởng dịch vụ' không khớp với việc xoá/thay các tuyến đang chạy.",
+   "reason_codes": [
+    "CONFLICT",
+    "INCOMPLETE_DOCS",
+    "OTHER",
+    "UNCLEAR_IMPACT"
+   ],
+   "issues": [
+    {
+     "title": "PDL9103IFW09 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103IFW09 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103IFW09",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9103FWD03 thiếu health-check trước và health-check sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Node PDL9103FWD03 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+     "evidence": "PDL9103FWD03",
+     "source": "rule:XCHK-NO-CHECKS"
+    },
+    {
+     "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "\"# FT thực hiện đấu nối dây\" (Execute!E14) không phải lệnh CLI, không có kết quả mong muốn và không có bước hoàn tác.",
+     "evidence": "Execute!E14",
+     "source": "rule:XCHK-MANUAL-STEP"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E120",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.65` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.5`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.65` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.9`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E114",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF VRF_IPMS_CORE",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong VRF VRF_IPMS_CORE nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: kiểm tra sau không kiểm đúng VRF default",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "CR đổi tuyến 10.136.0.0/16 trong bảng định tuyến mặc định nhưng không có lệnh kiểm tra sau nào xem đúng bảng/VRF đó (các lệnh kiểm tra sau: show ip route 10.136.0.0/16 longer-prefixes vrf outside, show running-config vrf outside | include 10.136.0.0/16).",
+     "evidence": "Execute!E141",
+     "source": "rule:XCHK-AFTER-VRF"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.133` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.73`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E130",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103BYP04: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, default)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan917 10.240.242.69` chạy trước `ip route 10.136.0.0/16 Vlan910 10.240.242.13`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E135",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS01: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan900 10.240.242.2 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E58",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6",
+     "severity": "BLOCKING",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Kết quả mong muốn của bước kiểm tra sau (Execute!E82) là \"Có route về next-hop 10.240.242.2\", trong khi node này được cấu hình next-hop 10.240.242.6; có thể sao chép nhầm từ node anh em.",
+     "evidence": "Execute!E82",
+     "source": "rule:XCHK-EXPECTED-NEXTHOP"
+    },
+    {
+     "title": "PDL9103DCS02: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, OUTSIDE)",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "`no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` chạy trước `ip route 10.136.0.0/16 Vlan901 10.240.242.6 name MYTEL`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+     "evidence": "Execute!E75",
+     "source": "rule:XCHK-REMOVE-BEFORE-ADD"
+    },
+    {
+     "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có 8 lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.",
+     "evidence": "Execute!E109",
+     "source": "rule:XCHK-IMPACT-CLAIM"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan910 10.240.242.10 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103DCS02: `no ip route 10.136.0.0/16 Vlan910 10.240.242.14 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP03: `no ip route 10.136.0.0/16 Vlan56 10.207.245.65` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP03: `no ip route 10.136.0.0/16 Vlan917 10.240.242.65` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP04: `no ip route 10.136.0.0/16 Vlan56 10.207.245.133` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Lệnh có thể ảnh hưởng dịch vụ",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "PDL9103BYP04: `no ip route 10.136.0.0/16 Vlan917 10.240.242.69` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+     "evidence": "RISK-SERVICE-IMPACT",
+     "source": "rule:RISK-SERVICE-IMPACT"
+    },
+    {
+     "title": "Tiêu đề và mục đích ghi 'ADD NEW PREFIX' nhưng thực tế có xoá/thay tuyến đang chạy",
+     "severity": "MAJOR",
+     "category": "CONFLICT",
+     "detail": "Tên MOP và mục đích thay đổi chỉ nói thêm prefix mới, nhưng trên PDL9103BYP03/BYP04/DCS01/DCS02 và PDL9103FWD03 các lệnh 'no ip route ...' và 'set gateway ...' là thay đổi tuyến hiện hữu. Người đọc dễ đánh giá thấp rủi ro và bỏ qua việc cần kiểm tra lại các tuyến cũ trước khi xoá.",
+     "evidence": "H4=VNM.BO.INTRANET_DCN.SW_FW.CIS_FTG.ADD NEW PREFIX FOR MYTEL",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Mô tả 'Không ảnh hưởng dịch vụ' mâu thuẫn với việc xoá/thay tuyến",
+     "severity": "BLOCKING",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "CR khẳng định không ảnh hưởng dịch vụ, nhưng nhiều node thực hiện xoá tuyến cũ trước khi thêm tuyến mới, có thể gây mất kết nối tới 10.136.0.0/16 trong khoảng thời gian giữa hai lệnh. Cần đánh giá lại cửa sổ tác động và phương án giảm thiểu (ví dụ thêm trước rồi mới xoá, hoặc dùng route dự phòng).",
+     "evidence": "Không ảnh hưởng dịch vụ",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Node PDL9103IFW09 và PDL9103FWD03 không có bước kiểm tra sức khoẻ trước/sau",
+     "severity": "MAJOR",
+     "category": "INCOMPLETE_DOCS",
+     "detail": "Hai node này chỉ có kiểm tra route/static, thiếu các bước kiểm tra CPU, memory, interface, log như các node khác. Nếu có sự cố sau thay đổi sẽ không có dữ liệu nền để so sánh, khó xác định nguyên nhân và rollback.",
+     "evidence": "[Execute!E35] get router info routing-table details 10.136.0.0/16  => % Network not in table",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Node PDL9102ITN01 có bước thủ công 'FT thực hiện đấu nối dây' không rõ trong phần thay đổi",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "Bước đấu nối dây vật lý nằm lẫn trong danh sách lệnh cấu hình, không nêu rõ ai thực hiện, thực hiện trên thiết bị nào, thời điểm nào và có cần rollback vật lý không. Đây là điểm dễ gây nhầm lẫn giữa thay đổi logic và thay đổi vật lý.",
+     "evidence": "[Execute!E14] # FT thực hiện đấu nối dây",
+     "source": "llm:intent",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không mô tả luồng traffic khi CR đang dở dang",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Trong lúc CR chưa hoàn tất, các node đã đổi tuyến (DCS01/DCS02 trỏ về 10.240.242.2/10.240.242.6, FWD03 trỏ về OUTSIDE_VL10, IFW09 thêm static mới) nhưng các node chưa đổi (BYP03/BYP04, VRT01/VRT02, ITN01/ITN02) vẫn dùng đường cũ. CR không mô tả traffic đi theo đường nào trong giai đoạn chuyển tiếp, nên không thể đánh giá có mất kết nối tạm thời hay không.",
+     "evidence": "Không ảnh hưởng dịch vụ",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Không có bước kiểm tra giữa các node trong cùng cặp trước khi chuyển sang node kế tiếp",
+     "severity": "MAJOR",
+     "category": "OTHER",
+     "detail": "Với các cặp node dự phòng, cần kiểm tra node thứ nhất đã hoạt động ổn định trước khi tác động node thứ hai. CR không có bước 'check between nodes' nào, cũng không nêu thời gian chờ giữa hai node.",
+     "evidence": "B2. Thực hiện lần lượt các đầu việc trong sheet \"Excute\"",
+     "source": "llm:safety",
+     "votes": "2/2"
+    },
+    {
+     "title": "Kết quả kiểm tra sau không đo được, không có tiêu chí định lượng",
+     "severity": "MAJOR",
+     "category": "UNCLEAR_IMPACT",
+     "detail": "Các dòng kiểm tra sau chỉ ghi 'Tồn tại route', 'Lấy được cấu hình hệ thống', 'Lấy log thành công', 'Thành công' — không có giá trị cụ thể (next-hop, interface, số route, mã lỗi log) nên không thể đánh giá đúng/sai. Đặc biệt 'Tồn tại route' không phân biệt được route mới với route cũ còn sót, trong khi CR có xoá/thay tuyến.",
+     "evidence": "[Execute!E17] show running-config | include 10.136.0.0/16  => Tồn tại route",
+     "source": "llm:tests",
+     "votes": "2/2"
+    }
+   ],
+   "dropped_unverified_issues": 1,
+   "uncertainties": [
+    "Cần LLD/quy hoạch để xác nhận next-hop đúng cho từng node (ví dụ PDL9103DCS02 nên là 10.240.242.2 hay 10.240.242.6).",
+    "Cần xác nhận VRF đích thực sự của thay đổi trên PDL9103BYP03/BYP04 là VRF_IPMS_CORE hay VRF khác, vì kiểm tra sau lại dùng vrf OUTSIDE.",
+    "Cần làm rõ bước 'FT thực hiện đấu nối dây' trên PDL9102ITN01 thuộc phạm vi CR này hay là công việc riêng, và có cần rollback vật lý không.",
+    "Cần xác nhận cửa sổ bảo trì và thứ tự thực hiện giữa các node để đảm bảo không mất kết nối tới 10.136.0.0/16 trong lúc xoá/thay tuyến.",
+    "Cần LLD/quy hoạch để xác nhận next-hop và interface đúng cho từng node (ví dụ Vlan99, Vlan41, Vlan900, Vlan901, Vlan910, Vlan917, Tunnel100, VL200_MYANMAR, OUTSIDE_VL10) có thực sự là hướng đi dự kiến cho prefix MYTEL hay không.",
+    "Cần xác nhận thời điểm thực hiện thay đổi (cửa sổ bảo trì) và thứ tự thực hiện giữa các node, đặc biệt các node có xoá tuyến cũ trước khi thêm tuyến mới.",
+    "Cần làm rõ mục đích của prefix-list INTRANET được thêm trên PDL9102ITN01/ITN02: nó được áp dụng ở đâu (route-map, distribute-list, BGP...) vì bản thân lệnh ip prefix-list chỉ định nghĩa, chưa có tác dụng lọc nếu không được tham chiếu.",
+    "Cần xác nhận route 955 trên PDL9103FWD03 thuộc VRF nào và việc đổi comment sang MYTEL có làm thay đổi ý nghĩa vận hành của route đối với VRF_PVN_OAM hay không.",
+    "Cần xác nhận trên PDL9103BYP03/BYP04, VRF_IPMS_CORE và VRF default có thực sự cần thay đổi cùng lúc hay chỉ một trong hai, vì kiểm tra sau không kiểm đúng các VRF này.",
+    "Cần LLD để xác định quan hệ phụ thuộc chính xác giữa các node (node nào là upstream/downstream của node nào) và thứ tự thực hiện tối ưu."
+   ]
+  },
+  "reasons": [],
+  "tokens": 77871,
+  "calls": 6,
+  "rule_issues": 23,
+  "llm_issues": 7,
+  "dropped_contradicted": 2,
+  "dropped_unconfirmed": 9,
+  "seconds": 10.4
+ }
+]

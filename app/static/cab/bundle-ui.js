@@ -33,12 +33,12 @@ function renderBundleTab(target,d){
     return;
   }
   const g=d.gnoc;
-  const fields=[['Mã CR',d.cr.id],['Trạng thái GNOC',g.status],['Người tạo',g.creator],['Người CAB',g.cab_user||'Chưa có trong ảnh nguồn'],['Đơn vị tạo',g.unit],['Bắt đầu dự kiến',g.start_at],['Kết thúc dự kiến',g.end_at],['Bắt đầu thực thi',g.actual_start_at],['Kết thúc thực thi',g.actual_end_at],['Sở cứ / nguồn tạo',g.source_request],['Người thực hiện',g.executor],['Mức ảnh hưởng',g.impact],['Quốc gia / tỉnh',`${g.country||''} · ${g.province||''}`],['CR liên quan',g.related_cr]];
+  const fields=[['Mã CR',d.cr.id],['Trạng thái GNOC',g.status],['Người tạo',g.creator],['Người CAB',g.cab_user],['Đơn vị tạo',g.unit],['Bắt đầu dự kiến',g.start_at],['Kết thúc dự kiến',g.end_at],['Bắt đầu thực thi',g.actual_start_at],['Kết thúc thực thi',g.actual_end_at],['Sở cứ / nguồn tạo',g.source_request],['Người thực hiện',g.executor],['Mức ảnh hưởng',g.impact],['Quốc gia / tỉnh',`${g.country||''} · ${g.province||''}`],['CR liên quan',g.related_cr]];
   const labels={mop:'MOP tác động',guide:'Guide',test:'Test dịch vụ',gnoc:'Ảnh thông tin GNOC'};
   target.innerHTML=`<div class="section-heading"><div><h3>Thông tin CR từ hồ sơ GNOC</h3><p>${e(g.source_document||'Chưa có bản trích xuất được xác minh')}</p></div>${badge(g.provenance==='UNVERIFIED'?'unknown':'file',g.provenance==='UNVERIFIED'?'CHƯA XÁC MINH':'ĐỌC TỪ ẢNH NGUỒN')}</div>
     <div class="scope-note">${e(g.extraction||'Tài liệu ảnh chưa có ánh xạ được xác minh.')} Bản trích xuất chỉ áp dụng khi SHA-256 của DOCX khớp. Trạng thái trong ảnh là trạng thái lịch sử, không phải dữ liệu GNOC realtime.</div>
-    <dl class="cr-info-grid">${fields.map(([label,value])=>`<div><dt>${e(label)}</dt><dd>${e(value||'Chưa có trong nguồn')}</dd></div>`).join('')}</dl>
-    <article class="document"><h4>Mô tả trong phần ảnh nhìn thấy</h4><p class="preserve-lines">${e(g.description||'Chưa xác minh')}</p></article>
+    <dl class="cr-info-grid">${fields.filter(([,value])=>value&&String(value).replace(/[\s·-]/g,'')).map(([label,value])=>`<div><dt>${e(label)}</dt><dd>${e(value)}</dd></div>`).join('')}</dl>
+    ${g.description?`<article class="document"><h4>Mô tả</h4><p class="preserve-lines">${e(g.description)}</p></article>`:''}
     <h4 class="sub-heading">Phạm vi dữ liệu và điểm cần xác minh</h4>${(g.notes||[]).map(n=>`<div class="source-notice">${e(n)}</div>`).join('')}
     <h4 class="sub-heading">Tệp đã đồng bộ · ${d.attachments.length} file tại máy</h4>
     <div class="table-wrap"><table><thead><tr><th>Loại</th><th>Tên file</th><th>Phiên bản SHA-256</th><th>Tải nguồn</th></tr></thead><tbody>${d.attachments.map(a=>`<tr><td>${e(labels[a.role])}</td><td class="attachment-name">${e(a.filename)}</td><td><code title="${e(a.sha256)}">${e(a.sha256.slice(0,12))}</code></td><td><a class="cr-code-link" href="${e(a.url)}">Tải file</a></td></tr>`).join('')}</tbody></table></div>

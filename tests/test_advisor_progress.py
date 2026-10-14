@@ -37,7 +37,7 @@ def test_progress_is_durable_ordered_paginated_and_redacted(tmp_path):
     assert progress['status'] == 'COMPLETE'
     assert progress['outcome'] == 'NOT_EVALUABLE'
     assert progress['started_at'] and progress['finished_at']
-    assert len(restored.get_job(job_id).progress) == 7
+    assert len(restored.get_job(job_id).progress) == 8
 
 
 def test_expired_worker_cannot_renew_or_write_after_reclaim(tmp_path):

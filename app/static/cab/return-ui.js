@@ -1,6 +1,5 @@
 'use strict';
-// DEMO: "Trả CR về người tạo". Shows the approval flow and the payload a future GNOC/n8n integration would send.
-// Nothing is sent anywhere; no state is written.
+// BO decision: DUYỆT / KHÔNG DUYỆT. Saved locally against the current revision; GNOC is not updated.
 (function () {
   const DONE_STAGES = ['COMPLETE', 'DISABLED'];
   const STAGE_LABEL = {LINT: 'Lint MOP', CAB_RULES: 'Quy tắc CAB', IMPACT: 'Ảnh hưởng', COORDINATION: 'Phối hợp', POLICY: 'Điều khoản', LLM: 'Tóm tắt'};
@@ -21,71 +20,90 @@
     return issues;
   }
 
-  function draftNote(cr, issues) {
-    const lines = issues.map((i, n) => `${n + 1}. ${i.text}`);
-    return `Chào ${cr.creator || 'anh/chị'}, CR ${state.active} chưa đạt yêu cầu thẩm định. Vui lòng chỉnh sửa hồ sơ và gửi lại:\n${lines.join('\n') || '(bổ sung nội dung cần sửa)'}`;
+  function draftNote(issues) {
+    return issues.map((i, n) => `${n + 1}. ${i.text}`).join('\n');
   }
 
-  function payloadFor(cr, issues, note) {
-    return {
-      demo: true,
-      cr_id: state.active,
-      source_revision: state.data?.snapshot?.source_revision || null,
-      advisory_id: state.data?.autocab?.latest?.advisory_id || null,
-      creator: cr.creator || null,
-      unit: cr.unit || null,
-      returned_by: cr.cab_user || null,
-      issues: issues.map(i => ({kind: i.kind, text: i.text})),
-      note,
-    };
+  let reasons = null;
+  async function loadReasons() {
+    if (!reasons) reasons = await (await fetch('/api/review-reasons')).json();
+    return reasons;
   }
 
-  function renderForm() {
-    const cr = currentCr(), issues = collectIssues();
-    $('#return-body').innerHTML = `
-      <dl class="return-facts">
-        <dt>CR</dt><dd class="mono">${e(state.active)}</dd>
-        <dt>Người tạo (nhận thông báo)</dt><dd>${e(cr.creator) || '<em>Chưa có trong nguồn</em>'}</dd>
-        <dt>Người CAB phê duyệt việc trả</dt><dd>${e(cr.cab_user) || '<em>Chưa có trong nguồn</em>'}</dd>
-      </dl>
-      <h3>Nội dung cần chỉnh sửa (tự động từ kết quả AutoCAB)</h3>
-      <ul class="return-issues">${issues.map(i => `<li>${e(i.text)}</li>`).join('')}</ul>
-      <label class="ac-field">Lời nhắn gửi người tạo
-        <textarea id="return-note" required minlength="10" maxlength="2000" rows="6">${e(draftNote(cr, issues))}</textarea>
+  async function openDecision(kind) {
+    const dialog = $('#return-dialog'), body = $('#return-body');
+    const approve = kind === 'APPROVED';
+    $('#return-title').textContent = approve ? 'Duyệt CR' : 'Không duyệt CR';
+    const issues = collectIssues();
+    const advisory = state.data?.autocab?.latest;
+    const stale = !advisory || advisory.stale;
+    const blocking = (advisory?.findings || []).filter(f => ['HIGH', 'CRITICAL', 'ERROR', 'BLOCKING'].includes(f.severity)).length;
+    const lock = approve && (stale || blocking) ? (stale ? 'Chưa có kết quả AutoCAB mới nhất. Chạy đánh giá trước khi duyệt.' : `Còn ${blocking} lỗi mức cao; không thể duyệt.`) : '';
+    const list = approve ? {} : await loadReasons();
+    const digest = AutoCABProgress.decisionSummary(state.data, null);
+    const icon = {pass: '✓', warn: '!', fail: '✕', unknown: '?', pending: '…'};
+    const digestHtml = `<section class="decision-digest"><h4>Máy đã kiểm tra</h4><ul>${digest.lines.map(l => `<li class="${e(l.status)}"><span>${icon[l.status] || ''}</span> <strong>${e(l.title)}</strong> ${e(l.summary)}</li>`).join('')}</ul>${digest.attention.length ? `<h4>Cần BO xem (${digest.attention.length})</h4><ul>${digest.attention.slice(0, 8).map(a => `<li class="${e(a.status)}"><strong>${e(a.stage)}</strong> · ${e(a.title)}${a.detail ? ' — ' + e(String(a.detail).slice(0, 140)) : ''}</li>`).join('')}</ul>` : ''}</section>`;
+    body.innerHTML = `${digestHtml}${lock ? `<p class="form-error" role="alert">${e(lock)}</p>` : ''}
+      ${approve ? '' : `<fieldset class="reason-set"><legend>Lý do (chọn ít nhất 1)</legend>${Object.entries(list).map(([k, v]) => `<label class="reason-opt"><input type="checkbox" name="reason" value="${e(k)}"> ${e(v)}</label>`).join('')}</fieldset>`}
+      <label class="ac-field">Nhận xét${approve ? ' (không bắt buộc)' : ''}
+        <textarea name="note" rows="${approve ? 3 : 5}" maxlength="4000">${approve ? '' : e(draftNote(issues))}</textarea>
       </label>
-      <label class="return-approve"><input type="checkbox" id="return-approve"> Tôi là người CAB phụ trách và phê duyệt việc trả CR này về người tạo.</label>
-      <button type="submit" class="button primary block" id="return-confirm" disabled>Xác nhận trả CR (demo)</button>`;
-    const note = $('#return-note'), approve = $('#return-approve'), confirm = $('#return-confirm');
-    const sync = () => { confirm.disabled = !(approve.checked && note.value.trim().length >= 10); };
-    note.addEventListener('input', sync);
-    approve.addEventListener('change', sync);
-    $('#return-form').onsubmit = event => {
-      event.preventDefault();
-      if (confirm.disabled) return;
-      renderResult(payloadFor(cr, issues, note.value.trim()));
+      <div id="decision-error" class="form-error" role="alert"></div>
+      <button type="submit" class="button ${approve ? 'primary' : 'danger'} block" id="decision-submit" ${lock ? 'disabled' : ''}>${approve ? '✓ Xác nhận duyệt' : '✕ Xác nhận không duyệt'}</button>`;
+    body.insertAdjacentHTML('beforeend', '<section class="llm-opinion"><h4>Ý kiến LLM (tham khảo, không phải quyết định)</h4><button type="button" class="button secondary" id="ask-llm">Hỏi LLM</button><div id="llm-opinion-result" role="status"></div></section>');
+    $('#ask-llm').onclick = () => askLlm();
+    $('#return-form').onsubmit = async ev => {
+      ev.preventDefault();
+      const form = new FormData($('#return-form')), button = $('#decision-submit');
+      button.disabled = true;
+      try {
+        await api(`/api/crs/${encodeURIComponent(state.active)}/review`, {
+          decision: kind, note: (form.get('note') || '').trim(), reason_codes: form.getAll('reason'),
+          file_hash: state.data.mop.hash, run_id: state.data.latest?.id || null,
+          advisory_id: advisory?.advisory_id || null,
+          source_revision: state.data.snapshot?.source_revision || null,
+        });
+        dialog.close();
+        toast(approve ? 'Đã ghi nhận: DUYỆT.' : 'Đã ghi nhận: KHÔNG DUYỆT. Đang trả về GNOC và báo NetChat người tạo.');
+        await selectCr(state.active, true);
+      } catch (err) {
+        $('#decision-error').textContent = err.message;
+        button.disabled = false;
+      }
     };
+    dialog.showModal();
   }
 
-  function renderResult(payload) {
-    $('#return-body').innerHTML = `
-      <div class="return-result" role="status">
-        <strong>Đã ghi nhận phê duyệt (demo).</strong>
-        <p>Khi tích hợp, hệ thống sẽ gửi payload dưới đây tới n8n để cập nhật GNOC và thông báo người tạo. Hiện chưa gửi gì.</p>
-      </div>
-      <pre class="return-payload">${e(JSON.stringify(payload, null, 2))}</pre>
-      <button type="button" class="button block" id="return-close">Đóng</button>`;
-    $('#return-close').addEventListener('click', () => $('#return-dialog').close());
+  async function askLlm() {
+    const box = $('#llm-opinion-result'), button = $('#ask-llm');
+    button.disabled = true; box.textContent = 'Đang hỏi LLM (kiểm tra tự động + 3 câu hỏi, vài giây nếu đã hỏi trước đó, khoảng 8 giây nếu hỏi mới)…';
+    try {
+      const r = await api(`/api/crs/${encodeURIComponent(state.active)}/llm-opinion`, {});
+      const o = r.opinion;
+      if (!o) { box.textContent = (r.reasons || []).join(' ') || 'LLM không trả được ý kiến.'; return; }
+      const label = o.decision === 'APPROVE' ? 'Nên duyệt' : 'Nên không duyệt';
+      box.innerHTML = `<p><strong>${label}</strong> · độ tin cậy ${o.confidence ?? '—'} · ${e(r.model)}</p><p>${e(o.summary)}</p>
+        ${o.reason_codes.length ? `<p>Lý do: ${o.reason_codes.map(c => e((reasons && reasons[c]) || c)).join(', ')}</p>` : ''}
+        ${(() => {
+          const row = i => `<li class="criteria-item ${i.severity === 'BLOCKING' ? 'fail' : i.severity === 'MAJOR' ? 'warn' : ''}"><details><summary><strong>${e(i.severity)}</strong> ${e(i.title)}${i.source ? ` <small>(${e(i.source.startsWith('rule') ? 'kiểm tra tự động' : 'LLM ' + (i.votes || ''))})</small>` : ''}</summary><p>${e(i.detail)}</p><p class="mono">${e(i.evidence)}</p></details></li>`;
+          const main = o.issues.filter(i => i.confirmed !== false), hints = o.issues.filter(i => i.confirmed === false);
+          return `<ul class="criteria-items">${main.map(row).join('')}</ul>${hints.length ? `<details class="llm-hints"><summary>Gợi ý chưa xác nhận (${hints.length})</summary><ul class="criteria-items">${hints.map(row).join('')}</ul></details>` : ''}`;
+        })()}
+        ${o.uncertainties.length ? `<p>Cần xác nhận: ${o.uncertainties.map(e).join('; ')}</p>` : ''}
+        <p>${o.dropped_unverified_issues ? `${o.dropped_unverified_issues} nhận định bị loại vì dẫn chứng không có trong hồ sơ.` : ''}</p>`;
+    } catch (err) { box.textContent = err.message; } finally { button.disabled = false; }
   }
 
   window.updateReturnButton = function () {
-    const button = $('#return-cr');
-    if (button) button.disabled = !(state.active && state.data && !state.loading);
+    const ready = !!(state.active && state.data && !state.loading);
+    for (const id of ['#return-cr', '#approve-cr']) { const b = $(id); if (b) b.disabled = !ready; }
   };
 
   window.addEventListener('load', () => {
     const dialog = $('#return-dialog');
     if (!dialog) return;
-    $('#return-cr').addEventListener('click', () => { renderForm(); dialog.showModal(); });
+    $('#return-cr').addEventListener('click', () => openDecision('REJECTED'));
+    $('#approve-cr').addEventListener('click', () => openDecision('APPROVED'));
     $('#close-return').addEventListener('click', () => dialog.close());
   });
 })();

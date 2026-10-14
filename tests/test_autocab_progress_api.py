@@ -49,7 +49,7 @@ def completed(client,job):
 def test_events_replay_export_foreign_cr_and_stale_revision(portal):
     client,store,detail=portal
     job=completed(client,create(client));base='/api/crs/CR_TEST_001/autocab/jobs/'+job['job_id']
-    assert len(job['progress'])==7
+    assert len(job['progress'])==8
     assert job['advisory']['policy_evaluation']['clauses']
     page=client.get(base+'/events?limit=2').json()
     assert len(page['events'])==2 and page['has_more']

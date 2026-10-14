@@ -1,0 +1,22 @@
+{
+  "cr_id": "CR_CASE_FOLDER_OK_01",
+  "author": "mẫu sạch về lệnh; các sheet mẫu (người thực hiện, KPI) vẫn là template nên quyết định không chấm điểm",
+  "decision": null,
+  "reason_codes": [],
+  "issues": [],
+  "known_false": [
+    [
+      "reload"
+    ],
+    [
+      "<ip>"
+    ],
+    [
+      "shutdown"
+    ],
+    [
+      "lệnh ghi",
+      "kiểm tra"
+    ]
+  ]
+}

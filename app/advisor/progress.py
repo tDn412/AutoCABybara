@@ -10,6 +10,7 @@ STEPS = (
     ("MOP", "Kiểm tra MOP"),
     ("IMPACT", "Phân tích ảnh hưởng"),
     ("COORDINATION", "Kiểm tra phối hợp"),
+    ("AI_REVIEW", "Đánh giá AI"),
     ("SUMMARY", "Tổng hợp đánh giá"),
 )
 
@@ -21,6 +22,23 @@ def safe_message(message: str) -> str:
     return message[:1200]
 
 
+def _safe_data(value, depth=0):
+    """Bound and redact structured event data: it is stored and shown to users."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        return safe_message(value)[:600]
+    if isinstance(value, (int, float, bool)):
+        return value
+    if depth > 3:
+        return None
+    if isinstance(value, dict):
+        return {str(k)[:60]: _safe_data(v, depth + 1) for k, v in list(value.items())[:40]}
+    if isinstance(value, (list, tuple)):
+        return [_safe_data(v, depth + 1) for v in list(value)[:40]]
+    return str(value)[:200]
+
+
 class LeaseLost(RuntimeError):
     pass
 
@@ -30,10 +48,10 @@ class ProgressReporter:
         self.store, self.job_id, self.owner, self.attempt = store, job_id, owner, attempt
 
     def emit(self, step: str, message: str, *, status=None, outcome=None,
-             level="INFO", code="PROGRESS", evaluated=None, total=None):
+             level="INFO", code="PROGRESS", evaluated=None, total=None, data=None):
         self.store.append_event(self.job_id, self.owner, self.attempt, step,
                                 safe_message(message), status=status, outcome=outcome,
-                                level=level, code=code, evaluated=evaluated, total=total)
+                                level=level, code=code, evaluated=evaluated, total=total, data=_safe_data(data))
 
     def start(self, step: str, message: str):
         self.emit(step, message, status="RUNNING", code="STEP_STARTED")

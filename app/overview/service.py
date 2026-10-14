@@ -79,7 +79,7 @@ def classify(cr: dict, job: dict | None, digest: dict | None,
     high = digest.get("high_findings") or 0
     if high or any(s.get("status") == "FAILED" for s in stages):
         return "BLOCKED", _reason_for("BLOCKED", stages, high)
-    if review and review["decision"] == "NEEDS_UPDATE" and review["source_revision"] == job["source_revision"]:
+    if review and review["decision"] in {"NEEDS_UPDATE", "REJECTED"} and review["source_revision"] == job["source_revision"]:
         return "RETURNED", _reason_for("RETURNED", stages, high)
     if any(s.get("status") not in GOOD_STAGE for s in stages) or not stages:
         return "INCOMPLETE", _reason_for("INCOMPLETE", stages, high)

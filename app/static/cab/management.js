@@ -9,8 +9,8 @@ function showDetailLayout(){
   const pTitle = $('.page-title'), conn = $('.connections');
   if (pTitle) pTitle.hidden=false;
   if (conn) conn.hidden=false;
-  const topbar = $('.topbar strong') || $('.saas-breadcrumbs .active') || $('.topbar');
-  if (topbar) topbar.textContent='Đánh giá thay đổi';
+  const breadcrumb = $('#breadcrumb-active') || $('.saas-breadcrumbs .active');
+  if (breadcrumb) breadcrumb.textContent='Đánh giá thay đổi';
 }
 function showManagement(){
   if(state.busy)return;
@@ -22,12 +22,12 @@ function showManagement(){
   const pTitle = $('.page-title'), conn = $('.connections');
   if (pTitle) pTitle.hidden=true;
   if (conn) conn.hidden=true;
-  const topbar = $('.topbar strong') || $('.saas-breadcrumbs .active') || $('.topbar');
-  if (topbar) topbar.textContent='Quản lý CR';
+  const breadcrumb = $('#breadcrumb-active') || $('.saas-breadcrumbs .active');
+  if (breadcrumb) breadcrumb.textContent='Quản lý CR';
   error('');
   const options=(key,label)=>`<select data-filter="${key}" aria-label="${label}"><option value="">${label}: Tất cả</option>${[...new Set(state.crs.map(c=>c[key]).filter(Boolean))].sort().map(v=>`<option value="${e(v)}">${e(({LOCAL_FOLDER:'Thư mục CR thực tế',MOCK_GNOC:'Hồ sơ demo',LOCAL_UPLOAD:'Nhập file tại máy'})[v]||v)}</option>`).join('')}</select>`;
   const cols=[['id','Số CR','Nhập một hoặc nhiều mã CR'],['unit','Đơn vị tạo','Nhập đơn vị'],['creator','Người tạo','Tên / tài khoản người tạo'],['cab_user','Người CAB','Tên / tài khoản người CAB'],['title','Tên CR','Nhập tên CR']];
-  $('#management').innerHTML=`<div class="manager-title"><h1>☷ Quản lý CR</h1><button id="sync-folders" class="button secondary">⟳ Đồng bộ thư mục</button><button id="manager-import" class="button primary">＋ Nhập MOP mới</button></div>
+  $('#management').innerHTML=`<div class="manager-title"><h1>Quản lý CR</h1><button id="sync-folders" class="button secondary">⟳ Đồng bộ thư mục</button><button id="manager-import" class="button primary">＋ Nhập MOP mới</button></div>
   <p class="manager-note">Đồng bộ thư mục CR khi khởi động và mỗi 60 giây khi mở danh sách. Chưa kết nối API GNOC. Người CAB chưa có trong nguồn sẽ để trống.</p>
   <section class="manager-box"><details class="advanced-search" open><summary>Tìm kiếm nâng cao</summary><div class="manager-filters">${options('origin','Nguồn')}${options('status','Trạng thái')}${options('scope','Phạm vi')}${options('cr_type','Loại CR')}<button class="button secondary" id="reset-filters">Xóa bộ lọc</button></div></details>
   <div class="table-wrap"><table class="manager-table"><thead><tr><th>STT</th><th>Hành động</th>${cols.map(([key,label])=>`<th id="sort-${key}" aria-sort="none"><button class="sort-button" data-sort="${key}">${label} <span></span></button></th>`).join('')}<th>Trạng thái</th><th>Thời gian bắt đầu</th><th>Thời gian kết thúc</th></tr><tr class="column-search"><th></th><th></th>${cols.map(([key,label,placeholder])=>`<th><input data-filter="${key}" aria-label="Tìm theo ${label.toLowerCase()}" placeholder="${placeholder}"></th>`).join('')}<th><span class="filter-tip">Lọc ở phía trên</span></th><th></th><th></th></tr></thead><tbody id="manager-rows"></tbody></table></div>

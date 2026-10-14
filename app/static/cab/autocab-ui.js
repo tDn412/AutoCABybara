@@ -1,6 +1,6 @@
 'use strict';
 (function(root) {
-  const steps=[['INTAKE','Kiểm tra hồ sơ'],['POLICY','Quy định áp dụng'],['CAB_RULES','Đánh giá tuân thủ'],['MOP','Kiểm tra MOP'],['IMPACT','Phân tích ảnh hưởng'],['COORDINATION','Kiểm tra phối hợp'],['SUMMARY','Tổng hợp đánh giá']];
+  const steps=[['INTAKE','Kiểm tra hồ sơ'],['POLICY','Quy định áp dụng'],['CAB_RULES','Đánh giá tuân thủ'],['MOP','Kiểm tra MOP'],['IMPACT','Phân tích ảnh hưởng'],['COORDINATION','Kiểm tra phối hợp'],['AI_REVIEW','Đánh giá AI'],['SUMMARY','Tổng hợp đánh giá']];
   const labels={PENDING:'Chờ chạy',RUNNING:'Đang chạy',COMPLETE:'Hoàn tất',FAILED:'Lỗi',BLOCKED:'Bị chặn',SKIPPED:'Bỏ qua',PARTIAL:'Một phần',NOT_EVALUABLE:'Chưa đủ dữ liệu',DISABLED:'Không yêu cầu',QUEUED:'Đang chờ',VIOLATIONS:'Có vi phạm'};
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // Render the policy excerpt without trusting source HTML or loading a CDN.
@@ -65,8 +65,142 @@
   function mergeEvents(current, incoming) {
     return [...new Map([...current,...incoming].map(item=>[item.seq,item])).values()].sort((a,b)=>a.seq-b.seq);
   }
+  const GROUP_LABELS={TIME_SEQUENCE:'Tiến trình thời gian T0–T3',DAYTIME:'Giới hạn tác động ban ngày',DOMAIN_WINDOW:'Khung giờ theo mảng',BILLING:'Ngày chặn cắt cước',CONCURRENCY:'Tỷ lệ tác động đồng thời',HA:'Cặp dự phòng Active/Standby',PILOT:'Thử nghiệm lần đầu & quy mô',ROLLBACK:'SLA rollback',SAFEGUARDS:'Kiểm soát cốt lõi',OCS_CHECKLIST:'Checklist OCS'};
+  const BLOCKING=['ERROR','HIGH','CRITICAL','BLOCKING'];
+  const sevStatus=sev=>BLOCKING.includes(sev)?'fail':['WARNING','MEDIUM'].includes(sev)?'warn':'info';
+  const STAGE_STATUS={COMPLETE:'pass',PARTIAL:'warn',NOT_EVALUABLE:'unknown',FAILED:'fail',DISABLED:'info'};
+  // Every criterion comes from the advisory result. Without a result nothing is shown as passed.
+  function getStageCriteria(stageId, r, job, d) {
+    const advisory=job?.advisory||d?.autocab?.latest;
+    const running=active(job);
+    if(!advisory||advisory.stale){
+      return [{id:'—',title:advisory?.stale?'Kết quả đã cũ':'Chưa có kết quả',status:running?'running':'pending',desc:'',
+        detail:advisory?.stale?'Hồ sơ đã thay đổi; chạy lại đánh giá.':'Bấm "Đánh giá AutoCAB" để máy kiểm tra hồ sơ.',items:[]}];
+    }
+    const findings=advisory.findings||[];
+    const stages=Object.fromEntries((advisory.stages||[]).map(st=>[st.stage,st]));
+    const out=[];
+    if(stageId==='mop'){
+      const mine=findings.filter(f=>['BO_RULE','AUTOCAB_LINT'].includes(f.origin));
+      const byCode=new Map();
+      mine.forEach(f=>{if(!byCode.has(f.code))byCode.set(f.code,[]);byCode.get(f.code).push(f);});
+      byCode.forEach((list,code)=>{
+        const status=list.map(f=>sevStatus(f.severity)).includes('fail')?'fail':list.some(f=>sevStatus(f.severity)==='warn')?'warn':'info';
+        out.push({id:code,title:list[0].title,status,desc:`${list.length} trường hợp`,detail:list[0].detail,
+          items:list.slice(0,50).map(f=>({label:f.step_uid||f.evidence_refs?.[0]||'',text:f.detail}))});
+      });
+      const lint=stages.LINT;
+      const fails=out.filter(c=>c.status==='fail').length;
+      out.summary=`${out.length} nhóm phát hiện · ${fails} chặn · ${lint?lint.evaluated_units:0} bước đã rà soát`;
+      if(!out.length)out.push({id:'—',title:'Không phát hiện vấn đề trong MOP',status:lint?'pass':'pending',desc:'',detail:lint?`Đã rà soát ${lint.evaluated_units} bước.`:'Chưa chạy rà soát MOP.',items:[]});
+      return out;
+    }
+    if(stageId==='rules'){
+      const groups=advisory.cab_evaluation?.groups||[];
+      const map={PASS:'pass',FAIL:'fail',NOT_EVALUABLE:'unknown',NOT_APPLICABLE:'na'};
+      groups.forEach(g=>{
+        const items=[
+          ...g.violations.map(v=>({label:v.rule_id,text:`${v.message} — ${v.evidence||''}`,status:'fail'})),
+          ...g.passed_rules.map(x=>({label:'Đạt',text:x,status:'pass'})),
+          ...g.missing_fields.map(x=>({label:'Thiếu dữ liệu',text:`Cần BO/người lập CR xác nhận trường "${x}" kèm dẫn chứng.`,status:'unknown'})),
+          ...g.recommendations.map(x=>({label:'Khuyến nghị',text:x,status:'info'})),
+        ];
+        out.push({id:g.group,title:GROUP_LABELS[g.group]||g.group,status:map[g.status]||'unknown',
+          desc:g.status==='NOT_APPLICABLE'?'Không áp dụng cho CR này':'',
+          detail:g.violations[0]?.message||(g.missing_fields.length?`Thiếu: ${g.missing_fields.join(', ')}`:(g.passed_rules[0]||'')),items});
+      });
+      const applicable=groups.filter(g=>g.status!=='NOT_APPLICABLE');
+      const pass=applicable.filter(g=>g.status==='PASS').length;
+      out.summary=`QĐ 1703: ${pass}/${applicable.length} đạt · ${applicable.filter(g=>g.status==='FAIL').length} vi phạm · ${applicable.filter(g=>g.status==='NOT_EVALUABLE').length} thiếu dữ liệu`;
+      const clauses=advisory.policy_evaluation?.clauses||[];
+      if(clauses.length)out.push({id:'POLICY',title:'Căn cứ quy định liên quan',status:'info',desc:'Điều khoản ứng viên; BO cần xác nhận phạm vi áp dụng.',
+        detail:`${clauses.length} đoạn trích từ ${advisory.policy_evaluation.source||'QĐ 1703'}`,
+        items:clauses.map(c=>({label:c.evidence_ref,text:c.heading}))});
+      if(!out.length)out.push({id:'—',title:'Chưa đánh giá nhóm quy tắc nào',status:'unknown',desc:'',detail:(stages.CAB_RULES?.reasons||[])[0]||'Cần xác nhận dữ liệu CAB.',items:[]});
+      return out;
+    }
+    if(stageId==='impact'){
+      ['IMPACT','COORDINATION'].forEach(name=>{
+        const st=stages[name];
+        if(!st)return;
+        const title=name==='IMPACT'?'Phân tích ảnh hưởng theo topology':'Xung đột lịch & CR liên quan';
+        const items=(st.reasons||[]).map(x=>({label:'Lý do',text:x,status:'unknown'}));
+        if(name==='IMPACT')(advisory.impact_evaluation||[]).forEach(i=>items.push({label:i.step_uid,text:`${i.status} · tác động: ${i.effect}`,status:['ASSESSED_OFFLINE','NO_AVAILABILITY_PROPAGATION'].includes(i.status)?'pass':'unknown'}));
+        if(name==='COORDINATION')(advisory.coordination_evaluation?.conflicts||[]).forEach(c=>items.push({label:c.cr_id,text:`Trùng ${[...c.targets,...c.services].join(', ')}`,status:'fail'}));
+        out.push({id:name,title,status:STAGE_STATUS[st.status]||'unknown',desc:`${st.evaluated_units}/${st.eligible_units} đơn vị đã đánh giá`,
+          detail:st.reasons?.[0]||(st.status==='COMPLETE'?'Hoàn tất.':''),items});
+      });
+      const known=out.filter(c=>c.status==='pass').length;
+      out.summary=`${known}/${out.length} mục đã đánh giá được`;
+      if(!out.length)out.push({id:'—',title:'Không yêu cầu phân tích ảnh hưởng',status:'info',desc:'',detail:'',items:[]});
+      return out;
+    }
+    if(stageId==='llm'){
+      const llm=stages.LLM;
+      const sum=advisory.summary||{};
+      const ai=advisory.ai_review||{};
+      const feedback=d?.autocab?.ai_feedback||{};
+      const queue={pending:[],violations:[],passed:[],settled:[],thresholds:{},...(d?.autocab?.criteria_queue||{})};
+      const mk=q=>({crit:q,label:'',text:q.statement,status:q.verdict==='FAIL'?'warn':q.verdict==='UNSURE'?'unknown':'pass'});
+      if(queue.pending.length){
+        out.push({id:'CRITERIA-QUEUE',title:`Tiêu chí cần BO chọn (${queue.pending.length})`,status:'warn',
+          desc:`CR không đạt hoặc máy chưa chắc. Chọn Bắt buộc / Không áp dụng / Tùy; đủ ${queue.thresholds.min_votes||5} CR cùng chọn với độ tin cậy ≥ ${Math.round((queue.thresholds.min_confidence||0.6)*100)}% thì tiêu chí được chốt và thôi hỏi.`,
+          detail:'',items:queue.pending.map(mk)});
+      }
+      if(queue.violations.length){
+        out.push({id:'CRITERIA-VIOLATIONS',title:`Vi phạm tiêu chí đã chốt Bắt buộc (${queue.violations.length})`,status:'fail',desc:'Không hỏi lại: CR này không đạt tiêu chí mà BO đã chốt là bắt buộc.',detail:'',items:queue.violations.map(mk)});
+      }
+      if(queue.passed.length){
+        out.push({id:'CRITERIA-PASSED',title:`Tiêu chí đạt / không áp dụng cho CR này (${queue.passed.length})`,status:'pass',desc:'Máy đã chấm: CR đạt hoặc tiêu chí không liên quan tới loại thay đổi này.',detail:'',items:queue.passed.map(mk)});
+      }
+      if(queue.settled.length){
+        out.push({id:'CRITERIA-SETTLED',title:`Tiêu chí đã chốt (${queue.settled.length})`,status:'info',desc:'Không hỏi lại; Không áp dụng bị bỏ qua (chỉ lấy mẫu kiểm tra định kỳ), Bắt buộc vẫn báo khi vi phạm.',
+          detail:'',items:queue.settled.map(mk)});
+      }
+      if(ai.status==='COMPLETE'){
+        const c=ai.counts||{};
+        out.push({id:'AI',title:'Đánh giá AI: kết luận tham khảo',status:'info',desc:`${c.rule} phát hiện từ code · ${c.llm_confirmed} nhận định LLM xác nhận · ${c.hints} gợi ý · ${ai.calls} lượt gọi`,
+          detail:ai.summary||'',items:[
+            {label:'Tham khảo',text:ai.decision_hint==='REJECT'?'Có lỗi chặn do kiểm tra tự động hoặc nhận định LLM được xác nhận; BO quyết định.':'Không có lỗi chặn từ kiểm tra tự động; BO quyết định.',status:'info'},
+            ...(ai.reason_codes||[]).map(x=>({label:'Nhóm lý do',text:x,status:'info'})),
+            ...(ai.uncertainties||[]).map(x=>({label:'Cần xác nhận',text:x,status:'unknown'})),
+            {label:'Đã loại',text:`${c.dropped_unverified} dẫn chứng không có trong hồ sơ · ${c.dropped_contradicted} mâu thuẫn với kiểm tra bằng code · ${c.dropped_refuted} bị kiểm chứng bác bỏ`,status:'info'}]});
+        const mine=findings.filter(f=>f.origin==='AUTOCAB_AI');
+        const row=f=>({label:'',text:f.title,body:f.detail,fid:f.id,fb:feedback[f.id]||'',status:f.severity==='WARNING'?'warn':'info'});
+        const confirmed=mine.filter(f=>f.severity==='WARNING');
+        if(confirmed.length)out.push({id:'AI-CONFIRMED',title:`Nhận định LLM đã xác nhận (${confirmed.length})`,status:'warn',desc:'Đa số lượt nêu và kiểm chứng không bác bỏ. Không bao giờ chặn duyệt.',detail:'',items:confirmed.map(row)});
+        const hints=mine.filter(f=>f.severity!=='WARNING');
+        if(hints.length)out.push({id:'AI-HINTS',title:`Gợi ý chưa xác nhận (${hints.length})`,status:'info',desc:'Chỉ một phần lượt nêu hoặc kiểm chứng chưa chắc; không ảnh hưởng quyết định.',detail:'',items:hints.map(row)});
+      }else if(ai.status){
+        out.push({id:'AI',title:'Đánh giá AI',status:'unknown',desc:'',detail:(ai.reasons||[])[0]||'Chưa có kết quả.',items:[]});
+      }
+      if(llm)out.push({id:'LLM',title:'Chú giải MOP bằng LLM',status:STAGE_STATUS[llm.status]||'unknown',desc:`${llm.evaluated_units}/${llm.eligible_units} bước`,
+        detail:llm.reasons?.[0]||'Gợi ý hỗ trợ; kỹ sư cần kiểm tra.',items:(llm.reasons||[]).map(x=>({label:'Ghi chú',text:x,status:'warn'}))});
+      out.push({id:'SUMMARY',title:'Điểm cần xem xét (LLM, có trích dẫn)',status:sum.status==='COMPLETE'?'info':'unknown',
+        desc:sum.status==='COMPLETE'?`${(sum.items||[]).length} điểm`:'Chưa có tổng hợp',detail:(sum.reasons||[])[0]||'',
+        items:(sum.items||[]).map(i=>({label:i.source_ref,text:`${i.text} — «${i.evidence_quote}»`,status:'info'}))});
+      if((sum.missing_inputs||[]).length)out.push({id:'MISSING',title:'Dữ liệu còn thiếu',status:'unknown',desc:`${sum.missing_inputs.length} mục`,detail:sum.missing_inputs[0],
+        items:sum.missing_inputs.map(x=>({label:'Thiếu',text:x,status:'unknown'}))});
+      out.summary=`${advisory.summary?.alert_count??0} cảnh báo · ${advisory.summary?.note_count??0} ghi chú`;
+      return out;
+    }
+    return [];
+  }
+  // One-screen digest for the BO decision: what the machine checked and what still needs a human.
+  function decisionSummary(d, job) {
+    const titles={mop:'Hồ sơ & MOP',rules:'Tuân thủ QĐ 1703',impact:'Ảnh hưởng & phối hợp',llm:'Tổng hợp'};
+    const lines=[],attention=[];
+    for(const id of ['mop','rules','impact','llm']){
+      const list=getStageCriteria(id,{},job,d);
+      const worstStatus=list.some(c=>c.status==='fail')?'fail':list.some(c=>c.status==='unknown')?'unknown':list.some(c=>c.status==='warn')?'warn':list.every(c=>c.status==='pending')?'pending':'pass';
+      lines.push({id,title:titles[id],status:worstStatus,summary:list.summary||list[0]?.detail||''});
+      list.filter(c=>['fail','unknown'].includes(c.status)).forEach(c=>attention.push({stage:titles[id],status:c.status,title:c.title,detail:c.detail}));
+    }
+    return {lines,attention};
+  }
   function create({context,request,onComplete}) {
     const runs=new Map();let selected=null,timer=null,generation=0,restoring=null;
+    let selectedStageId='mop',userSelectedStage=false,activeStreamTab='criteria';
     function run(){return runs.get(selected)||{job:null,events:[],cursor:0,filter:'ALL',error:'',jobs:[],page:0};}
     function url(job){return `/api/crs/${encodeURIComponent(selected)}/autocab/jobs/${encodeURIComponent(job.job_id)}`;}
     function html(){
@@ -90,9 +224,198 @@
       <div class="autocab-log-pages"><button data-ac="older" ${r.page>=pages-1?'disabled':''}>← Log cũ hơn</button><span>Trang ${r.page+1}/${pages}</span><button data-ac="newer" ${r.page===0?'disabled':''}>Log mới hơn →</button></div>
       <dialog class="autocab-detail"><h3></h3><p></p><pre></pre><button class="button secondary" data-ac="close">Đóng</button></dialog></section>`;
     }
+    function syncStreamlined(r, job){
+      const stepper=document.querySelector('#autocab-stepper');
+      const stream=document.querySelector('#autocab-log-stream');
+      const statusText=document.querySelector('#stream-status-text');
+      const runBtn=document.querySelector('#autocab-run-main');
+      const criteriaTabBtn=document.querySelector('#stream-tab-btn-criteria');
+      const logsTabBtn=document.querySelector('#stream-tab-btn-logs');
+      const criteriaLabel=document.querySelector('#stream-tab-criteria-label');
+      const eventCountBadge=document.querySelector('#stream-event-count');
+      const criteriaView=document.querySelector('#autocab-criteria-view');
+      if(!stepper&&!stream&&!criteriaView)return;
+
+      const progress=job?.progress||[];
+      const STAGES=[
+        {id:'mop',title:'1. Kiểm tra MOP',sub:['INTAKE','MOP']},
+        {id:'rules',title:'2. Đối soát Luật',sub:['POLICY','CAB_RULES']},
+        {id:'impact',title:'3. Tô-pô & Tác động',sub:['IMPACT','COORDINATION']},
+        {id:'llm',title:'4. AI & tổng hợp',sub:['AI_REVIEW','SUMMARY']},
+      ];
+      const getStageState=stage=>{
+        const subItems=stage.sub.map(s=>progress.find(p=>p.step===s)||{status:'PENDING'});
+        if(subItems.some(s=>s.status==='RUNNING'))return {cls:'running',label:'Đang chạy'};
+        if(subItems.some(s=>['FAILED','BLOCKED'].includes(s.status)||s.outcome==='FAILED'))return {cls:'failed',label:'Lỗi / Chặn'};
+        if(subItems.some(s=>s.status==='PARTIAL'||s.outcome==='PARTIAL'))return {cls:'warning',label:'Cần xem xét'};
+        if(subItems.every(s=>['COMPLETE','SKIPPED'].includes(s.status)))return {cls:'complete',label:'Hoàn tất'};
+        return {cls:'pending',label:'Chờ chạy'};
+      };
+
+      if(active(job)&&!userSelectedStage){
+        const runningSub=progress.find(s=>s.status==='RUNNING');
+        if(runningSub){
+          const runningStage=STAGES.find(st=>st.sub.includes(runningSub.step));
+          if(runningStage)selectedStageId=runningStage.id;
+        }
+      }
+
+      const currStageObj=STAGES.find(s=>s.id===selectedStageId)||STAGES[0];
+
+      if(stepper){
+        stepper.innerHTML=STAGES.map((stage,idx)=>{
+          const st=getStageState(stage);
+          const arrow=idx<STAGES.length-1?'<span class="stepper-arrow">›</span>':'';
+          const isSelected=stage.id===selectedStageId;
+          return `<div class="stepper-item ${st.cls} ${isSelected?'selected':''}" data-stage="${stage.id}" role="button" tabindex="0" title="Bấm để xem tiêu chí bước ${escape(stage.title)}">
+            <span class="stepper-num">${idx+1}</span>
+            <div class="stepper-info">
+              <span class="stepper-title">${escape(stage.title)}</span>
+              <span class="stepper-status">${escape(st.label)}</span>
+            </div>
+          </div>${arrow}`;
+        }).join('');
+
+        stepper.querySelectorAll('.stepper-item').forEach(item=>{
+          item.addEventListener('click',()=>{
+            const stageId=item.dataset.stage;
+            if(!stageId)return;
+            selectedStageId=stageId;
+            userSelectedStage=true;
+            activeStreamTab='criteria';
+            syncStreamlined(r, job);
+          });
+        });
+      }
+
+      if(criteriaLabel)criteriaLabel.textContent=`Tiêu chí: ${currStageObj.title}`;
+      if(eventCountBadge)eventCountBadge.textContent=r.events.length;
+
+      if(criteriaTabBtn){
+        criteriaTabBtn.classList.toggle('active',activeStreamTab==='criteria');
+        criteriaTabBtn.onclick=()=>{
+          activeStreamTab='criteria';
+          syncStreamlined(r, job);
+        };
+      }
+
+      if(logsTabBtn){
+        logsTabBtn.classList.toggle('active',activeStreamTab==='logs');
+        logsTabBtn.onclick=()=>{
+          activeStreamTab='logs';
+          syncStreamlined(r, job);
+        };
+      }
+
+      if(criteriaView){
+        criteriaView.style.display=activeStreamTab==='criteria'?'flex':'none';
+        criteriaView.onclick=async ev=>{
+          const cv=ev.target.closest('[data-critvote]');
+          if(cv){
+            const box=cv.closest('[data-crit]'),adv=context().data?.autocab?.latest;cv.disabled=true;
+            try{const q=await request(`/api/crs/${encodeURIComponent(selected)}/criteria-vote`,{criterion_id:box.dataset.crit,choice:cv.dataset.critvote,advisory_id:adv?.advisory_id||''});
+              const a=context().data?.autocab;if(a)a.criteria_queue=q;syncStreamlined(r,job);
+            }catch(err){cv.disabled=false;box.querySelector('.crit-tally').textContent=err.message;}
+            return;
+          }
+          const b=ev.target.closest('[data-aifb]');if(!b)return;
+          const holder=b.closest('.ai-feedback'),adv=context().data?.autocab?.latest;if(!adv)return;
+          const status=holder.querySelector('.ai-fb-status');status.textContent='Đang lưu…';
+          try{await request(`/api/crs/${encodeURIComponent(selected)}/ai-feedback`,{advisory_id:adv.advisory_id,finding_id:holder.dataset.fid,verdict:b.dataset.aifb});
+            holder.querySelectorAll('button').forEach(x=>x.classList.toggle('picked',x===b));status.textContent='Đã ghi nhận';
+            const fb=context().data?.autocab;if(fb){fb.ai_feedback={...(fb.ai_feedback||{}),[holder.dataset.fid]:b.dataset.aifb};}
+          }catch(err){status.textContent=err.message;}
+        };
+        if(activeStreamTab==='criteria'){
+          const criteriaList=getStageCriteria(selectedStageId,r,job,context().data);
+          const stageState=getStageState(currStageObj);
+          const isStageActive=stageState.cls==='running';
+          const isStageDone=stageState.cls==='complete';
+          const stageEvents=r.events.filter(ev=>currStageObj.sub.includes(ev.step));
+          const badgeText={pass:'ĐẠT',warn:'CẢNH BÁO',fail:'LỖI / CHẶN',unknown:'CHƯA ĐỦ DỮ LIỆU',info:'GHI CHÚ',na:'KHÔNG ÁP DỤNG',running:'ĐANG CHẠY',pending:'CHỜ CHẠY'};
+
+const critHtml=q=>{const st=q.status||{counts:{},votes:0,confidence:0},cnt=st.counts||{},lab={REQUIRED:'Bắt buộc',NOT_APPLICABLE:'Không áp dụng',CONTEXTUAL:'Tùy'};
+          const vlab={PASS:'Đạt',FAIL:'Không đạt',NOT_APPLICABLE:'Không áp dụng cho CR này',UNSURE:'Máy chưa chắc'};
+          const verdict=q.verdict?`<p class="crit-verdict"><span class="verdict v-${escape(q.verdict)}">${escape(vlab[q.verdict]||q.verdict)}</span> <small>${escape(q.method==='rule'?'chấm bằng code':'chấm bằng LLM'+(q.agreement?` (${escape(q.agreement)} lượt đồng ý)`:''))}</small> ${escape(q.reason||'')}</p>`:'';
+          return `<div class="crit" data-crit="${escape(q.criterion_id)}"><p class="crit-stmt">${escape(q.statement)}</p>${verdict}
+            <p class="crit-tally">Phiếu: Bắt buộc ${cnt.REQUIRED||0} · Không áp dụng ${cnt.NOT_APPLICABLE||0} · Tùy ${cnt.CONTEXTUAL||0} · độ tin cậy ${Math.round((st.confidence||0)*100)}%${st.settled?` · <strong>đã chốt: ${escape(lab[st.state]||'')}</strong>`:(st.votes?` · còn thiếu ${st.needs} phiếu cho lựa chọn dẫn đầu`:'')}</p>
+            <p class="crit-actions">${['REQUIRED','NOT_APPLICABLE','CONTEXTUAL'].map(k=>`<button type="button" class="button secondary ${q.my_vote===k?'picked':''}" data-critvote="${k}">${lab[k]}</button>`).join(' ')}${q.my_vote?' <small>Bạn đã chọn cho CR này</small>':''}</p>
+            <details><summary>${q.instances.length} trường hợp cụ thể${q.evidence?' · có dẫn chứng':''}</summary>${q.evidence?`<p class="mono">${escape(q.evidence)}</p>`:''}<ul>${q.instances.map(x=>`<li><strong>${escape(x.source==='rule'?'kiểm tra tự động':'LLM')}</strong> ${escape(x.title)}${x.evidence?` <code>${escape(String(x.evidence).slice(0,80))}</code>`:''}</li>`).join('')}</ul></details></div>`;};
+          criteriaView.innerHTML=`
+            <div class="criteria-header-row">
+              <div class="criteria-header-title">
+                <span>${escape(currStageObj.title)}</span>
+                <span class="criteria-card-badge ${stageState.cls}">${escape(stageState.label)}</span>
+              </div>
+              <span class="criteria-header-status">${isStageActive?'Đang đánh giá…':escape(criteriaList.summary||'')}</span>
+            </div>
+            <div class="criteria-grid">
+              ${criteriaList.map(c=>`
+                <details class="criteria-card ${c.status}">
+                  <summary class="criteria-card-head">
+                    <span class="criteria-card-name">${escape(c.title)}</span>
+                    <span class="criteria-card-badge ${c.status}">${badgeText[c.status]||c.status.toUpperCase()}</span>
+                  </summary>
+                  ${c.desc?`<p class="criteria-card-desc">${escape(c.desc)}</p>`:''}
+                  ${c.detail?`<div class="criteria-card-detail">${escape(c.detail)}</div>`:''}
+                  ${(c.items||[]).length?`<ul class="criteria-items">${c.items.map(i=>i.crit?`<li class="criteria-item ${escape(i.status||'info')}">${critHtml(i.crit)}</li>`:`<li class="criteria-item ${escape(i.status||'info')}"><details><summary><strong>${escape(i.label||'')}</strong> ${escape(String(i.text).slice(0,110))}</summary><p>${escape(i.body||i.text)}</p>${i.fid?`<p class="ai-feedback" data-fid="${escape(i.fid)}">Nhận định này: <button type="button" class="button secondary ${i.fb==='TRUE'?'picked':''}" data-aifb="TRUE">Đúng</button> <button type="button" class="button secondary ${i.fb==='FALSE'?'picked':''}" data-aifb="FALSE">Sai</button> <small class="ai-fb-status">${i.fb?'Đã ghi nhận':''}</small></p>`:''}</details></li>`).join('')}</ul>`:''}
+                </details>
+              `).join('')}
+            </div>
+            <div class="criteria-stage-logs">
+              <div class="criteria-stage-logs-title">Nhật ký sự kiện bước này (${stageEvents.length} sự kiện)</div>
+              <div class="stage-logs-mini">
+                ${stageEvents.length?stageEvents.slice(-10).map(ev=>{
+                  const time=new Date(ev.timestamp).toLocaleTimeString('vi-VN');
+                  const levelCls=ev.level.toLowerCase();
+                  const stepLbl=steps.find(s=>s[0]===ev.step)?.[1]||ev.step;
+                  return `<div class="stream-line log-${escape(levelCls)}"><span class="stream-time">[${escape(time)}]</span> <span class="stream-step">[${escape(stepLbl)}]</span> <span class="stream-msg">${escape(ev.message)}</span></div>`;
+                }).join(''):'<span class="stream-placeholder">Chưa có sự kiện riêng cho bước này. Xem toàn bộ log tại tab "Nhật ký chạy (Logs)".</span>'}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      if(statusText){
+        const running=progress.find(s=>s.status==='RUNNING');
+        statusText.textContent=r.submitting?'Đang tạo tác vụ…':(active(job)?(running?`Đang chạy: ${running.title}`:'Đang xử lý…'):(job?(job.status==='COMPLETE'?(job.advisory?.status==='PARTIAL'?'Hoàn tất một phần · Chờ BO xem xét':'Hoàn tất · Chờ BO xem xét'):'Tác vụ thất bại'):'Sẵn sàng đánh giá'));
+      }
+
+      if(runBtn){
+        const isBusy=active(job)||r.submitting||context().busy;
+        runBtn.disabled=isBusy;
+        runBtn.innerHTML=r.submitting?'<span>Đang tạo tác vụ…</span>':(active(job)?'<span>Đang đánh giá…</span>':`<span>${job?'Đánh giá lại':'Đánh giá AutoCAB'}</span>`);
+        runBtn.onclick=()=>{
+          userSelectedStage=false;
+          start();
+        };
+      }
+
+      if(stream){
+        stream.style.display=activeStreamTab==='logs'?'flex':'none';
+        if(r.events.length===0){
+          stream.innerHTML=`<div class="stream-placeholder">${active(job)?'Đang kết nối worker và lắng nghe sự kiện...':(job?'Tác vụ đã hoàn tất. Xem chi tiết tại các tab bên dưới.':'Bấm <strong>Đánh giá AutoCAB</strong> để tự động kiểm tra hồ sơ, đối soát quy định và so sánh log.')}</div>`;
+        }else{
+          stream.innerHTML=r.events.map(ev=>{
+            const time=new Date(ev.timestamp).toLocaleTimeString('vi-VN');
+            const levelClass=ev.level.toLowerCase();
+            const stepLabel=steps.find(s=>s[0]===ev.step)?.[1]||ev.step;
+            return `<div class="stream-line log-${escape(levelClass)}"><span class="stream-time">[${escape(time)}]</span> <span class="stream-step">[${escape(stepLabel)}]</span> <span class="stream-msg">${escape(ev.message)}</span></div>`;
+          }).join('');
+          stream.scrollTop=stream.scrollHeight;
+        }
+      }
+    }
     function paint(){
+      const r=run();
+      syncStreamlined(r, r.job);
+      if(typeof window!=='undefined'&&window.state&&window.state.tab==='autocab_logs'&&typeof window.renderAutocabLogsTab==='function'){
+        const tabContent=document.querySelector('#tab-content');
+        if(tabContent)window.renderAutocabLogsTab(tabContent,context().data);
+      }
       const host=document.querySelector('#autocab-progress');if(!host)return;
-      const r=run(),old=host.querySelector('.autocab-log-scroll');
+      const old=host.querySelector('.autocab-log-scroll');
       const bottom=old?(old.scrollHeight-old.scrollTop-old.clientHeight<40&&r.page===0):r.followTail!==false,top=old?.scrollTop??r.scrollTop??0;
       r.newLogs=!!r.newLogs&&!bottom;
       const focus=host.contains(document.activeElement)?document.activeElement?.dataset.ac:null;
@@ -119,7 +442,7 @@
         if(action==='older'||action==='newer'){r.page+=action==='older'?1:-1;paint();}
         if(action==='detail'||action==='step'){
           const item=action==='detail'?r.events.find(x=>String(x.seq)===b.dataset.seq):r.job?.progress.find(x=>x.step===b.dataset.step);
-          if(!item)return;const dialog=host.querySelector('dialog');dialog.querySelector('h3').textContent=item.title||item.code;dialog.querySelector('p').textContent=item.message;dialog.querySelector('pre').textContent=action==='detail'?`Mã sự kiện: ${item.code}\nLần thử: ${item.attempt}\nThời gian: ${item.timestamp}`:`Bắt đầu: ${item.started_at||'—'}\nKết thúc: ${item.finished_at||'—'}\nKết quả: ${labels[item.outcome]||item.outcome||'—'}`;dialog.showModal();
+          if(!item)return;const dialog=host.querySelector('dialog');dialog.querySelector('h3').textContent=item.title||item.code;dialog.querySelector('p').textContent=item.message;dialog.querySelector('pre').textContent=action==='detail'?`Mã sự kiện: ${item.code}\nLần thử: ${item.attempt}\nThời gian: ${item.timestamp}${item.data?'\n\n'+JSON.stringify(item.data,null,2):''}`:`Bắt đầu: ${item.started_at||'—'}\nKết thúc: ${item.finished_at||'—'}\nKết quả: ${labels[item.outcome]||item.outcome||'—'}`;dialog.showModal();
         }
         if(action==='close'){host.querySelector('dialog').close();paint();}
       };
@@ -161,8 +484,8 @@
       try{const job=await request(`/api/crs/${encodeURIComponent(cr)}/autocab/jobs`,{source_revision:context().data.snapshot.source_revision,rerun:!!r.job});if(token!==generation)return;Object.assign(r,{job,events:[],cursor:0,page:0,followTail:true,scrollTop:0,followLatest:true});r.jobs=[job,...r.jobs.filter(j=>j.job_id!==job.job_id)];poll(token);
       }catch(err){if(token===generation)r.error=err.message;}finally{r.submitting=false;if(token===generation)paint();}
     }
-    return {mount,start};
+    return {mount,start,getRun:run};
   }
-  root.AutoCABProgress={create,steps,mergeEvents,escape,active,renderMarkdown};
+  root.AutoCABProgress={decisionSummary,create,steps,mergeEvents,escape,active,renderMarkdown,getStageCriteria};
   if(typeof module!=='undefined')module.exports=root.AutoCABProgress;
 })(typeof window==='undefined'?globalThis:window);

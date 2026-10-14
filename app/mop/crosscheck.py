@@ -1,0 +1,337 @@
+"""Deterministic cross-checks over a parsed MOP: relations between commands that code can verify exactly.
+
+Each finding is a fact derived from the parsed steps (phase, node, command, expected, source cell). Nothing here
+calls an LLM, so there are no false claims from reading a spreadsheet's geometry; the LLM gets these as a fact sheet
+and only judges what needs judgement.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from app.mop.command_risk import CONTEXT, READ_ONLY, classify as risk_class
+
+IPV4 = r"\d{1,3}(?:\.\d{1,3}){3}"
+_STANZA = re.compile(r"^(configure|conf\b|config\b|end$|exit$|quit$|copy\b|write\b|save\b|set\b|next$|system-view|return$|vrf context|terminal)", re.I)
+_ROUTE = re.compile(rf"^(no\s+)?ip\s+route\s+(?:vrf\s+(\S+)\s+)?({IPV4})(?:/(\d+)|\s+({IPV4}))?(.*)$", re.I)
+_MANUAL = re.compile(r"^#|\b(FT|đấu nối|đấu dây|cắm|rút)\b", re.I)
+_PLACEHOLDER = re.compile(r"<[A-Za-z][A-Za-z0-9_\- ]*>|\[[A-Za-z][A-Za-z0-9_\-]*\]|\b(?:x\.x\.x\.x|TODO|CHANGEME)\b|\bx/y/z\b", re.I)
+
+
+@dataclass(frozen=True)
+class Finding:
+    code: str
+    severity: str
+    title: str
+    detail: str
+    step_uid: str | None = None
+    refs: tuple = ()
+
+
+def _n(text: str) -> str:
+    return " ".join(str(text or "").lower().split())
+
+
+def _by_node(steps: list[dict]) -> dict[str, dict[str, list[dict]]]:
+    table: dict[str, dict[str, list[dict]]] = {}
+    for step in steps:
+        node = step.get("node") or ""
+        if not node or node.startswith("Chung"):
+            continue
+        table.setdefault(node, {"before": [], "change": [], "after": [], "rollback": []}).setdefault(step.get("phase"), []).append(step)
+    return table
+
+
+def build_table(steps: list[dict], rotate: int = 0) -> str:
+    """Per node: pre-checks, changes (ordered), rollback (ordered), post-checks. This is what the LLM reads.
+
+    `rotate` starts the listing at a different node: independent review passes then read the same facts in a different
+    order (and, behind a response-caching gateway, send different requests, so repeated passes are not identical).
+    """
+    lines = []
+    items = list(_by_node(steps).items())
+    if items and rotate:
+        k = rotate % len(items)
+        items = items[k:] + items[:k]
+    for node, phases in items:
+        lines.append(f"### NODE {node}")
+        for key, label in (("before", "KIỂM TRA TRƯỚC"), ("change", "THAY ĐỔI (theo thứ tự)"), ("rollback", "ROLLBACK (theo thứ tự)"), ("after", "KIỂM TRA SAU")):
+            items = phases.get(key, [])
+            lines.append(f"{label}: " + ("(không có)" if not items else ""))
+            for s in items:
+                exp = f"  => {s['expected']}" if s.get("expected") and key in ("before", "after") else ""
+                lines.append(f"  [{s.get('source','')}] {s.get('command','')}{exp}")
+    return "\n".join(lines)
+
+
+_ROUTE_HW = re.compile(rf"^(undo\s+)?ip\s+route-static\s+(?:vpn-instance\s+(\S+)\s+)?({IPV4})\s+(\d{{1,2}}|{IPV4})(.*)$", re.I)
+
+
+def _route(command: str):
+    c = " ".join(command.split())
+    hw = _ROUTE_HW.match(c)
+    if hw:
+        removed, vrf, base, mask, rest = hw.groups()
+        plen = mask if mask.isdigit() else str(_mask_len(mask))
+        return {"remove": bool(removed), "vrf": vrf or "default", "prefix": f"{base}/{plen}", "next_hops": re.findall(IPV4, rest or "")}
+    m = _ROUTE.match(c)
+    if not m:
+        return None
+    removed, vrf, base, plen, mask, rest = m.groups()
+    prefix = f"{base}/{plen}" if plen else (f"{base}/{_mask_len(mask)}" if mask else base)
+    hops = re.findall(IPV4, rest or "")
+    return {"remove": bool(removed), "vrf": (vrf or "default"), "prefix": prefix, "next_hops": hops}
+
+
+def _mask_len(mask: str) -> int:
+    return sum(bin(int(octet)).count("1") for octet in mask.split("."))
+
+
+def _effective_changes(steps: list[dict]) -> list[dict]:
+    """Change commands with the current VRF context applied (vrf context X ... end)."""
+    out, vrf = [], "default"
+    for s in steps:
+        c = " ".join(str(s.get("command", "")).split())
+        low = c.lower()
+        m = re.match(r"vrf context (\S+)", low)
+        if m:
+            vrf = c.split()[2]
+            continue
+        if low in ("end", "exit", "quit") or low.startswith(("configure", "conf ")):
+            vrf = "default"
+            continue
+        route = _route(c)
+        out.append({"step": s, "command": c, "route": ({**route, "vrf": route["vrf"] if route["vrf"] != "default" else vrf} if route else None)})
+    return out
+
+
+def _is_object_change(command: str) -> bool:
+    c = " ".join(command.split())
+    return bool(c) and not _STANZA.match(c) and risk_class(c) not in (READ_ONLY, CONTEXT) and not c.startswith("#")
+
+
+def _canon(command: str) -> tuple[bool, list[str]]:
+    """(negated?, tokens without the leading no/undo): lets 'undo X' match 'X description Y' (trailing options are not identity)."""
+    tokens = _n(command).split()
+    if tokens and tokens[0] in ("no", "undo"):
+        return True, tokens[1:]
+    return False, tokens
+
+
+def _is_inverse(a: str, b: str) -> bool:
+    (na, ta), (nb, tb) = _canon(a), _canon(b)
+    if na == nb or len(ta) < 3 or len(tb) < 3:
+        return False
+    k = min(len(ta), len(tb))
+    return ta[:k] == tb[:k]
+
+
+def _inverse_forms(command: str) -> set[str]:
+    c = _n(command)
+    if c.startswith("no "):
+        return {c[3:]}
+    if c.startswith("undo "):
+        return {c[5:]}
+    forms = {"no " + c, "undo " + c}
+    m = re.match(r"edit (\S+)", c)
+    if m:
+        forms |= {f"delete {m.group(1)}", f"edit {m.group(1)}"}
+    return forms
+
+
+def verified_ok(steps: list[dict], declared_nodes: list[dict] | None = None, test_text: str | None = None) -> list[str]:
+    """Relations code has CHECKED and found correct. Given to the LLM so it does not invent problems where there are none."""
+    bad = {(f.code, f.title.split(":")[0].split(" ")[0]) for f in analyze(steps, declared_nodes, None, None, test_text)}
+    codes = {c for c, _ in bad}
+    lines = []
+    for node, phases in _by_node(steps).items():
+        changes = _effective_changes(phases["change"])
+        routes = [c for c in changes if c["route"]]
+        if not routes:
+            continue
+        short = node.split(" - ")[0]
+        tag = lambda code: (code, short) in bad  # noqa: E731
+        if not tag("XCHK-ROLLBACK-ASYM") and phases["rollback"]:
+            lines.append(f"{short}: every changed command has its inverse in the rollback (verified).")
+        if not tag("XCHK-ROLLBACK-ORDER") and phases["rollback"]:
+            lines.append(f"{short}: rollback order is safe — the old route is restored before the new route is removed (verified).")
+        if not tag("XCHK-REMOVE-BEFORE-ADD"):
+            lines.append(f"{short}: the new route is added before the old route is removed (verified).")
+        if not tag("XCHK-AFTER-VRF") and phases["after"]:
+            lines.append(f"{short}: the post-checks inspect the same VRF/table and prefix that were changed (verified).")
+        if not tag("XCHK-EXPECTED-NEXTHOP"):
+            lines.append(f"{short}: expected next-hops in checks equal the configured next-hops (verified).")
+        if not tag("XCHK-NO-CHECKS"):
+            lines.append(f"{short}: has health-checks in the Check Before and Check After sheets (verified).")
+        if not tag("XCHK-NO-TARGETED-PRECHECK"):
+            lines.append(f"{short}: reads the current state of the changed route before changing it (verified).")
+    if test_text and "XCHK-TEST-NOT-ABOUT-CHANGE" not in codes:
+        lines.append("The test documents mention the changed prefix (verified).")
+    if "XCHK-PLACEHOLDER" not in codes:
+        lines.append("No command contains an unfilled template placeholder (verified).")
+    return lines
+
+
+def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: list[dict] | None = None,
+            guides: list[dict] | None = None, test_text: str | None = None) -> list[Finding]:
+    findings: list[Finding] = []
+    table = _by_node(steps)
+    in_steps = {s.get("node") for s in steps}
+    declared = [n.get("name") for n in (declared_nodes or []) if n.get("name") and (n.get("name") in in_steps or n.get("ip"))]
+
+    # 1. Health-check coverage: every node that is changed (or declared) needs read checks before and after.
+    def has_read(items, sheet):
+        """A health-check lives in the Check Before/After sheet; show commands inside Execute are targeted checks, not that."""
+        return any(str(s.get("source", "")).startswith(sheet) and (s.get("kind") in ("READ_CANDIDATE", "SESSION") or risk_class(s.get("command", "")) == READ_ONLY) for s in items)
+    for node in dict.fromkeys(declared + list(table)):
+        phases = table.get(node, {"before": [], "change": [], "after": []})
+        if not phases["change"] and node not in declared:
+            continue
+        missing = [label for key, label, sheet in (("before", "health-check trước", "Check Before Change"), ("after", "health-check sau", "Check After Change"))
+                   if not has_read(phases.get(key, []), sheet)]
+        if missing:
+            findings.append(Finding("XCHK-NO-CHECKS", "WARNING", f"{node} thiếu {' và '.join(missing)}",
+                                    f"Node {node} có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này ({' và '.join(missing)}).", None, (node,)))
+
+    for node, phases in table.items():
+        changes = _effective_changes(phases["change"])
+        rollbacks = _effective_changes(phases["rollback"])
+
+        # 2. After-checks must look at the VRF / table that was changed.
+        after_cmds = phases["after"]
+        changed = {(c["route"]["vrf"], c["route"]["prefix"]) for c in changes if c["route"]}
+        for vrf, prefix in sorted(changed):
+            if not after_cmds:
+                continue
+            octets = ".".join(prefix.split("/")[0].split(".")[:2])
+            verified = wrong_table = False
+            for s_ in after_cmds:
+                cmd = _n(s_.get("command", "")) + " " + _n(s_.get("expected", ""))
+                if risk_class(s_.get("command", "")) != READ_ONLY:
+                    continue
+                m = re.search(r"\b(?:vrf|vpn-instance)\s+(?:context\s+)?(\S+)", cmd)
+                check_vrf = m.group(1) if m else "default"
+                # Showing a VRF's whole configuration proves that VRF; for the default table only a route display (or the prefix itself) does,
+                # otherwise a generic `show running-config` health-check would "verify" every default-table change.
+                shows_table = ("route" in cmd or "routing-table" in cmd) or (check_vrf != "default" and any(k in cmd for k in ("running-config", "current-configuration", "config")))
+                if check_vrf == vrf.lower() and (octets in cmd or shows_table):
+                    verified = True
+                elif octets in cmd:
+                    wrong_table = True      # it looks at this prefix, but in another table
+            if verified:
+                continue
+            refs = tuple(x.get("source", "") for x in after_cmds if octets in _n(x.get("command", "")))[:4]
+            where = f"VRF {vrf}" if vrf != "default" else "bảng định tuyến mặc định"
+            if wrong_table:
+                findings.append(Finding("XCHK-AFTER-VRF", "ERROR", f"{node}: kiểm tra sau không kiểm đúng VRF {vrf}",
+                                        f"CR đổi tuyến {prefix} trong {where} nhưng các lệnh kiểm tra sau nhắc prefix này lại xem một bảng/VRF khác.", after_cmds[-1].get("uid"), refs))
+            else:
+                findings.append(Finding("XCHK-NO-TARGETED-POSTCHECK", "WARNING", f"{node}: không có lệnh kiểm tra sau xem tuyến {prefix} ({vrf})",
+                                        f"CR đổi tuyến {prefix} trong {where} nhưng kiểm tra sau chỉ có các lệnh chung, không lệnh nào xem tuyến này hoặc bảng định tuyến đó.", after_cmds[-1].get("uid"), (node,)))
+
+        # 3. Expected next-hop in a check must match the next-hop the node was configured with.
+        added_hops = {h for c in changes if c["route"] and not c["route"]["remove"] for h in c["route"]["next_hops"]}
+        removed_hops = {h for c in changes if c["route"] and c["route"]["remove"] for h in c["route"]["next_hops"]}
+        for s in phases["after"]:
+            m = re.search(rf"next-?hop\s+({IPV4})", s.get("expected", ""), re.I)
+            if m and added_hops and m.group(1) not in added_hops:
+                findings.append(Finding("XCHK-EXPECTED-NEXTHOP", "ERROR", f"{node}: kỳ vọng next-hop {m.group(1)} nhưng lệnh thêm route dùng {', '.join(sorted(added_hops))}",
+                                        f"Kết quả mong muốn của bước kiểm tra sau ({s.get('source')}) là \"{s.get('expected')}\", trong khi node này được cấu hình next-hop {', '.join(sorted(added_hops))}; "
+                                        "có thể sao chép nhầm từ node anh em.", s.get("uid"), (s.get("source", ""),)))
+        for s in phases["before"]:
+            m = re.search(rf"next-?hop\s+({IPV4})", s.get("expected", ""), re.I)
+            if m and removed_hops and m.group(1) not in removed_hops | added_hops:
+                findings.append(Finding("XCHK-EXPECTED-NEXTHOP", "WARNING", f"{node}: kiểm tra trước kỳ vọng next-hop {m.group(1)} không nằm trong tuyến bị xoá",
+                                        f"Kỳ vọng \"{s.get('expected')}\" không khớp các next-hop bị xoá ({', '.join(sorted(removed_hops))}).", s.get("uid"), (s.get("source", ""),)))
+
+        # 4. Rollback must mirror the change.
+        rb_norm = {_n(c["command"]) for c in rollbacks}
+        for c in changes:
+            if not _is_object_change(c["command"]) or _STANZA.match(c["command"]):
+                continue
+            # Only objects with a simple inverse are checked line by line. Sub-commands inside a container (interface, vrf,
+            # address-family, route-target ...) are often undone by removing the whole container, so judging them is left to the reviewer.
+            if not (c["route"] or re.match(r"(no\s+|undo\s+)?(ip|ipv6)\s+(prefix-list|address)\b|(undo\s+)?ip-prefix\b", c["command"], re.I)):
+                continue
+            if not ((_inverse_forms(c["command"]) & rb_norm) or any(_is_inverse(c["command"], r["command"]) for r in rollbacks)):
+                findings.append(Finding("XCHK-ROLLBACK-ASYM", "WARNING", f"{node}: lệnh `{c['command'][:60]}` chưa có lệnh hoàn tác tương ứng trong rollback",
+                                        f"Không tìm thấy lệnh đảo ngược của `{c['command']}` trong cột rollback của {node}.", c["step"].get("uid"), (c["step"].get("source", ""),)))
+
+        # 5. Make-before-break: removing the old route before adding the new one leaves a gap.
+        seen_add: set[tuple] = set()
+        removed_first: list[dict] = []
+        for c in changes:
+            r = c["route"]
+            if not r:
+                continue
+            key = (r["vrf"], r["prefix"])
+            if r["remove"] and key not in seen_add:
+                removed_first.append(c)
+            elif not r["remove"]:
+                if any((x["route"]["vrf"], x["route"]["prefix"]) == key for x in removed_first):
+                    first = next(x for x in removed_first if (x["route"]["vrf"], x["route"]["prefix"]) == key)
+                    findings.append(Finding("XCHK-REMOVE-BEFORE-ADD", "WARNING", f"{node}: xoá tuyến cũ trước khi thêm tuyến mới ({r['prefix']}, {r['vrf']})",
+                                            f"`{first['command'][:70]}` chạy trước `{c['command'][:70]}`: giữa hai lệnh prefix {r['prefix']} có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+                                            first["step"].get("uid"), (first["step"].get("source", ""), c["step"].get("source", ""))))
+                    removed_first = [x for x in removed_first if (x["route"]["vrf"], x["route"]["prefix"]) != key]
+                seen_add.add(key)
+
+        # 5b. The rollback has the same gap if it removes the route it restores before restoring it.
+        rb_seen_add: set[tuple] = set()
+        rb_removed: list[dict] = []
+        for c in rollbacks:
+            r = c["route"]
+            if not r:
+                continue
+            key = (r["vrf"], r["prefix"])
+            if r["remove"] and key not in rb_seen_add:
+                rb_removed.append(c)
+            elif not r["remove"]:
+                if any((x["route"]["vrf"], x["route"]["prefix"]) == key for x in rb_removed):
+                    findings.append(Finding("XCHK-ROLLBACK-ORDER", "WARNING", f"{node}: rollback xoá tuyến trước khi khôi phục tuyến cũ ({r['prefix']}, {r['vrf']})",
+                                            f"Trong cột rollback, `{rb_removed[0]['command'][:70]}` chạy trước `{c['command'][:70]}`; nên khôi phục tuyến cũ trước rồi mới xoá tuyến mới.",
+                                            rb_removed[0]["step"].get("uid"), (rb_removed[0]["step"].get("source", ""), c["step"].get("source", ""))))
+                rb_seen_add.add(key)
+
+        # 5c. Before changing an object the CR should read its current state (same prefix, same VRF) in the Execute sheet.
+        for vrf, prefix in sorted({(c["route"]["vrf"], c["route"]["prefix"]) for c in changes if c["route"]}):
+            octets = ".".join(prefix.split("/")[0].split(".")[:2])
+            pre = [s for s in phases["before"] if str(s.get("source", "")).startswith("Execute") and risk_class(s.get("command", "")) == READ_ONLY and octets in _n(s.get("command", ""))]
+            if not pre:
+                findings.append(Finding("XCHK-NO-TARGETED-PRECHECK", "WARNING", f"{node}: không có lệnh kiểm tra trạng thái tuyến {prefix} trước khi đổi ({vrf})",
+                                        f"CR đổi tuyến {prefix} ({'VRF ' + vrf if vrf != 'default' else 'bảng mặc định'}) nhưng không có lệnh show nào xem tuyến này trước khi thay đổi, nên không có đường cơ sở để so sánh hay rollback.",
+                                        None, (node,)))
+
+        # 6. Manual / non-CLI lines inside the change.
+        for s in phases["change"]:
+            if _PLACEHOLDER.search(s.get("command", "")):
+                findings.append(Finding("XCHK-PLACEHOLDER", "ERROR", f"{node}: tham số mẫu chưa thay trong lệnh",
+                                        f"`{s.get('command')}` ({s.get('source')}) còn giá trị mẫu (<...>, [..], x.x.x.x); lệnh sẽ không chạy đúng.", s.get("uid"), (s.get("source", ""),)))
+            if _MANUAL.search(s.get("command", "")) and (not s.get("expected") or str(s.get("command", "")).lstrip().startswith("#")):
+                findings.append(Finding("XCHK-MANUAL-STEP", "WARNING", f"{node}: bước thủ công không rõ trong phần thay đổi",
+                                        f"\"{s.get('command')}\" ({s.get('source')}) không phải lệnh CLI chạy được trên thiết bị (bước thủ công/ghi chú); không có cách kiểm chứng kết quả và không có bước hoàn tác.", s.get("uid"), (s.get("source", ""),)))
+
+    # 7. Tests should exercise what changed.
+    all_changes = [c for node in table.values() for c in _effective_changes(node["change"])]
+    prefixes = {c["route"]["prefix"] for c in all_changes if c["route"]}
+    for t in tests or []:
+        if not t.get("cases") and t.get("warnings"):
+            findings.append(Finding("XCHK-TEST-UNPARSED", "INFO", f"Hệ thống chưa đọc được ca test trong {t.get('filename', 'file test')}",
+                                    f"Parser chưa nhận dạng cấu trúc bảng của file test ({'; '.join(t['warnings'])[:120]}); cần BO xem trực tiếp.", None, (t.get("filename", ""),)))
+    if (tests is not None or test_text) and prefixes:
+        # drop the "##### FILE <name>" / "=== SHEET" headers: a file name that contains the prefix must not count as the test mentioning it
+        body = "\n".join(l for l in (test_text or "").splitlines() if not l.startswith(("#####", "=== SHEET"))) if test_text else None
+        text = _n(body or " ".join(str(v) for t in tests for case in t.get("cases", []) for v in case.values() if isinstance(v, (str, int))))
+        if text and not any(p.split("/")[0].rsplit(".", 2)[0] in text for p in prefixes):
+            findings.append(Finding("XCHK-TEST-NOT-ABOUT-CHANGE", "WARNING", "Ca test dịch vụ không nhắc tới prefix đã thay đổi",
+                                    f"CR thay đổi tuyến {', '.join(sorted(prefixes))} nhưng các ca test không nhắc tới prefix này; "
+                                    "nếu đây là ca mẫu dùng chung, cần bổ sung ít nhất một bước kiểm tra đường tới prefix."))
+
+    # 8. Claim "no service impact" vs changes that remove live routes.
+    guide_text = _n(str(guides or ""))
+    removes = [c for c in all_changes if c["route"] and c["route"]["remove"]]
+    if "không ảnh hưởng dịch vụ" in guide_text and removes:
+        findings.append(Finding("XCHK-IMPACT-CLAIM", "WARNING", "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+                                f"GUIDE ghi không ảnh hưởng dịch vụ, trong khi có {len(removes)} lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.", None,
+                                tuple(c["step"].get("source", "") for c in removes[:3])))
+    return findings

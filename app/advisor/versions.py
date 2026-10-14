@@ -6,7 +6,7 @@ from app.advisor.llm import load_project_env
 
 ROOT = Path(__file__).resolve().parents[2]
 FILES = ('app/advisor/service.py', 'app/advisor/policy.py', 'app/advisor/cab_adapter.py',
-         'app/advisor/coordination.py', 'app/advisor/review_analysis.py', 'app/advisor/topology.py', 'app/advisor/llm.py', 'app/mop/linter.py',
+         'app/advisor/coordination.py', 'app/advisor/review_analysis.py', 'app/advisor/topology.py', 'app/advisor/llm.py', 'app/mop/linter.py', 'app/advisor/decision_opinion.py', 'app/mop/command_risk.py', 'app/mop/crosscheck.py', 'app/compat/bo_parser.py',
          'app/parsers/package_llm.py', 'app/rules/cab_deterministic_engine.py',
          'data/cab_rules_1703.json')
 

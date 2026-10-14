@@ -53,18 +53,19 @@ class AdvisoryCreateRequest(BaseModel):
     confirmed_effects: dict[str, dict[str, Any]] = Field(default_factory=dict)
     coordination: OfflineCoordination | None = None
     evaluation_versions: dict[str, str] = Field(default_factory=dict)
-    stages: list[Literal["LINT", "CAB_RULES", "LLM", "IMPACT"]] = Field(default_factory=lambda: ["LINT", "CAB_RULES"])
+    stages: list[Literal["LINT", "CAB_RULES", "LLM", "IMPACT", "AI_REVIEW"]] = Field(default_factory=lambda: ["LINT", "CAB_RULES"])
 
 
 class AdvisoryFinding(BaseModel):
     id: str
-    origin: Literal["BO_RULE", "AUTOCAB_LINT", "AUTOCAB_CAB", "AUTOCAB_LLM"]
+    origin: Literal["BO_RULE", "AUTOCAB_LINT", "AUTOCAB_CAB", "AUTOCAB_LLM", "AUTOCAB_AI"]
     code: str
     severity: str
     title: str
     detail: str
     step_uid: str | None = None
     evidence_refs: list[str] = Field(default_factory=list)
+    criterion_id: str | None = None   # canonical criterion this finding is an instance of (see app/advisor/criteria.py)
 
 
 class StageResult(BaseModel):
@@ -92,6 +93,7 @@ class AdvisoryResult(BaseModel):
     policy_evaluation: dict[str, Any] = Field(default_factory=dict)
     coordination_evaluation: dict[str, Any] = Field(default_factory=dict)
     summary: dict[str, Any] = Field(default_factory=dict)
+    ai_review: dict[str, Any] = Field(default_factory=dict)
     evaluation_versions: dict[str, str] = Field(default_factory=dict)
     message: str = "Kết quả hỗ trợ thẩm định; không phải quyết định phê duyệt CAB."
 

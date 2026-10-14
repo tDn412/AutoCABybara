@@ -15,7 +15,7 @@
     "approval_status": "PENDING",
     "reason": "[OCS] [Mục 6.1 - TH1 OCS] Khai báo cấu hình rating gói cước 5G FastData Ultra trên cụm OCS Shard 01\nDieu kien dam bao:\n1. Kiem tra cluster OCS: `crm status`\n2. Kiem tra ket noi Diameter: `dia_peer_status`\nCac buoc thuc hien:\n3. Import rate table 5G: `ocs-admin import-rates --package 5G_ULTRA`\n4. Restart rating shard: `systemctl restart ocs-rating-shard01`",
     "rollback_plan": "Phuong an ung cuu:\n3. Rollback: `ocs-admin revert-rates --package 5G_ULTRA`\n4. Rollback: `systemctl restart ocs-rating-shard01`\nThoi gian rollback uoc tinh: 8 phut (Nguong cho phep: 10 phut theo Quy dinh 1703).",
-    "created_at": "2026-09-29T20:17:45.393012+00:00",
+    "created_at": "2026-10-05T16:57:55.266021+00:00",
     "correlation_id": "autocab-cr-001"
   },
   {

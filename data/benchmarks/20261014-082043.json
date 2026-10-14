@@ -1,0 +1,248 @@
+[
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "agent",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.6,
+   "summary": "The CR is a multi-node prefix addition (10.136.0.0/16 for MYTEL) across 10 nodes. Several defects make it unsafe to approve: (1) the Execute sheet is incomplete/inconsistent — many rows have no command, and the rollback column does not mirror the change on several nodes; (2) the Check After Change sheet contains only generic healthchecks and does NOT verify the exact VRF/table/prefix that was changed on each node (the per-node after-checks are embedded in the Execute sheet instead, and some of those expected results are copy-paste errors between sibling nodes); (3) the Check Before Change sheet only covers 6 of the 10 affected nodes (missing PDL9103VRT01/02, PDL9103IFW09, PDL9103FWD03); (4) the rollback on PDL9103DCS01/DCS02 and PDL9103BYP03/BYP04 does not restore the original routes (it re-adds different routes than the ones removed); (5) the IP KPI sheet has mismatched command/expected-result columns (CPU vs memory commands swapped).",
+   "reason_codes": [],
+   "issues": [
+    {
+     "title": "Check Before Change covers only 6 of 10 affected nodes",
+     "severity": "MINOR",
+     "detail": "The Check Before Change sheet lists healthchecks only for PDL9102ITN01/02, PDL9103DCS01/02, PDL9103BYP03/04. The affected-nodes list also includes PDL9103VRT01, PDL9103VRT02, PDL9103IFW09 and PDL9103FWD03, which are changed in Execute but have no pre-change check.",
+     "evidence": "B9=PDL9102ITN01 - 10.240.128.240 / PDL9102ITN02 - 10.240.128.241 / PDL9103DCS01 - 10.56.245.1 / PDL9103DCS02 - 10.56.245.2 / PDL9103BYP03 - 10.61.251.242 / PDL9103BYP04 - 10.61.251.246 | D9=Healthcheck SW"
+    },
+    {
+     "title": "Check After Change does not verify the changed VRF/prefix per node",
+     "severity": "MINOR",
+     "detail": "The Check After Change sheet only contains generic healthchecks (CPU/MEM/config/log) for the same 6 nodes; it does not verify the newly added 10.136.0.0/16 route in the specific VRF/table on each node. The per-node after-checks are instead inside the Execute sheet, and the Check After sheet omits VRT01/02, IFW09, FWD03 entirely.",
+     "evidence": "A1=Thực hiện kiểm tra hệ thống sau thay đổi / (Nếu kết quả kiểm tra sau thay đổi là NOK tại bất kỳ bước nào thì thực hiện rollback từ bước cuối cùng tác động)"
+    },
+    {
+     "title": "Execute sheet has empty/incomplete steps",
+     "severity": "MINOR",
+     "detail": "Several Execute rows have no command or no description (e.g. rows 11, 15, 18, 19, 26, 29, 30, 33, 38, 46, 47, 50, 51, 61, 64, 67, 68, 81, 84, 85, 97, 98, 101, 102, 112, 116, 119, 122, 123, 133, 137, 140, 143, 144, 147, 151, 154, 157, 158, 161). The procedure is not fully specified.",
+     "evidence": "A11=7 | D11=Khai báo"
+    },
+    {
+     "title": "Change Executors sheet has no named personnel",
+     "severity": "MINOR",
+     "detail": "The Change Executors sheet lists only one row with no name, expertise or unit; the executor is not identified.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện"
+    }
+   ],
+   "dropped_unverified_issues": 3,
+   "uncertainties": [
+    "Cannot confirm whether the missing pre/post checks for VRT01/02, IFW09, FWD03 are covered by another document not provided.",
+    "Cannot verify actual device state or whether the route/prefix already exists; only the CR text was reviewed.",
+    "The rollback intent on DCS01/DCS02/BYP03/BYP04 is ambiguous — it is unclear whether the rollback is meant to restore the pre-change state or a different target state."
+   ]
+  },
+  "reasons": [],
+  "tokens": 116073,
+  "calls": 15,
+  "seconds": 19.3
+ },
+ {
+  "cr": "CR_NORMAL_IP_20025594869",
+  "strategy": "agent",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.6,
+   "summary": "The CR is a MOP to add prefix 10.136.0.0/16 for MYTEL across 10 nodes. It cannot be approved as written: the Execute sheet is incomplete/inconsistent (missing action descriptions, missing rollback for several nodes, rollback does not mirror the change on PDL9103DCS01/02 and PDL9103BYP03/04, and after-check commands on BYP03/04 verify VRF OUTSIDE while the change was made in VRF_IPMS_CORE), the Check After sheet contains only generic healthchecks and no per-node verification of the changed routes, and the executor list is empty.",
+   "reason_codes": [],
+   "issues": [
+    {
+     "title": "No executor assigned",
+     "severity": "MINOR",
+     "detail": "The Change Executors sheet lists no name/unit, only a role placeholder, so the CR lacks an accountable executor.",
+     "evidence": "C5=1 | F5=- | G5=Thực hiện"
+    }
+   ],
+   "dropped_unverified_issues": 5,
+   "uncertainties": [
+    "The exact intended pre-change routing state on DCS01/DCS02 and BYP03/BYP04 is not fully clear from the CR, so the rollback mismatch is judged against the before-check expectations stated in the sheet.",
+    "Some Execute rows are blank in the extracted text; it is possible the source file contains content not captured, but based on the read data the steps are incomplete.",
+    "The 'Giao diện thông tin của CR' docx returned no content, so any additional CR metadata there could not be reviewed."
+   ]
+  },
+  "reasons": [],
+  "tokens": 115511,
+  "calls": 15,
+  "seconds": 15.8
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "agent",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.85,
+   "summary": "The CR is a reload of HNI-AGG01 plus a static route addition, but the procedure is not safe to approve. The Execute sheet contains only two change steps (add static route, then reload) and both rollback cells are 'N/A' — a device reload has no rollback and the static route rollback is not defined. The Check Before Change and Check After Change sheets contain only headers, with no actual pre/post verification commands, expected results, or node/VRF-specific checks. The IP KPI sheet lists generic monitoring commands but no concrete values, and the affected-nodes, executors, tools and materials sheets are empty or N/A. Because the change is a disruptive reload with no rollback and no verification, it must be returned to the creator.",
+   "reason_codes": [],
+   "issues": [
+    {
+     "title": "Check Before Change sheet has no steps",
+     "severity": "MINOR",
+     "detail": "The pre-change verification sheet contains only the header row; no node, command, parameter, expected result or time is defined, so there is no evidence the system was healthy before the disruptive reload.",
+     "evidence": "A2=STT | B2=Node mạng | C2=Bước thực hiện | D2=Mô tả hành động | E2=Lệnh thực hiện | F2=Tham số | G2=Kết quả mong muốn | H2=Thời gian thực hiện (GIây) | I2=Kết quả | J2=Ghi chú"
+    },
+    {
+     "title": "Check After Change sheet has no steps",
+     "severity": "MINOR",
+     "detail": "The post-change verification sheet contains only the header row; no command verifies the added static route or the reloaded node state, so the change cannot be validated.",
+     "evidence": "A2=STT | B2=Node mạng | C2=Bước thực hiện | D2=Mô tả hành động | E2=Lệnh thực hiện | F2=Tham số | G2=Kết quả mong muốn | H2=Thời gian thực hiện (GIây) | I2=Kết quả | J2=Ghi chú"
+    },
+    {
+     "title": "Static route command is a placeholder",
+     "severity": "MINOR",
+     "detail": "The execute command uses '<IP>' instead of a concrete destination prefix, so the exact route to be added is not specified and cannot be verified or rolled back.",
+     "evidence": "E5=ip route-static <IP> 255.255.255.0 10.10.1.1"
+    },
+    {
+     "title": "KPI checks are generic and not tied to the change",
+     "severity": "MINOR",
+     "detail": "The IP KPI sheet lists generic monitoring commands (CPU, memory, optical, ping, interface errors) but no concrete node, interface, IP or threshold values, and does not verify the added static route or the reload outcome.",
+     "evidence": "E4=Hiệu suất sử dụng băng thông trên các kết nối uplink và các kết nối vật lý bị tác động | F4=Giám sát trên trang quản lý băng thông IPMS của các KV: / KV1: https://192.168.251.28/ipms/#mtop / KV2: https://192.168.98.238/#top / KV3: https://10.73.224.70/#top"
+    }
+   ],
+   "dropped_unverified_issues": 2,
+   "uncertainties": [
+    "The MOP info sheet header row was read but the actual data row (impact area, node type, MOP code, writer, purpose) was not present in the read range, so the stated purpose could not be confirmed.",
+    "The GUIDE.docx and Checklist/Formtest files were not read; they may contain additional context, but the core Execute/Check sheets already show the CR is incomplete.",
+    "The exact topology and whether HNI-AGG01 is a single point of failure for the affected services is not stated in the read data."
+   ]
+  },
+  "reasons": [],
+  "tokens": 35117,
+  "calls": 15,
+  "seconds": 12.5
+ },
+ {
+  "cr": "CR_CASE_FOLDER_FAIL_02",
+  "strategy": "agent",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.85,
+   "summary": "CR 276143 reloads HNI-AGG01 and adds a static route, but the procedure is unsafe and incomplete: the 'Check Before Change' sheet contains a destructive action (shutdown of the uplink port) rather than a read-only pre-check; the static route command uses a placeholder <IP> with no concrete prefix/next-hop confirmation; the rollback column is 'N/A' for both the route addition and the reload, so the change is not reversible/mirrored; the after-change check only verifies interface status and does not verify the added route or the reload outcome; and the KPI/test sheets reference unrelated systems (RECHARGE ME, Voffice, IPMS4) and generic ping targets that do not exercise the changed node/route.",
+   "reason_codes": [],
+   "issues": [
+    {
+     "title": "Pre-check sheet contains a shutdown (break) action",
+     "severity": "MINOR",
+     "detail": "The 'Check Before Change' sheet is supposed to be read-only healthcheck, but step 2 shuts down the uplink port. This is a break action placed before the change, violating made-before-break and risking outage before any change is executed.",
+     "evidence": "A6=2 | B6=HNI-AGG01 | C6=Healthcheck | D6=Tắt cổng uplink | E6=shutdown | G6=Cổng down | H6=60"
+    },
+    {
+     "title": "Static route command uses placeholder <IP>",
+     "severity": "MINOR",
+     "detail": "The execute command for adding the static route contains a literal placeholder '<IP>' instead of a concrete destination prefix, and the next-hop 10.10.1.1 is not confirmed against topology. The change cannot be safely executed or verified as written.",
+     "evidence": "E5=ip route-static <IP> 255.255.255.0 10.10.1.1 | F5=Thêm được route"
+    },
+    {
+     "title": "After-change check does not verify the added route or reload",
+     "severity": "MINOR",
+     "detail": "The 'Check After Change' sheet only runs 'show interface brief' expecting UP/UP. It does not verify the newly added static route (e.g., show ip routing-table / display ip routing-table) nor confirm the device reloaded successfully, so the after-check does not verify what was changed.",
+     "evidence": "A4=1 | B4=HNI-AGG01 | C4=Healthcheck | D4=Kiểm tra cổng | E4=show interface brief | G4=UP/UP | H4=60"
+    }
+   ],
+   "dropped_unverified_issues": 3,
+   "uncertainties": [
+    "The actual destination prefix for the static route is unknown (placeholder <IP>).",
+    "Whether the reload is intended as the change itself or a side effect is unclear; no rollback is defined.",
+    "The next-hop 10.10.1.1 is not confirmed against any topology/interface data in the CR.",
+    "The GUIDE.docx content was not read; it may contain additional context, but the CR sheets already show blocking defects."
+   ]
+  },
+  "reasons": [],
+  "tokens": 38015,
+  "calls": 15,
+  "seconds": 18.1
+ },
+ {
+  "cr": "CR_CASE_FOLDER_OK_01",
+  "strategy": "agent",
+  "run": 0,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.6,
+   "summary": "The CR adds VLAN 702 and interface Vlan702 on HNI-AGG01. The Execute sheet only contains two steps (create VLAN, enter interface) with rollback, but the Check Before Change sheet is empty (only headers, no actual check rows), and the Check After Change sheet contains only a generic 'show interface brief' healthcheck that does not verify the created VLAN 702 or interface Vlan702. The IP KPI sheet is a generic template with no node-specific values. The change is not made-before-break verified, and the after-check does not confirm the exact object changed. Missing/unconfirmed information is not safe, so the CR must be returned.",
+   "reason_codes": [],
+   "issues": [
+    {
+     "title": "Check Before Change sheet has no check steps",
+     "severity": "MINOR",
+     "detail": "The 'Check Before Change' sheet contains only the header row (STT, Node mạng, Bước thực hiện, Mô tả hành động, Lệnh thực hiện, Tham số, Kết quả mong muốn, Thời gian thực hiện, Kết quả, Ghi chú) and no actual pre-change verification rows. There is no baseline check of existing VLANs/interfaces on HNI-AGG01 before creating VLAN 702.",
+     "evidence": "A2=STT | B2=Node mạng | C2=Bước thực hiện | D2=Mô tả hành động | E2=Lệnh thực hiện | F2=Tham số | G2=Kết quả mong muốn | H2=Thời gian thực hiện (GIây) | I2=Kết quả | J2=Ghi chú"
+    },
+    {
+     "title": "Check After Change does not verify the changed object",
+     "severity": "MINOR",
+     "detail": "The only after-change check is a generic healthcheck 'show interface brief' expecting UP/UP. It does not verify that VLAN 702 was created or that interface Vlan702 exists/is correct. The after-check does not confirm the exact object that was changed.",
+     "evidence": "A4=1 | B4=HNI-AGG01 | C4=Healthcheck | D4=Kiểm tra cổng | E4=show interface brief | G4=UP/UP | H4=60"
+    },
+    {
+     "title": "Execute steps incomplete for an interface VLAN change",
+     "severity": "MINOR",
+     "detail": "The Execute sheet only has two steps: 'vlan 702' and 'interface Vlan702'. There is no IP address assignment, no description, no VLAN-to-port mapping, and no verification that the interface is operational. The change as written creates an empty VLAN interface.",
+     "evidence": "B6=HNI-AGG01 | C6=Thay đổi | D6=Vào interface Vlan702 | E6=interface Vlan702 | F6=Vào được interface | G6=30"
+    },
+    {
+     "title": "IP KPI checking sheet is a generic template with placeholder values",
+     "severity": "MINOR",
+     "detail": "The IP KPI checking sheet uses generic placeholders (x.x.x.x, x/y/z/t) and generic thresholds, with no node-specific or VLAN-702-specific values. It cannot serve as a concrete post-change verification for this CR.",
+     "evidence": "F9=Ping -m 10 -c 1000 x.x.x.x(IP đấu nối) | G9=Ping x.x.x.x count 1000 ( IP đấu nối) | H9=Ping x.x.x.x (IP đấu nối)"
+    }
+   ],
+   "dropped_unverified_issues": 0,
+   "uncertainties": [
+    "The 'Affected Nodes' sheet appears to have only headers; no affected node list was confirmed.",
+    "The GUIDE.docx and Checklist.xlsx/Formtest.xlsx were not read; they may contain additional checks, but the MOP workbook itself is incomplete.",
+    "It is unclear whether VLAN 702 is intended to carry an IP address or be mapped to physical ports; the CR does not specify."
+   ]
+  },
+  "reasons": [],
+  "tokens": 40497,
+  "calls": 15,
+  "seconds": 14.8
+ },
+ {
+  "cr": "CR_CASE_FOLDER_OK_01",
+  "strategy": "agent",
+  "run": 1,
+  "status": "COMPLETE",
+  "model": "tdn412--ep-deepseek-v4-1-flash-1-server.us-west.modal.direct",
+  "opinion": {
+   "decision": "REJECT",
+   "confidence": 0.85,
+   "summary": "The CR for adding VLAN 702 to HNI-AGG01 is incomplete and internally inconsistent, so it cannot be approved. The Execute sheet only creates VLAN 702 and enters interface Vlan702, but never assigns an IP address, VRF, or any service binding, so the change does not actually implement a usable VLAN/service. The Check Before and Check After sheets only run generic healthchecks (show interface brief, show bgp summary) and never verify the VLAN/interface that was changed. The rollback mirrors only the two config steps but the change itself is incomplete. The MOP info sheet is missing the writer/approver fields, the Change Executors sheet has no name, and the guide is a generic template with unrelated sample parameters (Prefix-list_IP 10.29.135.0, IP_NEXT_HOP 10.210.46.105, nodes 10.60.250.6/10.60.250.10) that do not match this CR. The service test and checklist reference unrelated systems/IPs (RECHARGE ME, Voffice, IPMS4, ping 10.240.175.156/254) with no relation to VLAN 702 on HNI-AGG01.",
+   "reason_codes": [],
+   "issues": [],
+   "dropped_unverified_issues": 7,
+   "uncertainties": [
+    "The exact intended service/IP/VRF for VLAN 702 is not stated anywhere in the CR, so it is impossible to confirm the change is complete.",
+    "The MOP info sheet's purpose field H4 just repeats the MOP name; no detailed change description is provided.",
+    "No device configuration baseline or existing VLAN list is provided, so conflict with an existing VLAN 702 cannot be ruled out."
+   ]
+  },
+  "reasons": [],
+  "tokens": 21896,
+  "calls": 6,
+  "seconds": 10.2
+ }
+]
