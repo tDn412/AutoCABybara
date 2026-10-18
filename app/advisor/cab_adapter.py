@@ -1,5 +1,4 @@
-"""Partial execution of existing CAB rules using confirmed inputs only."""
-from types import SimpleNamespace
+"""Partial execution of existing CAB rules on confirmed or source-extracted inputs."""
 from enum import Enum
 from datetime import datetime
 import json
@@ -11,19 +10,86 @@ from app.rules.cab_deterministic_engine import DeterministicCABEngine
 from app.rules.cab_models import CREvaluationRequest, CoreSafeguards, TimeWindow
 
 
-# These prerequisites cover every attribute read by each existing engine method.
+# group -> (engine method, takes recommendations). Inputs are read lazily: a group only
+# needs the fields its rules actually reach for this CR (e.g. a night CR never needs is_isolated_no_load).
 GROUPS = {
-    'TIME_SEQUENCE': ('_verify_time_sequence', ('time_window',), False),
-    'DAYTIME': ('_check_daytime_restrictions', ('time_window', 'domain', 'target_nodes', 'title', 'is_isolated_no_load'), True),
-    'DOMAIN_WINDOW': ('_check_domain_time_windows', ('time_window', 'domain', 'risk_level', 'target_nodes', 'title', 'is_core_rehearsal'), True),
-    'BILLING': ('_check_billing_blackout_dates', ('time_window', 'domain', 'target_nodes', 'title', 'is_billing_cutover_service'), True),
-    'CONCURRENCY': ('_check_concurrency_and_blast_radius', ('domain', 'target_nodes', 'target_region', 'concurrent_nodes_in_region', 'total_nodes_in_region'), False),
-    'HA': ('_check_active_standby_rules', ('is_active_standby_pair', 'simultaneous_active_standby', 'switchover_tested', 'target_nodes'), False),
-    'PILOT': ('_check_first_node_and_scale', ('cr_id', 'domain', 'risk_level', 'is_first_node_or_pilot', 'has_lab_verification', 'affected_subscribers'), False),
-    'ROLLBACK': ('_check_rollback_sla', ('domain', 'title', 'rollback_duration_minutes'), False),
-    'SAFEGUARDS': ('_check_core_safeguards', ('core_safeguards',), True),
-    'OCS_CHECKLIST': ('_evaluate_ocs_checklist_6_1', ('ocs_checklist',), True),
+    'TIME_SEQUENCE': ('_verify_time_sequence', False),
+    'DAYTIME': ('_check_daytime_restrictions', True),
+    'DOMAIN_WINDOW': ('_check_domain_time_windows', True),
+    'BILLING': ('_check_billing_blackout_dates', True),
+    'CONCURRENCY': ('_check_concurrency_and_blast_radius', False),
+    'HA': ('_check_active_standby_rules', False),
+    'PILOT': ('_check_first_node_and_scale', False),
+    'ROLLBACK': ('_check_rollback_sla', False),
+    'SAFEGUARDS': ('_check_core_safeguards', True),
+    'OCS_CHECKLIST': ('_evaluate_ocs_checklist_6_1', True),
 }
+# Fields each group may read (shown in the review form); which ones are actually needed depends on the CR.
+GROUP_INPUTS = {
+    'TIME_SEQUENCE': ('time_window',),
+    'DAYTIME': ('time_window', 'domain', 'target_nodes', 'title', 'is_isolated_no_load'),
+    'DOMAIN_WINDOW': ('time_window', 'domain', 'risk_level', 'target_nodes', 'title', 'is_core_rehearsal'),
+    'BILLING': ('time_window', 'domain', 'target_nodes', 'title', 'is_billing_cutover_service'),
+    'CONCURRENCY': ('domain', 'target_nodes', 'target_region', 'concurrent_nodes_in_region', 'total_nodes_in_region'),
+    'HA': ('is_active_standby_pair', 'simultaneous_active_standby', 'switchover_tested', 'target_nodes'),
+    'PILOT': ('cr_id', 'domain', 'risk_level', 'is_first_node_or_pilot', 'has_lab_verification', 'affected_subscribers'),
+    'ROLLBACK': ('domain', 'title', 'rollback_duration_minutes'),
+    'SAFEGUARDS': ('core_safeguards',),
+    'OCS_CHECKLIST': ('ocs_checklist',),
+}
+# Facts copied verbatim from the CR record / GNOC page / MOP may be used without a reviewer step.
+# Judgement fields (pilot, HA pair, isolation, ...) always need CONFIRMED.
+SOURCE_FIELDS = {'cr_id', 'title', 'domain', 'time_window', 'target_nodes', 'target_region',
+                 # inventory facts from DCIM/NIMS (redundancy groups, node counts per region), each with DCIM evidence
+                 'is_active_standby_pair', 'simultaneous_active_standby', 'concurrent_nodes_in_region', 'total_nodes_in_region',
+                 'switchover_tested', 'is_billing_cutover_service', 'affected_subscribers',
+                 # facts recorded on the GNOC CR form
+                 'is_first_node_or_pilot', 'has_lab_verification', 'core_safeguards'}
+# What to ask the BO when a rule needs a field nobody has provided.
+QUESTIONS = {
+    'cr_id': 'Mã CR', 'title': 'Tiêu đề CR', 'domain': 'Mảng nghiệp vụ của CR',
+    'target_nodes': 'Danh sách node tác động', 'target_region': 'Khu vực/tỉnh tác động',
+    'risk_level': 'Mức rủi ro tự kê khai (Mức 1–4)',
+    'time_window': 'Thời gian bắt đầu và kết thúc tác động (T1, T3)',
+    'time_window.t0_schedulable': 'T0 – thời điểm có thể sắp lịch tác động',
+    'time_window.t1_execution_start': 'T1 – thời điểm bắt đầu tác động',
+    'time_window.t2_post_check_done': 'T2 – thời điểm hoàn thành post-check',
+    'time_window.t3_work_end': 'T3 – thời điểm kết thúc công việc (gồm rollback)',
+    'is_isolated_no_load': 'Node đã được cô lập hoàn toàn, không mang tải?',
+    'is_core_rehearsal': 'Có phải diễn tập mạng Core?',
+    'is_billing_cutover_service': 'CR có thuộc hệ thống liên quan chặn cắt (AAA, BRAS, Payment, Bankplus)?',
+    'concurrent_nodes_in_region': 'Số node cùng loại bị tác động đồng thời trong khu vực',
+    'total_nodes_in_region': 'Tổng số node cùng loại trong khu vực',
+    'is_active_standby_pair': 'Có tác động vào cặp dự phòng Active/Standby?',
+    'simultaneous_active_standby': 'Có tác động đồng thời cả 2 node Active và Standby?',
+    'switchover_tested': 'Đã switchover kiểm tra dự phòng?',
+    'is_first_node_or_pilot': 'Có phải tác động lần đầu / thử nghiệm?',
+    'has_lab_verification': 'Đã có xác nhận thử nghiệm thành công trên LAB?',
+    'affected_subscribers': 'Số thuê bao ước tính bị ảnh hưởng',
+    'rollback_duration_minutes': 'Thời gian rollback ước tính (phút)',
+    'core_safeguards': 'Kiểm soát cốt lõi Mục 9–13 (WO ỨCTT, biên bản Sizing, OpenStack, đầu mối ECAB)',
+    'ocs_checklist': 'Checklist OCS Mục 6.1',
+}
+
+
+class _Missing(Exception):
+    def __init__(self, field):
+        super().__init__(field)
+        self.field = field
+
+
+class _Inputs:
+    """Attribute view over the known values; reading an unknown one stops the group as NOT_EVALUABLE."""
+    def __init__(self, values, prefix=''):
+        self._values, self._prefix, self._read = values, prefix, set()
+
+    def __getattr__(self, name):
+        if name.startswith('_'):
+            raise AttributeError(name)
+        if name not in self._values:
+            raise _Missing(self._prefix + name)
+        self._read.add(name)
+        return self._values[name]
 
 
 def require_explicit_nested(value):
@@ -45,7 +111,8 @@ def confirmed_values(fields):
         if name not in CREvaluationRequest.model_fields:
             errors[name] = 'UNKNOWN_FIELD'
             continue
-        if (not isinstance(record, dict) or record.get('state') != 'CONFIRMED'
+        allowed = {'CONFIRMED', 'EXTRACTED'} if name in SOURCE_FIELDS else {'CONFIRMED'}
+        if (not isinstance(record, dict) or record.get('state') not in allowed
             or not isinstance(record.get('evidence_refs'), list) or not record['evidence_refs']
             or any(not isinstance(ref, str) or not ref.strip() for ref in record['evidence_refs'])):
             errors[name] = 'CONFIRMATION_AND_EVIDENCE_REQUIRED'
@@ -59,16 +126,20 @@ def confirmed_values(fields):
                 require_explicit_nested(value)
                 if value and value.rating_checklist and value.rating_checklist.rollback_duration_minutes < 0:
                     raise ValueError('Negative rollback duration')
-            elif name in ('time_window', 'core_safeguards'):
-                model = TimeWindow if name == 'time_window' else CoreSafeguards
-                if not isinstance(raw, dict) or set(raw) != set(model.model_fields):
-                    raise ValueError('Every nested field must be explicit')
-                if name == 'core_safeguards':
-                    for key, field in model.model_fields.items():
-                        TypeAdapter(field.annotation).validate_python(raw[key], strict=True)
-                value = model.model_validate(raw)
-                if name == 'time_window' and any(getattr(value, key).utcoffset() is None for key in model.model_fields):
+            elif name == 'time_window':
+                # GNOC gives only T1/T3; the absent marks are asked for when a rule reaches them.
+                if not isinstance(raw, dict) or not raw or set(raw) - set(TimeWindow.model_fields):
+                    raise ValueError('Unknown or empty time marks')
+                marks = {key: TypeAdapter(datetime).validate_python(text) for key, text in raw.items()}
+                if any(mark.utcoffset() is None for mark in marks.values()):
                     raise ValueError('Timezone required')
+                value = marks
+            elif name == 'core_safeguards':
+                if not isinstance(raw, dict) or set(raw) != set(CoreSafeguards.model_fields):
+                    raise ValueError('Every nested field must be explicit')
+                for key, field in CoreSafeguards.model_fields.items():
+                    TypeAdapter(field.annotation).validate_python(raw[key], strict=True)
+                value = CoreSafeguards.model_validate(raw)
             else:
                 annotation = CREvaluationRequest.model_fields[name].annotation
                 value = annotation(raw) if isinstance(annotation, type) and issubclass(annotation, Enum) else TypeAdapter(annotation).validate_python(raw, strict=True)
@@ -85,22 +156,34 @@ def confirmed_values(fields):
 def evaluate_confirmed_fields(fields):
     values, errors = confirmed_values(fields)
     results = []
-    for group, (method, required, recommendations) in GROUPS.items():
-        missing = [name for name in required if name not in values]
-        result = {'group': group, 'status': 'NOT_EVALUABLE', 'missing_fields': missing,
-                  'violations': [], 'passed_rules': [], 'recommendations': [],
-                  'evidence_refs': [ref for name in required if name in values for ref in fields[name]['evidence_refs']]}
+    for group, (method, recommendations) in GROUPS.items():
+        result = {'group': group, 'status': 'NOT_EVALUABLE', 'missing_fields': [], 'questions': [],
+                  'violations': [], 'passed_rules': [], 'recommendations': [], 'evidence_refs': [], 'auto_fields': []}
         if group == 'OCS_CHECKLIST' and 'domain' in values and values['domain'].value != 'IT_SYSTEMS' and 'ocs_checklist' not in values:
-            result.update(status='NOT_APPLICABLE', missing_fields=[], evidence_refs=fields['domain']['evidence_refs'])
+            result.update(status='NOT_APPLICABLE', evidence_refs=fields['domain']['evidence_refs'])
             results.append(result)
             continue
-        if not missing:
-            violations, passed, recs = [], [], []
-            target = values['time_window'] if group == 'TIME_SEQUENCE' else SimpleNamespace(**values)
-            args = [target, violations, passed] + ([recs] if recommendations else [])
-            getattr(DeterministicCABEngine, method)(*args)
-            result.update(status='FAIL' if violations else 'PASS' if passed else 'NOT_APPLICABLE',
-                          violations=[item.model_dump(mode='json') for item in violations],
-                          passed_rules=passed, recommendations=recs)
+        inputs = _Inputs({**values, 'time_window': _Inputs(values['time_window'], 'time_window.')} if 'time_window' in values else values)
+        violations, passed, recs = [], [], []
+        missing = None
+        try:
+            if group == 'TIME_SEQUENCE':
+                target = inputs.time_window
+            else:
+                target = inputs
+            getattr(DeterministicCABEngine, method)(*([target, violations, passed] + ([recs] if recommendations else [])))
+        except _Missing as gap:
+            missing = gap.field
+        read = sorted(inputs._read)
+        result.update(evidence_refs=[ref for name in read for ref in fields[name]['evidence_refs']],
+                      auto_fields=[name for name in read if fields[name]['state'] == 'EXTRACTED'],
+                      violations=[item.model_dump(mode='json') for item in violations],
+                      passed_rules=passed, recommendations=recs)
+        if violations:
+            result['status'] = 'FAIL'
+        elif missing is None:
+            result['status'] = 'PASS' if passed else 'NOT_APPLICABLE'
+        if missing is not None:
+            result.update(missing_fields=[missing], questions=[QUESTIONS.get(missing, missing)])
         results.append(result)
-    return {'rule_version': 'existing-cab-engine/partial-v1', 'groups': results, 'field_errors': errors}
+    return {'rule_version': 'existing-cab-engine/lazy-v2', 'groups': results, 'field_errors': errors}

@@ -21,7 +21,8 @@ def test_llm_covers_all_396_steps_including_rollback(monkeypatch):
     steps=[{'source_ref':str(i),'phase':'rollback' if i>=285 else 'before','command':'show version','description':'','expected_output':''} for i in range(396)]
     r=annotate_package_steps(steps)
     assert r.status=='COMPLETE' and r.annotated_steps==396
-    assert len(calls)==len(set(calls))==396 and calls[-1]=='395'
+    # chunks are sent in parallel, so order is not fixed; every step must be sent exactly once
+    assert len(calls)==len(set(calls))==396 and set(calls)=={str(i) for i in range(396)}
 
 
 def test_context_control_does_not_hide_commit_or_save():
@@ -29,6 +30,18 @@ def test_context_control_does_not_hide_commit_or_save():
     f=[AdvisoryFinding(id=s['uid'],origin='BO_RULE',code='WRITE_IN_CHECK',severity='HIGH',title='Write',detail=s['command'],step_uid=s['uid']) for s in steps if s['uid']!='set']
     contextualize(f,[{'steps':steps}])
     assert [x.severity for x in f]==['WARNING','HIGH','HIGH']
+
+
+def test_saving_config_or_stating_no_rollback_is_not_a_blocker():
+    steps=[{'uid':'show','node':'SW','phase':'before','command':'show version'},
+           {'uid':'copy','node':'SW','phase':'before','command':'copy running-config startup-config'},
+           {'uid':'wr','node':'SW','phase':'after','command':'write memory'},
+           {'uid':'rb','node':'SW','phase':'rollback','command':'Action kiểm tra không có rollback'},
+           {'uid':'gap','node':'SW','phase':'change','command':'ip route <IP> 255.255.255.0 1.1.1.1'}]
+    f=[AdvisoryFinding(id=u,origin='BO_RULE',code='WRITE_IN_CHECK',severity='HIGH',title='Write',detail='x',step_uid=u) for u in ('copy','wr')]
+    f+=[AdvisoryFinding(id=u,origin='BO_RULE',code='INCOMPLETE_STEP',severity='HIGH',title='Incomplete',detail='expected',step_uid=u) for u in ('rb','gap')]
+    contextualize(f,[{'steps':steps}])
+    assert [x.severity for x in f]==['INFO','INFO','INFO','HIGH']   # an empty cell in a change step still blocks
 
 
 def test_grouping_retains_every_evidence_and_summary_categories():
@@ -66,4 +79,6 @@ def test_domain_candidate_requires_explicit_confirmation():
     record={**suggestions['domain'],'state':'CONFIRMED'}
     groups=evaluate_confirmed_fields({'domain':record})['groups']
     assert next(g for g in groups if g['group']=='OCS_CHECKLIST')['status']=='NOT_APPLICABLE'
-    assert next(g for g in groups if g['group']=='ROLLBACK')['status']=='NOT_EVALUABLE'
+    # rollback SLAs exist only for IT systems, so an IP CR needs no rollback duration
+    assert next(g for g in groups if g['group']=='ROLLBACK')['status']=='NOT_APPLICABLE'
+    assert next(g for g in groups if g['group']=='DAYTIME')['questions']==['Thời gian bắt đầu và kết thúc tác động (T1, T3)']

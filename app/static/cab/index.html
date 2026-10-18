@@ -4,16 +4,19 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="CAB Studio - Hệ thống thẩm định thay đổi AutoCAB">
   <title>CAB Studio · AutoCAB</title>
-  <link rel="stylesheet" href="/cab/ac-theme.css?v=crit-3">
-  <script src="/cab/autocab-ui.js?v=crit-3" defer></script>
-  <script src="/cab/review-inputs.js?v=crit-3" defer></script>
-  <script src="/cab/review-ui.js?v=crit-3" defer></script>
-  <script src="/cab/return-ui.js?v=crit-3" defer></script>
-  <script src="/cab/import-ui.js?v=crit-3" defer></script>
-  <script src="/cab/app.js?v=crit-3" defer></script>
-  <script src="/cab/management.js?v=crit-3" defer></script>
-  <script src="/cab/bundle-ui.js?v=crit-3" defer></script>
-  <script src="/cab/layout.js?v=crit-3" defer></script>
+  <link rel="stylesheet" href="/cab/ac-theme.css?v=kb-1">
+  <script src="/cab/autocab-ui.js?v=kb-2" defer></script>
+  <script src="/cab/review-inputs.js?v=brief-2" defer></script>
+  <script src="/cab/review-ui.js?v=brief-3" defer></script>
+  <script src="/cab/return-ui.js?v=brief-2" defer></script>
+  <script src="/cab/import-ui.js?v=brief-2" defer></script>
+  <script src="/cab/app.js?v=deep-2" defer></script>
+  <script src="/cab/brief-ui.js?v=brief-ui-2" defer></script>
+  <script src="/cab/management.js?v=cap-1" defer></script>
+  <script src="/cab/capabilities-ui.js?v=deep-2" defer></script>
+  <script src="/cab/chat-ui.js?v=cap-2" defer></script>
+  <script src="/cab/bundle-ui.js?v=brief-ui-1" defer></script>
+  <script src="/cab/layout.js?v=brief-2" defer></script>
 </head>
 <body class="ac-app">
   <aside class="ac-nav">
@@ -30,9 +33,9 @@
       <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 7h12M6 7v6"/></svg>
       <span>Quản lý CR</span><span id="cr-count" class="ac-nav-count">0</span>
     </button>
-    <a href="/topology" class="ac-nav-btn">
+    <a href="/cab/impact-map.html" class="ac-nav-btn">
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="8" r="1.5"/><circle cx="12" cy="4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><path d="M5.4 7.3l5.2-2.6M5.4 8.7l5.2 2.6"/></svg>
-      <span>Topology</span>
+      <span>Bản đồ tác động</span>
     </a>
     <div class="ac-nav-foot">
       <div class="ac-live"><span>AutoCAB Core LIVE</span></div>
@@ -119,6 +122,15 @@
         <button type="button" class="icon-button" id="close-return" aria-label="Đóng">×</button>
       </div>
       <div id="return-body"></div>
+    </form>
+  </dialog>
+  <dialog id="brief-dialog" class="brief-dialog">
+    <form id="brief-form" method="dialog">
+      <div class="ac-dialog-head">
+        <h2>Thông tin chung CR từ GNOC</h2>
+        <button type="button" class="icon-button" id="close-brief" aria-label="Đóng">×</button>
+      </div>
+      <div id="brief-body"></div>
     </form>
   </dialog>
   <dialog id="search-dialog" class="search-palette-modal">

@@ -89,20 +89,31 @@ def _mask_len(mask: str) -> int:
 
 def _effective_changes(steps: list[dict]) -> list[dict]:
     """Change commands with the current VRF context applied (vrf context X ... end)."""
-    out, vrf = [], "default"
+    out, vrf, context = [], "default", None
     for s in steps:
         c = " ".join(str(s.get("command", "")).split())
         low = c.lower()
         m = re.match(r"vrf context (\S+)", low)
         if m:
-            vrf = c.split()[2]
+            vrf, context = c.split()[2], s
             continue
         if low in ("end", "exit", "quit") or low.startswith(("configure", "conf ")):
-            vrf = "default"
+            vrf, context = "default", None
             continue
         route = _route(c)
-        out.append({"step": s, "command": c, "route": ({**route, "vrf": route["vrf"] if route["vrf"] != "default" else vrf} if route else None)})
+        if route and route["vrf"] == "default":
+            route = {**route, "vrf": vrf, "context": context}
+        out.append({"step": s, "command": c, "route": route})
     return out
+
+
+def _near_name(a: str, b: str) -> bool:
+    """Two VRF names that differ in one short run of characters (T5 vs T6): a likely copy/paste slip, not a different design."""
+    a, b = a.lower(), b.lower()
+    if a == b or len(a) != len(b):
+        return False
+    diff = [i for i in range(len(a)) if a[i] != b[i]]
+    return len(diff) <= 2 and diff[-1] - diff[0] <= 1
 
 
 def _is_object_change(command: str) -> bool:
@@ -151,7 +162,7 @@ def verified_ok(steps: list[dict], declared_nodes: list[dict] | None = None, tes
             continue
         short = node.split(" - ")[0]
         tag = lambda code: (code, short) in bad  # noqa: E731
-        if not tag("XCHK-ROLLBACK-ASYM") and phases["rollback"]:
+        if not tag("XCHK-ROLLBACK-ASYM") and not tag("XCHK-ROLLBACK-REPEATS-CHANGE") and phases["rollback"]:
             lines.append(f"{short}: every changed command has its inverse in the rollback (verified).")
         if not tag("XCHK-ROLLBACK-ORDER") and phases["rollback"]:
             lines.append(f"{short}: rollback order is safe — the old route is restored before the new route is removed (verified).")
@@ -197,37 +208,64 @@ def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: 
         changes = _effective_changes(phases["change"])
         rollbacks = _effective_changes(phases["rollback"])
 
-        # 2. After-checks must look at the VRF / table that was changed.
+        # 2. After-checks must look at the VRF / table that was changed. One finding per (node, VRF), naming every prefix,
+        # so a single wrong `vrf context` line is reported once at its own cell instead of once per route.
         after_cmds = phases["after"]
-        changed = {(c["route"]["vrf"], c["route"]["prefix"]) for c in changes if c["route"]}
-        for vrf, prefix in sorted(changed):
+        check_cmds = [s_ for s_ in phases["before"] + after_cmds if risk_class(s_.get("command", "")) == READ_ONLY]
+        by_vrf: dict[str, list[dict]] = {}
+        for c in changes:
+            if c["route"]:
+                by_vrf.setdefault(c["route"]["vrf"], []).append(c)
+        for vrf, routes in sorted(by_vrf.items()):
             if not after_cmds:
                 continue
-            octets = ".".join(prefix.split("/")[0].split(".")[:2])
-            verified = wrong_table = False
-            for s_ in after_cmds:
-                cmd = _n(s_.get("command", "")) + " " + _n(s_.get("expected", ""))
-                if risk_class(s_.get("command", "")) != READ_ONLY:
-                    continue
-                m = re.search(r"\b(?:vrf|vpn-instance)\s+(?:context\s+)?(\S+)", cmd)
-                check_vrf = m.group(1) if m else "default"
-                # Showing a VRF's whole configuration proves that VRF; for the default table only a route display (or the prefix itself) does,
-                # otherwise a generic `show running-config` health-check would "verify" every default-table change.
-                shows_table = ("route" in cmd or "routing-table" in cmd) or (check_vrf != "default" and any(k in cmd for k in ("running-config", "current-configuration", "config")))
-                if check_vrf == vrf.lower() and (octets in cmd or shows_table):
-                    verified = True
-                elif octets in cmd:
-                    wrong_table = True      # it looks at this prefix, but in another table
-            if verified:
-                continue
-            refs = tuple(x.get("source", "") for x in after_cmds if octets in _n(x.get("command", "")))[:4]
+            wrong, unchecked, seen_vrfs = [], [], set()
+            for prefix in dict.fromkeys(r["route"]["prefix"] for r in routes):
+                octets = ".".join(prefix.split("/")[0].split(".")[:2])
+                verified = wrong_table = False
+                for s_ in after_cmds:
+                    cmd = _n(s_.get("command", "")) + " " + _n(s_.get("expected", ""))
+                    if risk_class(s_.get("command", "")) != READ_ONLY:
+                        continue
+                    m = re.search(r"\b(?:vrf|vpn-instance)\s+(?:context\s+)?(\S+)", cmd)
+                    check_vrf = m.group(1) if m else "default"
+                    # Showing a VRF's whole configuration proves that VRF; for the default table only a route display (or the prefix itself) does,
+                    # otherwise a generic `show running-config` health-check would "verify" every default-table change.
+                    shows_table = ("route" in cmd or "routing-table" in cmd) or (check_vrf != "default" and any(k in cmd for k in ("running-config", "current-configuration", "config")))
+                    if check_vrf == vrf.lower() and (octets in cmd or shows_table):
+                        verified = True
+                    elif octets in cmd:
+                        wrong_table = True      # it looks at this prefix, but in another table
+                        written = re.search(r"\b(?:vrf|vpn-instance)\s+(?:context\s+)?(\S+)", " ".join(str(s_.get("command", "")).split()), re.I)
+                        seen_vrfs.add(written.group(1) if written and written.group(1).lower() == check_vrf else check_vrf)
+                if not verified:
+                    (wrong if wrong_table else unchecked).append(prefix)
             where = f"VRF {vrf}" if vrf != "default" else "bảng định tuyến mặc định"
-            if wrong_table:
-                findings.append(Finding("XCHK-AFTER-VRF", "ERROR", f"{node}: kiểm tra sau không kiểm đúng VRF {vrf}",
-                                        f"CR đổi tuyến {prefix} trong {where} nhưng các lệnh kiểm tra sau nhắc prefix này lại xem một bảng/VRF khác.", after_cmds[-1].get("uid"), refs))
-            else:
+            if wrong:
+                octet_set = {".".join(p.split("/")[0].split(".")[:2]) for p in wrong}
+                refs = tuple(dict.fromkeys(x.get("source", "") for x in after_cmds if any(o in _n(x.get("command", "")) for o in octet_set)))
+                context = next((r["route"].get("context") for r in routes if r["route"].get("context")), None)
+                # the checks (before and after) all use one VRF whose name is one character away: the change line is the slip
+                check_vrfs = {m.group(1).lower() for x in check_cmds for m in [re.search(r"\bvrf\s+(\S+)", _n(x.get("command", "")))] if m and any(o in _n(x.get("command", "")) for o in octet_set)}
+                original = {v for v in seen_vrfs if v != "default"}
+                typo = next((v for v in original if _near_name(v, vrf)), None) if len(original) == 1 and check_vrfs <= {v.lower() for v in original} else None
+                anchor = context or routes[0]["step"]
+                cells = ", ".join(r["step"].get("source", "") for r in routes if r["route"]["prefix"] in wrong)
+                if typo:
+                    fix = f"VRF dùng khi thay đổi ({vrf}) chỉ khác một ký tự so với VRF ở các bước kiểm tra ({typo}): nhiều khả năng gõ nhầm. "
+                    fix += f"Sửa `{anchor.get('command', '')}` ({anchor.get('source', '')}) cho khớp, hoặc sửa các lệnh kiểm tra nếu {vrf} mới là đúng."
+                else:
+                    fix = f"Các lệnh kiểm tra sau xem {', '.join(sorted(original)) or 'bảng mặc định'}. Kiểm tra lại VRF của lệnh thay đổi hoặc của lệnh kiểm tra."
+                detail = (f"Thay đổi {len(wrong)} tuyến ({', '.join(wrong)}) trong {where} tại {cells}"
+                          + (f", ngữ cảnh do `{anchor.get('command')}` ({anchor.get('source')}) đặt" if context else "")
+                          + f"; kiểm tra sau ({', '.join(refs[:6])}) lại xem bảng/VRF khác. {fix}")
+                findings.append(Finding("XCHK-AFTER-VRF", "ERROR", f"{node}: thay đổi ở {where} nhưng kiểm tra sau xem VRF khác"
+                                        + (f" (nghi gõ nhầm {vrf} ↔ {typo})" if typo else ""), detail, anchor.get("uid"), (anchor.get("source", ""), *refs)))
+            for prefix in unchecked:
+                # anchored at the change of this route: that is the cell the reader has to look at, not the last health-check
+                at = next(r["step"] for r in routes if r["route"]["prefix"] == prefix)
                 findings.append(Finding("XCHK-NO-TARGETED-POSTCHECK", "WARNING", f"{node}: không có lệnh kiểm tra sau xem tuyến {prefix} ({vrf})",
-                                        f"CR đổi tuyến {prefix} trong {where} nhưng kiểm tra sau chỉ có các lệnh chung, không lệnh nào xem tuyến này hoặc bảng định tuyến đó.", after_cmds[-1].get("uid"), (node,)))
+                                        f"CR đổi tuyến {prefix} trong {where} nhưng kiểm tra sau chỉ có các lệnh chung, không lệnh nào xem tuyến này hoặc bảng định tuyến đó.", at.get("uid"), (at.get("source", ""),)))
 
         # 3. Expected next-hop in a check must match the next-hop the node was configured with.
         added_hops = {h for c in changes if c["route"] and not c["route"]["remove"] for h in c["route"]["next_hops"]}
@@ -252,6 +290,14 @@ def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: 
             # Only objects with a simple inverse are checked line by line. Sub-commands inside a container (interface, vrf,
             # address-family, route-target ...) are often undone by removing the whole container, so judging them is left to the reviewer.
             if not (c["route"] or re.match(r"(no\s+|undo\s+)?(ip|ipv6)\s+(prefix-list|address)\b|(undo\s+)?ip-prefix\b", c["command"], re.I)):
+                continue
+            # Running the change again is not a rollback: the failure leaves the node changed with no way back.
+            if _n(c["command"]) in rb_norm and not ((_inverse_forms(c["command"]) & rb_norm) or any(_is_inverse(c["command"], r["command"]) for r in rollbacks)):
+                same = next(r for r in rollbacks if _n(r["command"]) == _n(c["command"]))
+                findings.append(Finding("XCHK-ROLLBACK-REPEATS-CHANGE", "ERROR", f"{node}: rollback chạy lại đúng lệnh thay đổi `{c['command'][:60]}`",
+                                        f"{same['step'].get('source', '')} lặp lại `{c['command']}` của {c['step'].get('source', '')} thay vì đảo ngược nó; "
+                                        f"nếu tác động lỗi, rollback không khôi phục được trạng thái cũ. Lệnh hoàn tác đúng: `{sorted(_inverse_forms(c['command']))[0]}`.",
+                                        c["step"].get("uid"), (c["step"].get("source", ""), same["step"].get("source", ""))))
                 continue
             if not ((_inverse_forms(c["command"]) & rb_norm) or any(_is_inverse(c["command"], r["command"]) for r in rollbacks)):
                 findings.append(Finding("XCHK-ROLLBACK-ASYM", "WARNING", f"{node}: lệnh `{c['command'][:60]}` chưa có lệnh hoàn tác tương ứng trong rollback",
@@ -297,10 +343,11 @@ def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: 
         for vrf, prefix in sorted({(c["route"]["vrf"], c["route"]["prefix"]) for c in changes if c["route"]}):
             octets = ".".join(prefix.split("/")[0].split(".")[:2])
             pre = [s for s in phases["before"] if str(s.get("source", "")).startswith("Execute") and risk_class(s.get("command", "")) == READ_ONLY and octets in _n(s.get("command", ""))]
+            at = next(c["step"] for c in changes if c["route"] and (c["route"]["vrf"], c["route"]["prefix"]) == (vrf, prefix))
             if not pre:
                 findings.append(Finding("XCHK-NO-TARGETED-PRECHECK", "WARNING", f"{node}: không có lệnh kiểm tra trạng thái tuyến {prefix} trước khi đổi ({vrf})",
                                         f"CR đổi tuyến {prefix} ({'VRF ' + vrf if vrf != 'default' else 'bảng mặc định'}) nhưng không có lệnh show nào xem tuyến này trước khi thay đổi, nên không có đường cơ sở để so sánh hay rollback.",
-                                        None, (node,)))
+                                        at.get("uid"), (at.get("source", ""),)))
 
         # 6. Manual / non-CLI lines inside the change.
         for s in phases["change"]:

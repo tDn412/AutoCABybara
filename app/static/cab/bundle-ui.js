@@ -33,16 +33,29 @@ function renderBundleTab(target,d){
     return;
   }
   const g=d.gnoc;
-  const fields=[['Mã CR',d.cr.id],['Trạng thái GNOC',g.status],['Người tạo',g.creator],['Người CAB',g.cab_user],['Đơn vị tạo',g.unit],['Bắt đầu dự kiến',g.start_at],['Kết thúc dự kiến',g.end_at],['Bắt đầu thực thi',g.actual_start_at],['Kết thúc thực thi',g.actual_end_at],['Sở cứ / nguồn tạo',g.source_request],['Người thực hiện',g.executor],['Mức ảnh hưởng',g.impact],['Quốc gia / tỉnh',`${g.country||''} · ${g.province||''}`],['CR liên quan',g.related_cr]];
-  const labels={mop:'MOP tác động',guide:'Guide',test:'Test dịch vụ',gnoc:'Ảnh thông tin GNOC'};
-  target.innerHTML=`<div class="section-heading"><div><h3>Thông tin CR từ hồ sơ GNOC</h3><p>${e(g.source_document||'Chưa có bản trích xuất được xác minh')}</p></div>${badge(g.provenance==='UNVERIFIED'?'unknown':'file',g.provenance==='UNVERIFIED'?'CHƯA XÁC MINH':'ĐỌC TỪ ẢNH NGUỒN')}</div>
-    <div class="scope-note">${e(g.extraction||'Tài liệu ảnh chưa có ánh xạ được xác minh.')} Bản trích xuất chỉ áp dụng khi SHA-256 của DOCX khớp. Trạng thái trong ảnh là trạng thái lịch sử, không phải dữ liệu GNOC realtime.</div>
-    <dl class="cr-info-grid">${fields.filter(([,value])=>value&&String(value).replace(/[\s·-]/g,'')).map(([label,value])=>`<div><dt>${e(label)}</dt><dd>${e(value)}</dd></div>`).join('')}</dl>
-    ${g.description?`<article class="document"><h4>Mô tả</h4><p class="preserve-lines">${e(g.description)}</p></article>`:''}
-    <h4 class="sub-heading">Phạm vi dữ liệu và điểm cần xác minh</h4>${(g.notes||[]).map(n=>`<div class="source-notice">${e(n)}</div>`).join('')}
-    <h4 class="sub-heading">Tệp đã đồng bộ · ${d.attachments.length} file tại máy</h4>
-    <div class="table-wrap"><table><thead><tr><th>Loại</th><th>Tên file</th><th>Phiên bản SHA-256</th><th>Tải nguồn</th></tr></thead><tbody>${d.attachments.map(a=>`<tr><td>${e(labels[a.role])}</td><td class="attachment-name">${e(a.filename)}</td><td><code title="${e(a.sha256)}">${e(a.sha256.slice(0,12))}</code></td><td><a class="cr-code-link" href="${e(a.url)}">Tải file</a></td></tr>`).join('')}</tbody></table></div>
-    <h4 class="sub-heading">Node trong ảnh GNOC và MOP</h4><p class="scope-note">Ảnh GNOC: ${g.source_node_count??'chưa rõ'} node, đọc được ${(g.nodes||[]).length}. MOP: ${d.mop.nodes.length} node. Đối chiếu bằng IP; giữ nguyên tên node mỗi nguồn.</p>
-    <div class="table-wrap"><table><thead><tr><th>Node GNOC</th><th>IP</th><th>Node MOP cùng IP</th></tr></thead><tbody>${(g.nodes||[]).map(n=>`<tr><td>${e(n.name)}</td><td><code>${e(n.ip)}</code></td><td>${d.mop.nodes.filter(m=>m.ip===n.ip).map(m=>e(m.name)).join(', ')||badge('unknown','Chưa thấy trong MOP')}</td></tr>`).join('')||'<tr><td colspan="3">Chưa có node được xác minh từ ảnh.</td></tr>'}</tbody></table></div>
-    <h4 class="sub-heading">WorkOrder xác định thuộc CR này</h4>${(g.workorders||[]).length?`<div class="table-wrap"><table><thead><tr><th>Mã WO</th><th>Loại / Nhóm</th><th>Trạng thái</th><th>Thời gian</th><th>Nguồn</th></tr></thead><tbody>${g.workorders.map(w=>`<tr><td>${e(w.id)}</td><td>${e(w.type)}<small>${e(w.group)}</small></td><td>${e(w.status)}</td><td>${e(w.start_at)}<small>đến ${e(w.end_at)}</small></td><td>${e(w.source)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="scope-note">Chưa có WO được xác nhận thuộc CR này. Xem lưu ý nguồn ở trên.</div>'}`;
+  const fromGnoc=g.provenance==='GNOC_API';
+  const grid=fields=>`<dl class="cr-info-grid">${fields.filter(([,value])=>value&&String(value).replace(/[\s·-]/g,'')).map(([label,value])=>`<div><dt>${e(label)}</dt><dd>${e(value)}</dd></div>`).join('')}</dl>`;
+  const roles={mop:'MOP tác động',guide:'Guide',test:'Test dịch vụ',gnoc:'Tài liệu khác'};
+  const mopIps=new Set(d.mop.nodes.map(m=>m.ip).filter(Boolean)),mopNames=new Set(d.mop.nodes.map(m=>m.name));
+  const nodes=g.nodes||[];
+  const nodeRow=n=>`<tr><td class="mono">${e(n.name)}</td><td><code>${e(n.ip||'—')}</code></td><td>${(n.ip&&mopIps.has(n.ip))||mopNames.has(n.name)?badge('pass','Có trong MOP'):badge('unknown','Chưa thấy trong MOP')}</td></tr>`;
+  const NODE_PREVIEW=15;
+  const briefToggle='<button type="button" class="button secondary brief-toggle" data-brief-toggle aria-expanded="false"><span aria-hidden="true">✦</span><span>Tóm tắt CR</span></button>';
+  const head=fromGnoc
+    ?`<div class="section-heading"><div><h3>Thông tin CR</h3><p>Đồng bộ từ ${e(g.source||'GNOC API')}${g.created_at?` · tạo trên GNOC lúc ${e(g.created_at)}`:''}</p></div><div class="cr-info-actions">${badge('file','GNOC API')}${briefToggle}</div></div>`
+    :`<div class="section-heading"><div><h3>Thông tin CR</h3><p>${e(g.source_document||'CR chưa có bản ghi trên GNOC')}</p></div><div class="cr-info-actions">${badge('unknown','CHƯA CÓ DỮ LIỆU GNOC')}${briefToggle}</div></div>${(g.notes||[]).map(n=>`<div class="source-notice">${e(n)}</div>`).join('')}`;
+  target.innerHTML=`${head}
+    <div data-brief-slot></div>
+    <h4 class="sub-heading">Thông tin chung</h4>
+    ${grid([['Mã CR',g.cr_number||d.cr.id],['Trạng thái',g.status],['Mảng',g.scope],['Loại CR',g.cr_type],['Quy trình',g.process],['Đầu việc',g.task],['Loại tác động',g.impact_type],['Mức ảnh hưởng',g.impact],['Ảnh hưởng dịch vụ',g.service_impact],['Sở cứ / nguồn tạo',g.source_request],['CR liên quan',g.related_cr||(fromGnoc?'Không có':'')]])}
+    <h4 class="sub-heading">Thời gian và nhân sự</h4>
+    ${grid([['Bắt đầu dự kiến',g.start_at],['Kết thúc dự kiến',g.end_at],['Bắt đầu thực thi',g.actual_start_at],['Kết thúc thực thi',g.actual_end_at],['Người tạo',g.creator],['Đơn vị tạo',g.unit],['Người CAB',g.cab_user],['Người thực hiện',g.executor],['Đơn vị thực hiện',g.executor_unit],['Khu vực',[g.country,g.province].filter(Boolean).join(' · ')]])}
+    ${g.description?`<h4 class="sub-heading">Mô tả</h4><article class="document cr-description"><p class="preserve-lines">${e(g.description)}</p></article>`:''}
+    <h4 class="sub-heading">Node mạng tác động · ${nodes.length} node</h4>
+    <div class="table-wrap"><table><thead><tr><th>Node</th><th>IP</th><th>Đối chiếu MOP</th></tr></thead><tbody>${nodes.slice(0,NODE_PREVIEW).map(nodeRow).join('')||'<tr><td colspan="3">CR chưa khai báo node tác động.</td></tr>'}</tbody></table></div>
+    ${nodes.length>NODE_PREVIEW?`<details class="cr-more-nodes"><summary>Xem thêm ${nodes.length-NODE_PREVIEW} node</summary><div class="table-wrap"><table><tbody>${nodes.slice(NODE_PREVIEW).map(nodeRow).join('')}</tbody></table></div></details>`:''}
+    <h4 class="sub-heading">WorkOrder</h4>
+    ${(g.workorders||[]).length?`<div class="table-wrap"><table><thead><tr><th>Mã WO</th><th>Loại / Nhóm</th><th>Trạng thái</th><th>Thời gian</th></tr></thead><tbody>${g.workorders.map(w=>`<tr><td class="mono">${e(w.id)}</td><td>${e(w.type)}<small>${e(w.group)}</small></td><td>${e(w.status)}</td><td>${e(w.start_at)}<small>đến ${e(w.end_at)}</small></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">CR chưa có WorkOrder.</div>'}
+    <h4 class="sub-heading">Tệp đính kèm · ${d.attachments.length} file</h4>
+    <div class="table-wrap"><table><thead><tr><th>Loại</th><th>Tên file</th><th>SHA-256</th><th></th></tr></thead><tbody>${d.attachments.map(a=>`<tr><td>${e(roles[a.role]||a.role)}</td><td class="attachment-name">${e(a.filename)}</td><td><code title="${e(a.sha256)}">${e(a.sha256.slice(0,12))}</code></td><td><a class="cr-code-link" href="${e(a.url)}">Tải file</a></td></tr>`).join('')}</tbody></table></div>`;
 }

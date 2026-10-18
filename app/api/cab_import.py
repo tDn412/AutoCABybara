@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.api.cab_compat import (
+from app.api.cab_common import (
     _check_post_origin, _get_data_dir, _packages_dir, _cr_repository,
 )
 from app.cr.sources import upsert_folder_cr

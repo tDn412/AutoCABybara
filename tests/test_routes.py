@@ -10,11 +10,13 @@ def client() -> TestClient:
     return TestClient(app)
 
 
-def test_root_serves_executive_dashboard(client: TestClient) -> None:
+def test_root_serves_workspace_chat_and_queue_moves(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200
     assert "<title>AutoCAB — Tổng quan</title>" in response.text
-    assert "/static/dashboard/dashboard.js" in response.text
+    assert "/static/dashboard/chat.js" in response.text
+    queue = client.get("/queue")
+    assert queue.status_code == 200 and "/static/dashboard/dashboard.js" in queue.text and 'data-nav="queue"' in queue.text
     assert 'id="cy"' not in response.text
     assert 'data-nav="overview"' in response.text
     assert "/static/shared/nav.js" in response.text
@@ -42,13 +44,14 @@ def test_dashboard_assets_are_served(client: TestClient) -> None:
 
 def test_cab_studio_nav_points_to_new_routes(client: TestClient) -> None:
     html = client.get("/cab/").text
-    assert 'href="/topology"' in html
+    assert 'href="/cab/impact-map.html"' in html          # the impact map replaced the topology lab link
     assert 'href="/monitoring"' not in html
+    assert client.get("/cab/impact-map.html").status_code == 200
 
 
-def test_cab_studio_rail_order_is_overview_cr_topology(client: TestClient) -> None:
+def test_cab_studio_rail_order_is_overview_cr_impact_map(client: TestClient) -> None:
     html = client.get("/cab/").text
-    assert html.index("Tổng quan") < html.index("Quản lý CR") < html.index(">Topology<")
+    assert html.index("Tổng quan") < html.index("Quản lý CR") < html.index(">Bản đồ tác động<")
 
 
 def test_shared_nav_assets_are_served(client: TestClient) -> None:

@@ -1,0 +1,3954 @@
+{
+ "source": "DCIM/NIMS (dữ liệu demo)",
+ "version": "demo-2026-10-15",
+ "scope": "Mạng IP khu vực Hà Nội (demo)",
+ "coverage_complete": true,
+ "devices": [
+  {
+   "id": "HLA9103BGW01",
+   "name": "HLA9103BGW01",
+   "ip": "10.80.25.133",
+   "role": "BORDER_GATEWAY",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc A",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLA9103BGW02",
+   "name": "HLA9103BGW02",
+   "ip": "10.80.25.134",
+   "role": "BORDER_GATEWAY",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc A",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLA9103BGW02-CU",
+   "name": "HLA9103BGW02-CU",
+   "ip": "10.80.25.134",
+   "role": "BORDER_GATEWAY",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc A",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9102ASW19",
+   "name": "HLC9102ASW19",
+   "ip": "10.60.31.215",
+   "role": "ACCESS_SWITCH",
+   "vendor": "Huawei",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9102ASW20",
+   "name": "HLC9102ASW20",
+   "ip": "10.60.31.216",
+   "role": "ACCESS_SWITCH",
+   "vendor": "Huawei",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9102GOM01",
+   "name": "HLC9102GOM01",
+   "ip": "10.60.31.205",
+   "role": "OOB_SWITCH",
+   "vendor": "Huawei",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9102LEA06",
+   "name": "HLC9102LEA06",
+   "ip": "10.60.31.3",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9102LEA07",
+   "name": "HLC9102LEA07",
+   "ip": "10.60.31.4",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9102PRI01_1500D",
+   "name": "HLC9102PRI01_1500D",
+   "ip": "10.60.31.203",
+   "role": "FIREWALL",
+   "vendor": "Fortinet",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105BGW01",
+   "name": "HLC9105BGW01",
+   "ip": "10.205.192.163",
+   "role": "BORDER_GATEWAY",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105BGW02",
+   "name": "HLC9105BGW02",
+   "ip": "10.205.192.164",
+   "role": "BORDER_GATEWAY",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105BGW03",
+   "name": "HLC9105BGW03",
+   "ip": "10.205.192.165",
+   "role": "BORDER_GATEWAY",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105BGW04",
+   "name": "HLC9105BGW04",
+   "ip": "10.205.192.166",
+   "role": "BORDER_GATEWAY",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105CGT07",
+   "name": "HLC9105CGT07",
+   "ip": "10.205.96.179",
+   "role": "CGNAT",
+   "vendor": "Juniper",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105CGT08",
+   "name": "HLC9105CGT08",
+   "ip": "10.205.96.187",
+   "role": "CGNAT",
+   "vendor": "Juniper",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105CGT17",
+   "name": "HLC9105CGT17",
+   "ip": "10.205.104.171",
+   "role": "CGNAT",
+   "vendor": "Juniper",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105CGT18",
+   "name": "HLC9105CGT18",
+   "ip": "10.205.104.179",
+   "role": "CGNAT",
+   "vendor": "Juniper",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105LEA53",
+   "name": "HLC9105LEA53",
+   "ip": "10.60.92.29",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105LEA54",
+   "name": "HLC9105LEA54",
+   "ip": "10.60.92.31",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105LSV01",
+   "name": "HLC9105LSV01",
+   "ip": "10.205.192.167",
+   "role": "DEVICE",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105LSV02",
+   "name": "HLC9105LSV02",
+   "ip": "10.205.192.168",
+   "role": "DEVICE",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9105PED03",
+   "name": "HLC9105PED03",
+   "ip": "10.254.10.3",
+   "role": "PE",
+   "vendor": "Juniper",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106.BCCS2.DB.ASW01",
+   "name": "HLC9106.BCCS2.DB.ASW01",
+   "ip": "10.240.145.234",
+   "role": "ACCESS_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106.BCCS2.DB.ASW02",
+   "name": "HLC9106.BCCS2.DB.ASW02",
+   "ip": "10.240.145.233",
+   "role": "ACCESS_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106.BCCS2.MNG.ASW0102",
+   "name": "HLC9106.BCCS2.MNG.ASW0102",
+   "ip": "10.240.145.254",
+   "role": "ACCESS_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106.IT.C3172.CSW01",
+   "name": "HLC9106.IT.C3172.CSW01",
+   "ip": "10.60.141.1",
+   "role": "CORE_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106.IT.C3172.CSW02",
+   "name": "HLC9106.IT.C3172.CSW02",
+   "ip": "10.60.141.5",
+   "role": "CORE_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106CSW01",
+   "name": "HLC9106CSW01",
+   "ip": "10.240.145.248",
+   "role": "CORE_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106CSW02",
+   "name": "HLC9106CSW02",
+   "ip": "10.240.145.247",
+   "role": "CORE_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106FWJ01",
+   "name": "HLC9106FWJ01",
+   "ip": "10.60.246.156",
+   "role": "FIREWALL",
+   "vendor": "Juniper",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106GOM03",
+   "name": "HLC9106GOM03",
+   "ip": "10.205.195.27",
+   "role": "OOB_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106GOM04",
+   "name": "HLC9106GOM04",
+   "ip": "10.205.195.28",
+   "role": "OOB_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA37",
+   "name": "HLC9106LEA37",
+   "ip": "10.60.246.12",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA38",
+   "name": "HLC9106LEA38",
+   "ip": "10.60.246.13",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA39",
+   "name": "HLC9106LEA39",
+   "ip": "10.60.246.14",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA40",
+   "name": "HLC9106LEA40",
+   "ip": "10.60.246.15",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA45",
+   "name": "HLC9106LEA45",
+   "ip": "10.60.249.193",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA46",
+   "name": "HLC9106LEA46",
+   "ip": "10.60.249.194",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA47",
+   "name": "HLC9106LEA47",
+   "ip": "10.60.249.195",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA48",
+   "name": "HLC9106LEA48",
+   "ip": "10.60.249.196",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA49",
+   "name": "HLC9106LEA49",
+   "ip": "10.60.249.197",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA50",
+   "name": "HLC9106LEA50",
+   "ip": "10.60.249.198",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA51",
+   "name": "HLC9106LEA51",
+   "ip": "10.60.249.199",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA52",
+   "name": "HLC9106LEA52",
+   "ip": "10.60.249.200",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA55",
+   "name": "HLC9106LEA55",
+   "ip": "10.60.249.203",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA56",
+   "name": "HLC9106LEA56",
+   "ip": "10.60.249.204",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA57",
+   "name": "HLC9106LEA57",
+   "ip": "10.60.249.205",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA58",
+   "name": "HLC9106LEA58",
+   "ip": "10.60.249.206",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA59",
+   "name": "HLC9106LEA59",
+   "ip": "10.60.249.207",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA60",
+   "name": "HLC9106LEA60",
+   "ip": "10.60.249.208",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA61",
+   "name": "HLC9106LEA61",
+   "ip": "10.60.249.209",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA62",
+   "name": "HLC9106LEA62",
+   "ip": "10.60.249.210",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA63",
+   "name": "HLC9106LEA63",
+   "ip": "10.60.249.211",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA64",
+   "name": "HLC9106LEA64",
+   "ip": "10.60.249.212",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA65",
+   "name": "HLC9106LEA65",
+   "ip": "10.60.249.213",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA66",
+   "name": "HLC9106LEA66",
+   "ip": "10.60.249.214",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA73",
+   "name": "HLC9106LEA73",
+   "ip": "10.60.249.221",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA74",
+   "name": "HLC9106LEA74",
+   "ip": "10.60.249.222",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA75",
+   "name": "HLC9106LEA75",
+   "ip": "10.60.249.223",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA76",
+   "name": "HLC9106LEA76",
+   "ip": "10.60.249.224",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA77",
+   "name": "HLC9106LEA77",
+   "ip": "10.60.249.225",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA78",
+   "name": "HLC9106LEA78",
+   "ip": "10.60.249.226",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA79",
+   "name": "HLC9106LEA79",
+   "ip": "10.60.249.227",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA80",
+   "name": "HLC9106LEA80",
+   "ip": "10.60.249.228",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA83",
+   "name": "HLC9106LEA83",
+   "ip": "10.60.249.231",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA84",
+   "name": "HLC9106LEA84",
+   "ip": "10.60.249.232",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA85",
+   "name": "HLC9106LEA85",
+   "ip": "10.60.249.233",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEA86",
+   "name": "HLC9106LEA86",
+   "ip": "10.60.249.234",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF01",
+   "name": "HLC9106LEF01",
+   "ip": "10.205.195.1",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF02",
+   "name": "HLC9106LEF02",
+   "ip": "10.205.195.2",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF03",
+   "name": "HLC9106LEF03",
+   "ip": "10.205.195.3",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF04",
+   "name": "HLC9106LEF04",
+   "ip": "10.205.195.4",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF05",
+   "name": "HLC9106LEF05",
+   "ip": "10.205.195.5",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF06",
+   "name": "HLC9106LEF06",
+   "ip": "10.205.195.6",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF07",
+   "name": "HLC9106LEF07",
+   "ip": "10.205.195.7",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF08",
+   "name": "HLC9106LEF08",
+   "ip": "10.205.195.8",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF09",
+   "name": "HLC9106LEF09",
+   "ip": "10.205.195.9",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF10",
+   "name": "HLC9106LEF10",
+   "ip": "10.205.195.10",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF11",
+   "name": "HLC9106LEF11",
+   "ip": "10.205.195.11",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF12",
+   "name": "HLC9106LEF12",
+   "ip": "10.205.195.12",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF13",
+   "name": "HLC9106LEF13",
+   "ip": "10.205.195.13",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF14",
+   "name": "HLC9106LEF14",
+   "ip": "10.205.195.14",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF15",
+   "name": "HLC9106LEF15",
+   "ip": "10.205.195.15",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF16",
+   "name": "HLC9106LEF16",
+   "ip": "10.205.195.16",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF17",
+   "name": "HLC9106LEF17",
+   "ip": "10.205.195.17",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF18",
+   "name": "HLC9106LEF18",
+   "ip": "10.205.195.18",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF19",
+   "name": "HLC9106LEF19",
+   "ip": "10.205.195.19",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF20",
+   "name": "HLC9106LEF20",
+   "ip": "10.205.195.20",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF21",
+   "name": "HLC9106LEF21",
+   "ip": "10.205.195.21",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF22",
+   "name": "HLC9106LEF22",
+   "ip": "10.205.195.22",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF23",
+   "name": "HLC9106LEF23",
+   "ip": "10.205.195.23",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106LEF24",
+   "name": "HLC9106LEF24",
+   "ip": "10.205.195.24",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106PRI01",
+   "name": "HLC9106PRI01",
+   "ip": "10.60.221.160",
+   "role": "FIREWALL",
+   "vendor": "Fortinet",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106SVI01",
+   "name": "HLC9106SVI01",
+   "ip": "10.60.249.235",
+   "role": "GATEWAY_SWITCH",
+   "vendor": "Huawei",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106SVI03",
+   "name": "HLC9106SVI03",
+   "ip": "10.60.249.201",
+   "role": "GATEWAY_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106SVI04",
+   "name": "HLC9106SVI04",
+   "ip": "10.60.249.202",
+   "role": "GATEWAY_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106_CLOUD_NX93180_LEAF_37",
+   "name": "HLC9106_CLOUD_NX93180_LEAF_37",
+   "ip": "10.60.246.12",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106_CLOUD_NX93180_LEAF_38",
+   "name": "HLC9106_CLOUD_NX93180_LEAF_38",
+   "ip": "10.60.246.13",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106_CLOUD_NX93180_LEAF_39",
+   "name": "HLC9106_CLOUD_NX93180_LEAF_39",
+   "ip": "10.60.246.14",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9106_CLOUD_NX93180_LEAF_40",
+   "name": "HLC9106_CLOUD_NX93180_LEAF_40",
+   "ip": "10.60.246.15",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9205LEA01",
+   "name": "HLC9205LEA01",
+   "ip": "10.205.192.185",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9205LEA02",
+   "name": "HLC9205LEA02",
+   "ip": "10.205.192.186",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206BGW02",
+   "name": "HLC9206BGW02",
+   "ip": "10.60.221.40",
+   "role": "BORDER_GATEWAY",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206BGW21",
+   "name": "HLC9206BGW21",
+   "ip": "10.60.221.39",
+   "role": "BORDER_GATEWAY",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206BGW31",
+   "name": "HLC9206BGW31",
+   "ip": "10.60.249.42",
+   "role": "BORDER_GATEWAY",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206BGW32",
+   "name": "HLC9206BGW32",
+   "ip": "10.60.249.43",
+   "role": "BORDER_GATEWAY",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206BYP01",
+   "name": "HLC9206BYP01",
+   "ip": "10.60.249.229",
+   "role": "BYPASS_SWITCH",
+   "vendor": "Huawei",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF01",
+   "name": "HLC9206LEF01",
+   "ip": "10.60.249.1",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF02",
+   "name": "HLC9206LEF02",
+   "ip": "10.60.249.2",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF03",
+   "name": "HLC9206LEF03",
+   "ip": "10.60.249.113",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF04",
+   "name": "HLC9206LEF04",
+   "ip": "10.60.249.114",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF07",
+   "name": "HLC9206LEF07",
+   "ip": "10.60.249.7",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF08",
+   "name": "HLC9206LEF08",
+   "ip": "10.60.249.8",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF09",
+   "name": "HLC9206LEF09",
+   "ip": "10.60.249.9",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF10",
+   "name": "HLC9206LEF10",
+   "ip": "10.60.249.10",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF11",
+   "name": "HLC9206LEF11",
+   "ip": "10.60.249.11",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF12",
+   "name": "HLC9206LEF12",
+   "ip": "10.60.249.12",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF13",
+   "name": "HLC9206LEF13",
+   "ip": "10.60.249.13",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF14",
+   "name": "HLC9206LEF14",
+   "ip": "10.60.249.14",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF15",
+   "name": "HLC9206LEF15",
+   "ip": "10.60.249.15",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF16",
+   "name": "HLC9206LEF16",
+   "ip": "10.60.249.16",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF17",
+   "name": "HLC9206LEF17",
+   "ip": "10.60.249.17",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF18",
+   "name": "HLC9206LEF18",
+   "ip": "10.60.249.18",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF21",
+   "name": "HLC9206LEF21",
+   "ip": "10.60.249.21",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF22",
+   "name": "HLC9206LEF22",
+   "ip": "10.60.249.22",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF25",
+   "name": "HLC9206LEF25",
+   "ip": "10.60.249.25",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF26",
+   "name": "HLC9206LEF26",
+   "ip": "10.60.249.26",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF27",
+   "name": "HLC9206LEF27",
+   "ip": "10.60.249.27",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF28",
+   "name": "HLC9206LEF28",
+   "ip": "10.60.249.28",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF29",
+   "name": "HLC9206LEF29",
+   "ip": "10.60.249.29",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF30",
+   "name": "HLC9206LEF30",
+   "ip": "10.60.249.30",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF31",
+   "name": "HLC9206LEF31",
+   "ip": "10.60.249.31",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF32",
+   "name": "HLC9206LEF32",
+   "ip": "10.60.249.32",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF35",
+   "name": "HLC9206LEF35",
+   "ip": "10.60.249.35",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9206LEF36",
+   "name": "HLC9206LEF36",
+   "ip": "10.60.249.36",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA01",
+   "name": "HLC9207LEA01",
+   "ip": "10.205.11.181",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA02",
+   "name": "HLC9207LEA02",
+   "ip": "10.205.11.182",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA03",
+   "name": "HLC9207LEA03",
+   "ip": "10.205.11.183",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA04",
+   "name": "HLC9207LEA04",
+   "ip": "10.205.11.184",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA05",
+   "name": "HLC9207LEA05",
+   "ip": "10.205.11.185",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA06",
+   "name": "HLC9207LEA06",
+   "ip": "10.205.11.186",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA07",
+   "name": "HLC9207LEA07",
+   "ip": "10.205.11.187",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA08",
+   "name": "HLC9207LEA08",
+   "ip": "10.205.11.188",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA09",
+   "name": "HLC9207LEA09",
+   "ip": "10.205.11.189",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA10",
+   "name": "HLC9207LEA10",
+   "ip": "10.205.11.190",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA11",
+   "name": "HLC9207LEA11",
+   "ip": "10.205.11.191",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA12",
+   "name": "HLC9207LEA12",
+   "ip": "10.205.11.192",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA13",
+   "name": "HLC9207LEA13",
+   "ip": "10.205.11.193",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA14",
+   "name": "HLC9207LEA14",
+   "ip": "10.205.11.194",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA15",
+   "name": "HLC9207LEA15",
+   "ip": "10.205.11.195",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA16",
+   "name": "HLC9207LEA16",
+   "ip": "10.205.11.196",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA17",
+   "name": "HLC9207LEA17",
+   "ip": "10.205.11.197",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA18",
+   "name": "HLC9207LEA18",
+   "ip": "10.205.11.198",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA19",
+   "name": "HLC9207LEA19",
+   "ip": "10.205.11.199",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA20",
+   "name": "HLC9207LEA20",
+   "ip": "10.205.11.200",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA23",
+   "name": "HLC9207LEA23",
+   "ip": "10.205.11.203",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA24",
+   "name": "HLC9207LEA24",
+   "ip": "10.205.11.204",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA25",
+   "name": "HLC9207LEA25",
+   "ip": "10.205.11.205",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA26",
+   "name": "HLC9207LEA26",
+   "ip": "10.205.11.206",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA27",
+   "name": "HLC9207LEA27",
+   "ip": "10.205.11.207",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA28",
+   "name": "HLC9207LEA28",
+   "ip": "10.205.11.208",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA29",
+   "name": "HLC9207LEA29",
+   "ip": "10.205.11.209",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA30",
+   "name": "HLC9207LEA30",
+   "ip": "10.205.11.210",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA31",
+   "name": "HLC9207LEA31",
+   "ip": "10.205.11.211",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA32",
+   "name": "HLC9207LEA32",
+   "ip": "10.205.11.212",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA33",
+   "name": "HLC9207LEA33",
+   "ip": "10.205.11.213",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA34",
+   "name": "HLC9207LEA34",
+   "ip": "10.205.11.214",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA35",
+   "name": "HLC9207LEA35",
+   "ip": "10.205.11.215",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA36",
+   "name": "HLC9207LEA36",
+   "ip": "10.205.11.216",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA37",
+   "name": "HLC9207LEA37",
+   "ip": "10.205.11.217",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA38",
+   "name": "HLC9207LEA38",
+   "ip": "10.205.11.218",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA39",
+   "name": "HLC9207LEA39",
+   "ip": "10.205.11.219",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA40",
+   "name": "HLC9207LEA40",
+   "ip": "10.205.11.220",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA41",
+   "name": "HLC9207LEA41",
+   "ip": "10.205.11.221",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA42",
+   "name": "HLC9207LEA42",
+   "ip": "10.205.11.222",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA43",
+   "name": "HLC9207LEA43",
+   "ip": "10.205.13.74",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA44",
+   "name": "HLC9207LEA44",
+   "ip": "10.205.13.75",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA45",
+   "name": "HLC9207LEA45",
+   "ip": "10.205.13.76",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA46",
+   "name": "HLC9207LEA46",
+   "ip": "10.205.13.77",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA47",
+   "name": "HLC9207LEA47",
+   "ip": "10.205.12.227",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA48",
+   "name": "HLC9207LEA48",
+   "ip": "10.205.12.228",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA49",
+   "name": "HLC9207LEA49",
+   "ip": "10.205.12.229",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA50",
+   "name": "HLC9207LEA50",
+   "ip": "10.205.12.230",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA51",
+   "name": "HLC9207LEA51",
+   "ip": "10.205.12.231",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA52",
+   "name": "HLC9207LEA52",
+   "ip": "10.205.12.232",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA53",
+   "name": "HLC9207LEA53",
+   "ip": "10.205.12.233",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA54",
+   "name": "HLC9207LEA54",
+   "ip": "10.205.12.234",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA55",
+   "name": "HLC9207LEA55",
+   "ip": "10.205.12.224",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA56",
+   "name": "HLC9207LEA56",
+   "ip": "10.205.12.225",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA57",
+   "name": "HLC9207LEA57",
+   "ip": "10.205.13.78",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA58",
+   "name": "HLC9207LEA58",
+   "ip": "10.205.13.79",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA59",
+   "name": "HLC9207LEA59",
+   "ip": "10.205.13.62",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9207LEA60",
+   "name": "HLC9207LEA60",
+   "ip": "10.205.13.63",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA01",
+   "name": "HLC9306LEA01",
+   "ip": "10.205.61.1",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA02",
+   "name": "HLC9306LEA02",
+   "ip": "10.205.61.2",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA03",
+   "name": "HLC9306LEA03",
+   "ip": "10.205.61.3",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA04",
+   "name": "HLC9306LEA04",
+   "ip": "10.205.61.4",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA05",
+   "name": "HLC9306LEA05",
+   "ip": "10.205.61.5",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA06",
+   "name": "HLC9306LEA06",
+   "ip": "10.205.61.6",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA07",
+   "name": "HLC9306LEA07",
+   "ip": "10.205.61.7",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA08",
+   "name": "HLC9306LEA08",
+   "ip": "10.205.61.8",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA09",
+   "name": "HLC9306LEA09",
+   "ip": "10.205.61.9",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA10",
+   "name": "HLC9306LEA10",
+   "ip": "10.205.61.10",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA11",
+   "name": "HLC9306LEA11",
+   "ip": "10.205.61.11",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA12",
+   "name": "HLC9306LEA12",
+   "ip": "10.205.61.12",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA13",
+   "name": "HLC9306LEA13",
+   "ip": "10.205.61.13",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA14",
+   "name": "HLC9306LEA14",
+   "ip": "10.205.61.14",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA15",
+   "name": "HLC9306LEA15",
+   "ip": "10.205.61.15",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HLC9306LEA16",
+   "name": "HLC9306LEA16",
+   "ip": "10.205.61.16",
+   "role": "LEAF",
+   "vendor": "Cisco",
+   "site": "DC Hòa Lạc",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HNI-ACC-RING01",
+   "name": "HNI-ACC-RING01",
+   "ip": "10.10.3.1",
+   "role": "ACCESS_RING",
+   "vendor": "Huawei",
+   "site": "Trạm Hà Nội trung tâm",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HNI-ACC-RING02",
+   "name": "HNI-ACC-RING02",
+   "ip": "10.10.3.2",
+   "role": "ACCESS_RING",
+   "vendor": "Huawei",
+   "site": "Trạm Hà Nội trung tâm",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HNI-ACC-RING03",
+   "name": "HNI-ACC-RING03",
+   "ip": "10.10.3.3",
+   "role": "ACCESS_RING",
+   "vendor": "Huawei",
+   "site": "Trạm Hà Nội trung tâm",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "HNI-AGG01",
+   "name": "HNI-AGG01",
+   "ip": "10.10.2.1",
+   "role": "AGG",
+   "vendor": "Cisco",
+   "site": "Trạm Hà Nội trung tâm",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PDL9102ITN01",
+   "name": "PDL9102ITN01",
+   "ip": "10.240.128.240",
+   "role": "INTRANET_ROUTER",
+   "vendor": "Cisco",
+   "site": "DC Pháp Vân",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PDL9102ITN02",
+   "name": "PDL9102ITN02",
+   "ip": "10.240.128.241",
+   "role": "INTRANET_ROUTER",
+   "vendor": "Cisco",
+   "site": "DC Pháp Vân",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PDL9103BYP03",
+   "name": "PDL9103BYP03",
+   "ip": "10.61.251.242",
+   "role": "BYPASS_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Pháp Vân",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PDL9103BYP04",
+   "name": "PDL9103BYP04",
+   "ip": "10.61.251.246",
+   "role": "BYPASS_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Pháp Vân",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PDL9103DCS01",
+   "name": "PDL9103DCS01",
+   "ip": "10.56.245.1",
+   "role": "DIST_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Pháp Vân",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PDL9103DCS02",
+   "name": "PDL9103DCS02",
+   "ip": "10.56.245.2",
+   "role": "DIST_SWITCH",
+   "vendor": "Cisco",
+   "site": "DC Pháp Vân",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PDL9103FWD03",
+   "name": "PDL9103FWD03",
+   "ip": "10.56.53.12",
+   "role": "FIREWALL",
+   "vendor": "Fortinet",
+   "site": "DC Pháp Vân",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PDL9103IFW09",
+   "name": "PDL9103IFW09",
+   "ip": "10.255.125.1",
+   "role": "FIREWALL",
+   "vendor": "Fortinet",
+   "site": "DC Pháp Vân",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PDL9103VRT01",
+   "name": "PDL9103VRT01",
+   "ip": "10.255.124.104",
+   "role": "VPN_ROUTER",
+   "vendor": "Cisco",
+   "site": "DC Pháp Vân",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PDL9103VRT02",
+   "name": "PDL9103VRT02",
+   "ip": "10.255.124.105",
+   "role": "VPN_ROUTER",
+   "vendor": "Cisco",
+   "site": "DC Pháp Vân",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PDL9202CGT05",
+   "name": "PDL9202CGT05",
+   "ip": "10.59.137.35",
+   "role": "CGNAT",
+   "vendor": "Juniper",
+   "site": "DC Pháp Vân",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PVN9103CFW08",
+   "name": "PVN9103CFW08",
+   "ip": "10.210.16.101",
+   "role": "FIREWALL",
+   "vendor": "Fortinet",
+   "site": "Trạm Phạm Văn Nghị",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PVN9103INT01",
+   "name": "PVN9103INT01",
+   "ip": "10.240.128.236",
+   "role": "INTRANET_ROUTER",
+   "vendor": "Cisco",
+   "site": "Trạm Phạm Văn Nghị",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PVN9103INT02",
+   "name": "PVN9103INT02",
+   "ip": "10.240.128.237",
+   "role": "INTRANET_ROUTER",
+   "vendor": "Cisco",
+   "site": "Trạm Phạm Văn Nghị",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PVN9103PEC02",
+   "name": "PVN9103PEC02",
+   "ip": "10.254.31.2",
+   "role": "PE",
+   "vendor": "Juniper",
+   "site": "Trạm Phạm Văn Nghị",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PVN9105VAS01",
+   "name": "PVN9105VAS01",
+   "ip": "10.58.202.54",
+   "role": "VAS_SWITCH",
+   "vendor": "Cisco",
+   "site": "Trạm Phạm Văn Nghị",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "PVN9105VAS02",
+   "name": "PVN9105VAS02",
+   "ip": "10.58.202.62",
+   "role": "VAS_SWITCH",
+   "vendor": "Cisco",
+   "site": "Trạm Phạm Văn Nghị",
+   "region": "Thành phố Hà Nội",
+   "confirmed": true
+  },
+  {
+   "id": "SGP9102POP02",
+   "name": "SGP9102POP02",
+   "ip": "10.254.200.2",
+   "role": "POP_ROUTER",
+   "vendor": "Cisco",
+   "site": "POP Singapore",
+   "region": "Singapore",
+   "confirmed": true
+  }
+ ],
+ "services": [
+  {
+   "id": "svc_bb_hn",
+   "name": "Băng rộng FTTH Hà Nội – cụm Đống Đa/Ba Đình",
+   "customers": 48000,
+   "criticality": "Cao",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_ent_hn",
+   "name": "Kênh doanh nghiệp MetroNet Hà Nội",
+   "customers": 320,
+   "criticality": "Cao",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_ent_vlan702",
+   "name": "Kênh khách hàng doanh nghiệp VLAN 702 (mới)",
+   "customers": 1,
+   "criticality": "Thấp",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_idc_gw",
+   "name": "Gateway các dải IDC",
+   "customers": 140,
+   "criticality": "Cao",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_vlan242",
+   "name": "Dịch vụ nội bộ VLAN 242 (Intranet cũ)",
+   "customers": 2600,
+   "criticality": "Trung bình",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_bccs2",
+   "name": "BCCS2 – DB Sale",
+   "customers": 1,
+   "criticality": "Cao",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_idc_vcm",
+   "name": "Tenant IDC_VCM",
+   "customers": 1,
+   "criticality": "Trung bình",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_intranet_pdl",
+   "name": "Intranet Pháp Vân",
+   "customers": 5200,
+   "criticality": "Cao",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_mytel",
+   "name": "Kết nối MYTEL – Intranet",
+   "customers": 1,
+   "criticality": "Trung bình",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_smpp",
+   "name": "SMPP Viettel SMSC ↔ Natcom",
+   "customers": 1,
+   "criticality": "Cao",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_vpn_partner",
+   "name": "VPN đối tác (SMPP, ngân hàng)",
+   "customers": 24,
+   "criticality": "Cao",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_cgnat",
+   "name": "NAT thuê bao di động KV1",
+   "customers": 1200000,
+   "criticality": "Rất cao",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_bgp_transit",
+   "name": "BGP khách hàng & transit quốc tế",
+   "customers": 860,
+   "criticality": "Rất cao",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_bics",
+   "name": "Kết nối quốc tế BICS",
+   "customers": 1,
+   "criticality": "Cao",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_kttv",
+   "name": "Kênh truyền Cục KTTV",
+   "customers": 1,
+   "criticality": "Trung bình",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_nas_pri",
+   "name": "NAS_PRI – HLA Cloud",
+   "customers": 1,
+   "criticality": "Trung bình",
+   "billing_cutover": false
+  },
+  {
+   "id": "svc_cloud3",
+   "name": "Hạ tầng HLC Cloud 3",
+   "customers": 410,
+   "criticality": "Cao",
+   "billing_cutover": false
+  }
+ ],
+ "links": [
+  {
+   "provider": "HLA9103BGW01",
+   "consumer": "svc_nas_pri",
+   "confirmed": true
+  },
+  {
+   "provider": "HLA9103BGW02",
+   "consumer": "svc_nas_pri",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9102ASW19",
+   "consumer": "svc_vlan242",
+   "confirmed": false
+  },
+  {
+   "provider": "HLC9102ASW20",
+   "consumer": "svc_vlan242",
+   "confirmed": false
+  },
+  {
+   "provider": "HLC9102GOM01",
+   "consumer": "svc_vlan242",
+   "confirmed": false
+  },
+  {
+   "provider": "HLC9102LEA06",
+   "consumer": "svc_vlan242",
+   "confirmed": false
+  },
+  {
+   "provider": "HLC9102LEA07",
+   "consumer": "svc_vlan242",
+   "confirmed": false
+  },
+  {
+   "provider": "HLC9102PRI01_1500D",
+   "consumer": "svc_vlan242",
+   "confirmed": false
+  },
+  {
+   "provider": "HLC9105BGW01",
+   "consumer": "svc_vlan242",
+   "confirmed": false
+  },
+  {
+   "provider": "HLC9105BGW02",
+   "consumer": "svc_vlan242",
+   "confirmed": false
+  },
+  {
+   "provider": "HLC9105BGW03",
+   "consumer": "svc_vlan242",
+   "confirmed": false
+  },
+  {
+   "provider": "HLC9105BGW04",
+   "consumer": "svc_vlan242",
+   "confirmed": false
+  },
+  {
+   "provider": "HLC9105CGT07",
+   "consumer": "svc_cgnat",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9105CGT08",
+   "consumer": "svc_cgnat",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9105CGT17",
+   "consumer": "svc_cgnat",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9105CGT18",
+   "consumer": "svc_cgnat",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9105LEA53",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9105LEA54",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9105LSV01",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9105LSV02",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9105PED03",
+   "consumer": "svc_bgp_transit",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106.BCCS2.DB.ASW01",
+   "consumer": "svc_bccs2",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106.BCCS2.DB.ASW02",
+   "consumer": "svc_bccs2",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106.IT.C3172.CSW01",
+   "consumer": "HLC9106SVI03",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106.IT.C3172.CSW01",
+   "consumer": "HLC9106SVI04",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106.IT.C3172.CSW02",
+   "consumer": "HLC9106SVI03",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106.IT.C3172.CSW02",
+   "consumer": "HLC9106SVI04",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW01",
+   "consumer": "HLC9106LEF03",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW01",
+   "consumer": "HLC9106LEF04",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW01",
+   "consumer": "HLC9106LEF17",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW01",
+   "consumer": "HLC9106LEF18",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW01",
+   "consumer": "HLC9106LEF19",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW01",
+   "consumer": "HLC9106LEF20",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW01",
+   "consumer": "svc_cloud3",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW02",
+   "consumer": "HLC9106LEF03",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW02",
+   "consumer": "HLC9106LEF04",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW02",
+   "consumer": "HLC9106LEF17",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW02",
+   "consumer": "HLC9106LEF18",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW02",
+   "consumer": "HLC9106LEF19",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW02",
+   "consumer": "HLC9106LEF20",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106CSW02",
+   "consumer": "svc_cloud3",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106FWJ01",
+   "consumer": "svc_kttv",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA37",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA38",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA39",
+   "consumer": "svc_cloud3",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA40",
+   "consumer": "svc_cloud3",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA45",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA46",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA47",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA48",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA49",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA50",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA51",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA52",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA55",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA56",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA57",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA58",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA59",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA60",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA61",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA62",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA63",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA64",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA65",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA66",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA73",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA74",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA75",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA76",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA77",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA78",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA79",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA80",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA83",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA84",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA85",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEA86",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF01",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF02",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF03",
+   "consumer": "svc_cloud3",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF04",
+   "consumer": "svc_cloud3",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF05",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF06",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF07",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF08",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF09",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF10",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF11",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF12",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF13",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF14",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF15",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF16",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF17",
+   "consumer": "svc_cloud3",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF18",
+   "consumer": "svc_cloud3",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF19",
+   "consumer": "svc_cloud3",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF20",
+   "consumer": "svc_cloud3",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF21",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF22",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF23",
+   "consumer": "svc_idc_gw",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106LEF24",
+   "consumer": "svc_idc_gw",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106PRI01",
+   "consumer": "svc_idc_gw",
+   "confirmed": false
+  },
+  {
+   "provider": "HLC9106SVI01",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106SVI03",
+   "consumer": "svc_idc_gw",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106SVI04",
+   "consumer": "svc_idc_gw",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106_CLOUD_NX93180_LEAF_37",
+   "consumer": "HLC9106.BCCS2.DB.ASW01",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106_CLOUD_NX93180_LEAF_38",
+   "consumer": "HLC9106.BCCS2.DB.ASW01",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106_CLOUD_NX93180_LEAF_39",
+   "consumer": "HLC9106.BCCS2.DB.ASW02",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9106_CLOUD_NX93180_LEAF_40",
+   "consumer": "HLC9106.BCCS2.DB.ASW02",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9205LEA01",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9205LEA02",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206BGW02",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206BGW21",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206BGW31",
+   "consumer": "svc_kttv",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206BGW32",
+   "consumer": "svc_kttv",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206BYP01",
+   "consumer": "svc_idc_gw",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF01",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF02",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF03",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF04",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF07",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF08",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF09",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF10",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF11",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF12",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF13",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF14",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF15",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF16",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF17",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF18",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF21",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF22",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF25",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF26",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF27",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF28",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF29",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF30",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF31",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF32",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF35",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9206LEF36",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA01",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA02",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA03",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA04",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA05",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA06",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA07",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA08",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA09",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA10",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA11",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA12",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA13",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA14",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA15",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA16",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA17",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA18",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA19",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA20",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA23",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA24",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA25",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA26",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA27",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA28",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA29",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA30",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA31",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA32",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA33",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA34",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA35",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA36",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA37",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA38",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA39",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA40",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA41",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA42",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA43",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA44",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA45",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA46",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA47",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA48",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA49",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA50",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA51",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA52",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA53",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA54",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA55",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA56",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA57",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA58",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA59",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9207LEA60",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA01",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA02",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA03",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA04",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA05",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA06",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA07",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA08",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA09",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA10",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA11",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA12",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA13",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA14",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA15",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HLC9306LEA16",
+   "consumer": "svc_vlan242",
+   "confirmed": true
+  },
+  {
+   "provider": "HNI-ACC-RING01",
+   "consumer": "svc_bb_hn",
+   "confirmed": true
+  },
+  {
+   "provider": "HNI-ACC-RING02",
+   "consumer": "svc_bb_hn",
+   "confirmed": true
+  },
+  {
+   "provider": "HNI-ACC-RING03",
+   "consumer": "svc_bb_hn",
+   "confirmed": true
+  },
+  {
+   "provider": "HNI-AGG01",
+   "consumer": "HNI-ACC-RING01",
+   "confirmed": true
+  },
+  {
+   "provider": "HNI-AGG01",
+   "consumer": "HNI-ACC-RING02",
+   "confirmed": true
+  },
+  {
+   "provider": "HNI-AGG01",
+   "consumer": "HNI-ACC-RING03",
+   "confirmed": true
+  },
+  {
+   "provider": "HNI-AGG01",
+   "consumer": "svc_ent_hn",
+   "confirmed": true
+  },
+  {
+   "provider": "HNI-AGG01",
+   "consumer": "svc_ent_vlan702",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9102ITN01",
+   "consumer": "svc_intranet_pdl",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9102ITN02",
+   "consumer": "svc_intranet_pdl",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103BYP03",
+   "consumer": "svc_smpp",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103BYP03",
+   "consumer": "PDL9103FWD03",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103BYP04",
+   "consumer": "svc_smpp",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103BYP04",
+   "consumer": "PDL9103FWD03",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103DCS01",
+   "consumer": "svc_intranet_pdl",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103DCS01",
+   "consumer": "PDL9103BYP03",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103DCS01",
+   "consumer": "PDL9103BYP04",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103DCS01",
+   "consumer": "svc_smpp",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103DCS02",
+   "consumer": "svc_intranet_pdl",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103DCS02",
+   "consumer": "PDL9103BYP03",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103DCS02",
+   "consumer": "PDL9103BYP04",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103DCS02",
+   "consumer": "svc_smpp",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103FWD03",
+   "consumer": "svc_mytel",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103IFW09",
+   "consumer": "svc_mytel",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103VRT01",
+   "consumer": "svc_vpn_partner",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103VRT01",
+   "consumer": "svc_mytel",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103VRT01",
+   "consumer": "svc_smpp",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103VRT02",
+   "consumer": "svc_vpn_partner",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103VRT02",
+   "consumer": "svc_mytel",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9103VRT02",
+   "consumer": "svc_smpp",
+   "confirmed": true
+  },
+  {
+   "provider": "PDL9202CGT05",
+   "consumer": "svc_cgnat",
+   "confirmed": true
+  },
+  {
+   "provider": "PVN9103CFW08",
+   "consumer": "svc_idc_vcm",
+   "confirmed": true
+  },
+  {
+   "provider": "PVN9103INT01",
+   "consumer": "PVN9103CFW08",
+   "confirmed": true
+  },
+  {
+   "provider": "PVN9103INT02",
+   "consumer": "PVN9103CFW08",
+   "confirmed": true
+  },
+  {
+   "provider": "PVN9103PEC02",
+   "consumer": "svc_bgp_transit",
+   "confirmed": true
+  },
+  {
+   "provider": "PVN9103PEC02",
+   "consumer": "svc_bics",
+   "confirmed": true
+  },
+  {
+   "provider": "PVN9105VAS01",
+   "consumer": "svc_idc_vcm",
+   "confirmed": true
+  },
+  {
+   "provider": "PVN9105VAS02",
+   "consumer": "svc_idc_vcm",
+   "confirmed": true
+  },
+  {
+   "provider": "SGP9102POP02",
+   "consumer": "svc_bics",
+   "confirmed": true
+  },
+  {
+   "provider": "svc_intranet_pdl",
+   "consumer": "svc_mytel",
+   "confirmed": true
+  }
+ ],
+ "ha_groups": [
+  {
+   "id": "ha_pdl_dcs",
+   "name": "DCS Pháp Vân (HSRP)",
+   "mode": "ACTIVE_STANDBY",
+   "members": [
+    "PDL9103DCS01",
+    "PDL9103DCS02"
+   ],
+   "last_switchover_test": "2026-08-01"
+  },
+  {
+   "id": "ha_pdl_vrt",
+   "name": "Router VPN Pháp Vân",
+   "mode": "ACTIVE_STANDBY",
+   "members": [
+    "PDL9103VRT01",
+    "PDL9103VRT02"
+   ],
+   "last_switchover_test": "2026-09-08"
+  },
+  {
+   "id": "ha_pdl_itn",
+   "name": "Router Intranet Pháp Vân",
+   "mode": "ACTIVE_STANDBY",
+   "members": [
+    "PDL9102ITN01",
+    "PDL9102ITN02"
+   ],
+   "last_switchover_test": "2026-08-15"
+  },
+  {
+   "id": "ha_pdl_byp",
+   "name": "Bypass switch Pháp Vân (vPC)",
+   "mode": "ACTIVE_ACTIVE",
+   "members": [
+    "PDL9103BYP03",
+    "PDL9103BYP04"
+   ],
+   "last_switchover_test": "2026-09-22"
+  },
+  {
+   "id": "ha_hlc_svi",
+   "name": "Gateway IDC (HSRP)",
+   "mode": "ACTIVE_STANDBY",
+   "members": [
+    "HLC9106SVI03",
+    "HLC9106SVI04"
+   ],
+   "last_switchover_test": "2026-08-02"
+  },
+  {
+   "id": "ha_hlc_lef2324",
+   "name": "Leaf IDC 23/24 (vPC)",
+   "mode": "ACTIVE_ACTIVE",
+   "members": [
+    "HLC9106LEF23",
+    "HLC9106LEF24"
+   ],
+   "last_switchover_test": "2026-09-09"
+  },
+  {
+   "id": "ha_hlc_c3172",
+   "name": "Core IT C3172 (vPC)",
+   "mode": "ACTIVE_ACTIVE",
+   "members": [
+    "HLC9106.IT.C3172.CSW01",
+    "HLC9106.IT.C3172.CSW02"
+   ],
+   "last_switchover_test": "2026-08-16"
+  },
+  {
+   "id": "ha_bccs2_asw",
+   "name": "Access BCCS2 DB (vPC)",
+   "mode": "ACTIVE_ACTIVE",
+   "members": [
+    "HLC9106.BCCS2.DB.ASW01",
+    "HLC9106.BCCS2.DB.ASW02"
+   ],
+   "last_switchover_test": "2026-09-23"
+  },
+  {
+   "id": "ha_leaf3738",
+   "name": "Leaf Cloud 37/38 (vPC)",
+   "mode": "ACTIVE_ACTIVE",
+   "members": [
+    "HLC9106_CLOUD_NX93180_LEAF_37",
+    "HLC9106_CLOUD_NX93180_LEAF_38"
+   ],
+   "last_switchover_test": "2026-08-03"
+  },
+  {
+   "id": "ha_leaf3940",
+   "name": "Leaf Cloud 39/40 (vPC)",
+   "mode": "ACTIVE_ACTIVE",
+   "members": [
+    "HLC9106_CLOUD_NX93180_LEAF_39",
+    "HLC9106_CLOUD_NX93180_LEAF_40"
+   ],
+   "last_switchover_test": "2026-09-10"
+  },
+  {
+   "id": "ha_pvn_int",
+   "name": "Router Intranet PVN",
+   "mode": "ACTIVE_STANDBY",
+   "members": [
+    "PVN9103INT01",
+    "PVN9103INT02"
+   ],
+   "last_switchover_test": "2026-08-17"
+  },
+  {
+   "id": "ha_pvn_vas",
+   "name": "VAS switch PVN",
+   "mode": "ACTIVE_STANDBY",
+   "members": [
+    "PVN9105VAS01",
+    "PVN9105VAS02"
+   ],
+   "last_switchover_test": "2026-09-24"
+  },
+  {
+   "id": "ha_cgnat_a",
+   "name": "CGNAT KV1 cụm A",
+   "mode": "ACTIVE_STANDBY",
+   "members": [
+    "HLC9105CGT07",
+    "HLC9105CGT08"
+   ],
+   "last_switchover_test": null
+  },
+  {
+   "id": "ha_cgnat_b",
+   "name": "CGNAT KV1 cụm B",
+   "mode": "ACTIVE_STANDBY",
+   "members": [
+    "HLC9105CGT17",
+    "HLC9105CGT18"
+   ],
+   "last_switchover_test": "2026-09-11"
+  },
+  {
+   "id": "ha_pe_transit",
+   "name": "PE dự phòng chéo BGP transit",
+   "mode": "ACTIVE_ACTIVE",
+   "members": [
+    "HLC9105PED03",
+    "PVN9103PEC02"
+   ],
+   "last_switchover_test": "2026-08-18"
+  },
+  {
+   "id": "ha_bgw_kttv",
+   "name": "BGW DC 31/32",
+   "mode": "ACTIVE_STANDBY",
+   "members": [
+    "HLC9206BGW31",
+    "HLC9206BGW32"
+   ],
+   "last_switchover_test": "2026-09-25"
+  },
+  {
+   "id": "ha_bgw_hla",
+   "name": "BGW HLA Cloud",
+   "mode": "ACTIVE_STANDBY",
+   "members": [
+    "HLA9103BGW01",
+    "HLA9103BGW02"
+   ],
+   "last_switchover_test": "2026-08-05"
+  },
+  {
+   "id": "ha_hlc_csw",
+   "name": "Core Cloud 3 (vPC)",
+   "mode": "ACTIVE_ACTIVE",
+   "members": [
+    "HLC9106CSW01",
+    "HLC9106CSW02"
+   ],
+   "last_switchover_test": "2026-09-12"
+  },
+  {
+   "id": "ha_lef0304",
+   "name": "Leaf Cloud 3 03/04",
+   "mode": "ACTIVE_ACTIVE",
+   "members": [
+    "HLC9106LEF03",
+    "HLC9106LEF04"
+   ],
+   "last_switchover_test": "2026-08-19"
+  },
+  {
+   "id": "ha_lef1718",
+   "name": "Leaf Cloud 3 17/18",
+   "mode": "ACTIVE_ACTIVE",
+   "members": [
+    "HLC9106LEF17",
+    "HLC9106LEF18"
+   ],
+   "last_switchover_test": "2026-09-26"
+  },
+  {
+   "id": "ha_lef1920",
+   "name": "Leaf Cloud 3 19/20",
+   "mode": "ACTIVE_ACTIVE",
+   "members": [
+    "HLC9106LEF19",
+    "HLC9106LEF20"
+   ],
+   "last_switchover_test": "2026-08-06"
+  }
+ ],
+ "region_counts": {
+  "Thành phố Hà Nội": {
+   "AGG": 12,
+   "CT": 4
+  }
+ }
+}

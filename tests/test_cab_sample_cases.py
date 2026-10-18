@@ -51,7 +51,11 @@ def test_rule_groups_that_must_fail(case, results):
 
 def test_all_unconfirmed_is_not_evaluable_never_pass(results):
     groups = results["CR_CASE_16_NO_CONFIRMED"].cab_evaluation["groups"]
-    assert groups and all(g["status"] == "NOT_EVALUABLE" for g in groups)
+    # Only the CR scope (IP) is known: IT-only groups are ruled out, nothing is passed, the rest asks the BO.
+    status = {g["group"]: g["status"] for g in groups}
+    assert {k for k, v in status.items() if v == "NOT_APPLICABLE"} == {"ROLLBACK", "OCS_CHECKLIST"}
+    assert all(v == "NOT_EVALUABLE" for k, v in status.items() if k not in {"ROLLBACK", "OCS_CHECKLIST"})
+    assert all(g["questions"] for g in groups if g["status"] == "NOT_EVALUABLE")
     assert results["CR_CASE_16_NO_CONFIRMED"].status == "PARTIAL"
 
 
@@ -110,9 +114,9 @@ def test_parsed_fixture_cr_opens_in_cab_studio_detail(tmp_path, monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from app.advisor.store import AdvisorStore
-    from app.api import cab_compat
+    from app.api import cab_common, cab_compat
     from app.storage.artifact_store import ArtifactStore
-    monkeypatch.setattr(cab_compat, "_DATA_DIR", tmp_path / "cab")
+    monkeypatch.setattr(cab_common, "_DATA_DIR", tmp_path / "cab")
     (tmp_path / "cab" / "uploads").mkdir(parents=True)
     app = FastAPI()
     app.include_router(cab_compat.router)
@@ -180,9 +184,9 @@ def test_llm_opinion_endpoint_stores_result_and_records_no_decision(tmp_path, mo
     from fastapi.testclient import TestClient
     from app.advisor import decision_opinion
     from app.advisor.store import AdvisorStore
-    from app.api import cab_compat
+    from app.api import cab_common, cab_compat
     from app.storage.artifact_store import ArtifactStore
-    monkeypatch.setattr(cab_compat, "_DATA_DIR", tmp_path / "cab")
+    monkeypatch.setattr(cab_common, "_DATA_DIR", tmp_path / "cab")
     (tmp_path / "cab" / "uploads").mkdir(parents=True)
     monkeypatch.setattr(decision_opinion, "ask", lambda text, **kw: {"status": "COMPLETE", "model": "m", "reasons": [], "opinion": {
         "decision": "REJECT", "confidence": 0.7, "summary": "s", "reason_codes": ["OTHER"], "issues": [], "uncertainties": [], "dropped_unverified_issues": 0}})

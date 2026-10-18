@@ -70,6 +70,7 @@ export AUTOCAB_GRAPH_ENABLED="${WITH_GRAPH}"
 export AUTOCAB_CR_DB="${DATA_DIR}/autocab.db"
 export AUTOCAB_ARTIFACT_DIR="${DATA_DIR}/artifacts"
 export AUTOCAB_ADVISOR_DB="${DATA_DIR}/advisor.db"
+export AUTOCAB_IMPACT_MAP_WARMUP="${AUTOCAB_IMPACT_MAP_WARMUP:-1}"
 
 if [[ ! -x "${VENV_PYTHON}" ]]; then
     echo "Error: Virtual environment python not found at ${VENV_PYTHON}" >&2

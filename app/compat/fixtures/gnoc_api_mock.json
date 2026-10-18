@@ -1,0 +1,1977 @@
+{
+ "CR_CASE_FOLDER_FAIL_02": {
+  "cr_number": "CR_CASE_FOLDER_FAIL_02",
+  "title": "[Manual] Reload HNI-AGG01 và khai báo bổ sung route tĩnh hướng Core",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Reload HNI-AGG01 và khai báo bổ sung route tĩnh hướng Core\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Theo chỉ đạo của Ban Giám đốc Trung tâm\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n14h00 - 16h00 ngày 17/10/2026.\n    - Node mạng bị ảnh hưởng: HNI-AGG01\n    - Dịch vụ ảnh hưởng: Gián đoạn dịch vụ ~10 phút\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nHNI-AGG01\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: namnv80 (Nguyễn Văn Nam) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: huycd (Cao Đức Huy)\nNgười thực hiện thay đổi: hoangpv13 (Phạm Văn Hoàng) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR theo file GUIDE đính kèm\n- Backup cấu hình HNI-AGG01 trước khi reload\n- Rollback: khôi phục cấu hình đã backup nếu route không lên sau reload",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động thông thường",
+  "impact": "Cao",
+  "service_impact": "Gián đoạn dịch vụ ~10 phút",
+  "creator": "namnv80 (Nguyễn Văn Nam)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "huycd (Cao Đức Huy)",
+  "executor": "hoangpv13 (Phạm Văn Hoàng)",
+  "created_at": "12/10/2026 09:10:00",
+  "start_at": "17/10/2026 14:00:00",
+  "end_at": "17/10/2026 16:00:00",
+  "source_request": "SR_VN_20261012_1802114",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "HNI-AGG01",
+    "ip": "10.10.2.1"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261016_171390000",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "17/10/2026 14:00:00",
+    "end_at": "17/10/2026 16:00:00"
+   },
+   {
+    "id": "WO_CR_20261016_171390001",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "17/10/2026 16:00:00",
+    "end_at": "17/10/2026 07:00:00"
+   }
+  ],
+  "task": "Reload thiết bị và khai báo định tuyến",
+  "impact_type": "Ngày [08:00:00 - 17:00:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Có",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "15/10/2026 11:00:00",
+  "postcheck_done_at": "17/10/2026 15:40:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": true,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_CASE_FOLDER_OK_01": {
+  "cr_number": "CR_CASE_FOLDER_OK_01",
+  "title": "[Manual] Khai báo VLAN 702 trên HNI-AGG01 phục vụ kênh khách hàng doanh nghiệp",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Khai báo VLAN 702 trên HNI-AGG01 phục vụ kênh khách hàng doanh nghiệp\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Mở kênh cho khách hàng doanh nghiệp theo hợp đồng dịch vụ đã ký; cần VLAN 702 trên lớp Aggregation để nối tới access của khách hàng\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n00h00 - 02h00 ngày 18/10/2026.\n    - Node mạng bị ảnh hưởng: Không\n    - Dịch vụ ảnh hưởng: không ảnh hưởng dịch vụ\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nHNI-AGG01\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: namnv80 (Nguyễn Văn Nam) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: huycd (Cao Đức Huy)\nNgười thực hiện thay đổi: hoangpv13 (Phạm Văn Hoàng) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR theo file GUIDE đính kèm\n- Kiểm tra trước: show vlan brief, show interface trunk\n- Khai báo VLAN 702, gán vào trunk hướng access\n- Kiểm tra sau và test thông kênh theo Formtest",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động thông thường",
+  "impact": "Không ảnh hưởng",
+  "service_impact": "Không ảnh hưởng dịch vụ",
+  "creator": "namnv80 (Nguyễn Văn Nam)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "huycd (Cao Đức Huy)",
+  "executor": "hoangpv13 (Phạm Văn Hoàng)",
+  "created_at": "13/10/2026 09:11:00",
+  "start_at": "18/10/2026 00:00:00",
+  "end_at": "18/10/2026 02:00:00",
+  "source_request": "SR_VN_20261013_1802377",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "HNI-AGG01",
+    "ip": "10.10.2.1"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261017_171390037",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "18/10/2026 00:00:00",
+    "end_at": "18/10/2026 02:00:00"
+   },
+   {
+    "id": "WO_CR_20261017_171390038",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "18/10/2026 02:00:00",
+    "end_at": "18/10/2026 07:00:00"
+   }
+  ],
+  "task": "Khai báo VLAN",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Không",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "15/10/2026 21:00:00",
+  "postcheck_done_at": "18/10/2026 01:40:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025404408": {
+  "cr_number": "CR_NORMAL_IP_20025404408",
+  "title": "[Manual] Chuyển gateway các dải IDC từ Intranet lên hạ tầng Cloud Hòa Lạc",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Chuyển gateway các dải IDC từ Intranet lên hạ tầng Cloud Hòa Lạc\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Hạ tầng firewall Intranet cũ sắp hết hỗ trợ; chuyển gateway các dải IDC sang Cloud Hòa Lạc để giảm tải và đồng nhất kiến trúc\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n00h00 - 04h30 ngày 19/10/2026.\n    - Node mạng bị ảnh hưởng: HLC9106SVI03, HLC9106SVI04 (chuyển gateway)\n    - Dịch vụ ảnh hưởng: Nháy dịch vụ < 1 phút\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nHLC9106PRI01\nHLC9106.IT.C3172.CSW01\nHLC9106.IT.C3172.CSW02\nHLC9106SVI03\nHLC9106SVI04\nHLC9106LEF23\nHLC9106LEF24\nHLC9206BYP01\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: tuannd25 (Nguyễn Đức Tuấn) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: huycd (Cao Đức Huy)\nNgười thực hiện thay đổi: ducpm7 (Phạm Minh Đức) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR theo file GUIDE đính kèm\n- Chuyển lần lượt từng dải, kiểm tra ping gateway sau mỗi dải\n- Rollback: trả gateway về SVI cũ trên HLC9106SVI03/04",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động đặc biệt",
+  "impact": "Trung Bình",
+  "service_impact": "Nháy dịch vụ < 1 phút",
+  "creator": "tuannd25 (Nguyễn Đức Tuấn)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "huycd (Cao Đức Huy)",
+  "executor": "ducpm7 (Phạm Minh Đức)",
+  "created_at": "14/10/2026 09:12:00",
+  "start_at": "19/10/2026 00:30:00",
+  "end_at": "19/10/2026 04:30:00",
+  "source_request": "SR_VN_20260930_1771052",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "HLC9106PRI01",
+    "ip": "10.60.221.160"
+   },
+   {
+    "name": "HLC9106.IT.C3172.CSW01",
+    "ip": "10.60.141.1"
+   },
+   {
+    "name": "HLC9106.IT.C3172.CSW02",
+    "ip": "10.60.141.5"
+   },
+   {
+    "name": "HLC9106SVI03",
+    "ip": "10.60.249.201"
+   },
+   {
+    "name": "HLC9106SVI04",
+    "ip": "10.60.249.202"
+   },
+   {
+    "name": "HLC9106LEF23",
+    "ip": "10.205.195.23"
+   },
+   {
+    "name": "HLC9106LEF24",
+    "ip": "10.205.195.24"
+   },
+   {
+    "name": "HLC9206BYP01",
+    "ip": "10.60.249.229"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261018_171390074",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "19/10/2026 00:30:00",
+    "end_at": "19/10/2026 04:30:00"
+   },
+   {
+    "id": "WO_CR_20261018_171390075",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "19/10/2026 04:30:00",
+    "end_at": "19/10/2026 07:00:00"
+   }
+  ],
+  "task": "Chuyển gateway dịch vụ",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Có",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "16/10/2026 21:30:00",
+  "postcheck_done_at": "19/10/2026 04:10:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": true,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025531861": {
+  "cr_number": "CR_NORMAL_IP_20025531861",
+  "title": "[Manual] Cắt chuyển hạ tầng Intranet VLAN 242 lên Network DC (7 kịch bản)",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Cắt chuyển hạ tầng Intranet VLAN 242 lên Network DC (7 kịch bản)\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Thực hiện theo tờ trình cắt chuyển hạ tầng Intranet lên Network DC; VLAN 242 là nhóm cuối cùng còn trên hạ tầng cũ\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n00h00 - 05h00 ngày 20/10/2026.\n    - Node mạng bị ảnh hưởng: Có, các node trên VLAN 242\n    - Dịch vụ ảnh hưởng: Nháy dịch vụ nội bộ VLAN 242\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\n185 node lớp Leaf/Access tại Hòa Lạc theo danh sách node của 7 kịch bản MOP\nTrọng tâm: các Leaf HLC9306LEA*, HLC9106LEA65, HLC9206BGW02\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: linhtt12 (Trần Thùy Linh) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: thangnv11 (Nguyễn Văn Thắng)\nNgười thực hiện thay đổi: quanglv3 (Lê Văn Quang) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện tuần tự 7 kịch bản MOP: KB1 add, KB2.1–KB2.4, KB1 delete, KB3\n- Sau mỗi kịch bản kiểm tra ARP/MAC và ping dịch vụ trên VLAN 242\n- Rollback theo kịch bản tương ứng trong MOP",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động đặc biệt",
+  "impact": "Cao",
+  "service_impact": "Nháy dịch vụ nội bộ VLAN 242",
+  "creator": "linhtt12 (Trần Thùy Linh)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "thangnv11 (Nguyễn Văn Thắng)",
+  "executor": "quanglv3 (Lê Văn Quang)",
+  "created_at": "15/10/2026 09:13:00",
+  "start_at": "20/10/2026 00:00:00",
+  "end_at": "20/10/2026 05:00:00",
+  "source_request": "SR_VN_20260818_1745521",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "CR_NORMAL_IP_20025647395",
+  "nodes": [
+   {
+    "name": "HLC9306LEA02",
+    "ip": "10.205.61.2"
+   },
+   {
+    "name": "HLC9306LEA03",
+    "ip": "10.205.61.3"
+   },
+   {
+    "name": "HLC9106LEA65",
+    "ip": "10.60.249.213"
+   },
+   {
+    "name": "HLC9306LEA13",
+    "ip": "10.205.61.13"
+   },
+   {
+    "name": "HLC9102LEA06",
+    "ip": "10.60.31.3"
+   },
+   {
+    "name": "HLC9306LEA16",
+    "ip": "10.205.61.16"
+   },
+   {
+    "name": "HLC9306LEA07",
+    "ip": "10.205.61.7"
+   },
+   {
+    "name": "HLC9206BGW02",
+    "ip": "10.60.221.40"
+   },
+   {
+    "name": "HLC9206BGW21",
+    "ip": "10.60.221.39"
+   },
+   {
+    "name": "HLC9105LEA53",
+    "ip": "10.60.92.29"
+   },
+   {
+    "name": "HLC9306LEA09",
+    "ip": "10.205.61.9"
+   },
+   {
+    "name": "HLC9105LEA54",
+    "ip": "10.60.92.31"
+   },
+   {
+    "name": "HLC9306LEA01",
+    "ip": "10.205.61.1"
+   },
+   {
+    "name": "HLC9306LEA06",
+    "ip": "10.205.61.6"
+   },
+   {
+    "name": "HLC9306LEA04",
+    "ip": "10.205.61.4"
+   },
+   {
+    "name": "HLC9106SVI04",
+    "ip": "10.60.249.202"
+   },
+   {
+    "name": "HLC9306LEA12",
+    "ip": "10.205.61.12"
+   },
+   {
+    "name": "HLC9106LEA64",
+    "ip": "10.60.249.212"
+   },
+   {
+    "name": "HLC9106LEA66",
+    "ip": "10.60.249.214"
+   },
+   {
+    "name": "HLC9306LEA11",
+    "ip": "10.205.61.11"
+   },
+   {
+    "name": "HLC9306LEA10",
+    "ip": "10.205.61.10"
+   },
+   {
+    "name": "HLC9306LEA14",
+    "ip": "10.205.61.14"
+   },
+   {
+    "name": "HLC9306LEA15",
+    "ip": "10.205.61.15"
+   },
+   {
+    "name": "HLC9106SVI03",
+    "ip": "10.60.249.201"
+   },
+   {
+    "name": "HLC9306LEA08",
+    "ip": "10.205.61.8"
+   },
+   {
+    "name": "HLC9306LEA05",
+    "ip": "10.205.61.5"
+   },
+   {
+    "name": "HLC9106LEA63",
+    "ip": "10.60.249.211"
+   },
+   {
+    "name": "HLC9102LEA07",
+    "ip": "10.60.31.4"
+   },
+   {
+    "name": "HLC9206LEF18",
+    "ip": "10.60.249.18"
+   },
+   {
+    "name": "HLC9206LEF12",
+    "ip": "10.60.249.12"
+   },
+   {
+    "name": "HLC9206LEF35",
+    "ip": "10.60.249.35"
+   },
+   {
+    "name": "HLC9206BGW31",
+    "ip": "10.60.249.42"
+   },
+   {
+    "name": "HLC9207LEA02",
+    "ip": "10.205.11.182"
+   },
+   {
+    "name": "HLC9106LEA49",
+    "ip": "10.60.249.197"
+   },
+   {
+    "name": "HLC9207LEA19",
+    "ip": "10.205.11.199"
+   },
+   {
+    "name": "HLC9207LEA56",
+    "ip": "10.205.12.225"
+   },
+   {
+    "name": "HLC9207LEA34",
+    "ip": "10.205.11.214"
+   },
+   {
+    "name": "HLC9207LEA33",
+    "ip": "10.205.11.213"
+   },
+   {
+    "name": "HLC9106LEA80",
+    "ip": "10.60.249.228"
+   },
+   {
+    "name": "HLC9106LEA46",
+    "ip": "10.60.249.194"
+   },
+   {
+    "name": "HLC9207LEA04",
+    "ip": "10.205.11.184"
+   },
+   {
+    "name": "HLC9207LEA03",
+    "ip": "10.205.11.183"
+   },
+   {
+    "name": "HLC9207LEA01",
+    "ip": "10.205.11.181"
+   },
+   {
+    "name": "HLC9106LEA58",
+    "ip": "10.60.249.206"
+   },
+   {
+    "name": "HLC9206LEF11",
+    "ip": "10.60.249.11"
+   },
+   {
+    "name": "HLC9207LEA32",
+    "ip": "10.205.11.212"
+   },
+   {
+    "name": "HLC9206LEF36",
+    "ip": "10.60.249.36"
+   },
+   {
+    "name": "HLC9106LEA50",
+    "ip": "10.60.249.198"
+   },
+   {
+    "name": "HLC9106LEA57",
+    "ip": "10.60.249.205"
+   },
+   {
+    "name": "HLC9207LEA20",
+    "ip": "10.205.11.200"
+   },
+   {
+    "name": "HLC9207LEA42",
+    "ip": "10.205.11.222"
+   },
+   {
+    "name": "HLC9206LEF25",
+    "ip": "10.60.249.25"
+   },
+   {
+    "name": "HLC9206LEF26",
+    "ip": "10.60.249.26"
+   },
+   {
+    "name": "HLC9207LEA35",
+    "ip": "10.205.11.215"
+   },
+   {
+    "name": "HLC9206LEF17",
+    "ip": "10.60.249.17"
+   },
+   {
+    "name": "HLC9206LEF02",
+    "ip": "10.60.249.2"
+   },
+   {
+    "name": "HLC9207LEA36",
+    "ip": "10.205.11.216"
+   },
+   {
+    "name": "HLC9207LEA57",
+    "ip": "10.205.13.78"
+   },
+   {
+    "name": "HLC9206BGW32",
+    "ip": "10.60.249.43"
+   },
+   {
+    "name": "HLC9106LEA79",
+    "ip": "10.60.249.227"
+   },
+   {
+    "name": "HLC9206LEF07",
+    "ip": "10.60.249.7"
+   },
+   {
+    "name": "HLC9207LEA58",
+    "ip": "10.205.13.79"
+   },
+   {
+    "name": "HLC9207LEA55",
+    "ip": "10.205.12.224"
+   },
+   {
+    "name": "HLC9207LEA31",
+    "ip": "10.205.11.211"
+   },
+   {
+    "name": "HLC9207LEA41",
+    "ip": "10.205.11.221"
+   },
+   {
+    "name": "HLC9106LEA45",
+    "ip": "10.60.249.193"
+   },
+   {
+    "name": "HLC9206LEF08",
+    "ip": "10.60.249.8"
+   },
+   {
+    "name": "HLC9206LEF01",
+    "ip": "10.60.249.1"
+   },
+   {
+    "name": "HLC9206LEF04",
+    "ip": "10.60.249.114"
+   },
+   {
+    "name": "HLC9207LEA18",
+    "ip": "10.205.11.198"
+   },
+   {
+    "name": "HLC9207LEA39",
+    "ip": "10.205.11.219"
+   },
+   {
+    "name": "HLC9207LEA17",
+    "ip": "10.205.11.197"
+   },
+   {
+    "name": "HLC9106LEA84",
+    "ip": "10.60.249.232"
+   },
+   {
+    "name": "HLC9106LEA83",
+    "ip": "10.60.249.231"
+   },
+   {
+    "name": "HLC9207LEA13",
+    "ip": "10.205.11.193"
+   },
+   {
+    "name": "HLC9207LEA53",
+    "ip": "10.205.12.233"
+   },
+   {
+    "name": "HLC9106LEA48",
+    "ip": "10.60.249.196"
+   },
+   {
+    "name": "HLC9207LEA50",
+    "ip": "10.205.12.230"
+   },
+   {
+    "name": "HLC9206LEF16",
+    "ip": "10.60.249.16"
+   },
+   {
+    "name": "HLC9206LEF15",
+    "ip": "10.60.249.15"
+   },
+   {
+    "name": "HLC9207LEA08",
+    "ip": "10.205.11.188"
+   },
+   {
+    "name": "HLC9207LEA07",
+    "ip": "10.205.11.187"
+   },
+   {
+    "name": "HLC9207LEA27",
+    "ip": "10.205.11.207"
+   },
+   {
+    "name": "HLC9207LEA49",
+    "ip": "10.205.12.229"
+   },
+   {
+    "name": "HLC9207LEA45",
+    "ip": "10.205.13.76"
+   },
+   {
+    "name": "HLC9106LEA78",
+    "ip": "10.60.249.226"
+   },
+   {
+    "name": "HLC9106LEA56",
+    "ip": "10.60.249.204"
+   },
+   {
+    "name": "HLC9106LEA76",
+    "ip": "10.60.249.224"
+   },
+   {
+    "name": "HLC9207LEA23",
+    "ip": "10.205.11.203"
+   },
+   {
+    "name": "HLC9206LEF03",
+    "ip": "10.60.249.113"
+   },
+   {
+    "name": "HLC9207LEA14",
+    "ip": "10.205.11.194"
+   },
+   {
+    "name": "HLC9207LEA54",
+    "ip": "10.205.12.234"
+   },
+   {
+    "name": "HLC9207LEA28",
+    "ip": "10.205.11.208"
+   },
+   {
+    "name": "HLC9206LEF31",
+    "ip": "10.60.249.31"
+   },
+   {
+    "name": "HLC9206LEF32",
+    "ip": "10.60.249.32"
+   },
+   {
+    "name": "HLC9106LEA52",
+    "ip": "10.60.249.200"
+   },
+   {
+    "name": "HLC9106LEA74",
+    "ip": "10.60.249.222"
+   },
+   {
+    "name": "HLC9106LEA77",
+    "ip": "10.60.249.225"
+   },
+   {
+    "name": "HLC9106LEA55",
+    "ip": "10.60.249.203"
+   },
+   {
+    "name": "HLC9106LEA47",
+    "ip": "10.60.249.195"
+   },
+   {
+    "name": "HLC9207LEA26",
+    "ip": "10.205.11.206"
+   },
+   {
+    "name": "HLC9106LEA73",
+    "ip": "10.60.249.221"
+   },
+   {
+    "name": "HLC9106LEA51",
+    "ip": "10.60.249.199"
+   },
+   {
+    "name": "HLC9207LEA25",
+    "ip": "10.205.11.205"
+   },
+   {
+    "name": "HLC9207LEA46",
+    "ip": "10.205.13.77"
+   },
+   {
+    "name": "HLC9207LEA24",
+    "ip": "10.205.11.204"
+   },
+   {
+    "name": "HLC9207LEA40",
+    "ip": "10.205.11.220"
+   },
+   {
+    "name": "HLC9106LEA75",
+    "ip": "10.60.249.223"
+   },
+   {
+    "name": "HLC9207LEA29",
+    "ip": "10.205.11.209"
+   },
+   {
+    "name": "HLC9207LEA47",
+    "ip": "10.205.12.227"
+   },
+   {
+    "name": "HLC9206LEF28",
+    "ip": "10.60.249.28"
+   },
+   {
+    "name": "HLC9207LEA38",
+    "ip": "10.205.11.218"
+   },
+   {
+    "name": "HLC9207LEA59",
+    "ip": "10.205.13.62"
+   },
+   {
+    "name": "HLC9106LEA61",
+    "ip": "10.60.249.209"
+   },
+   {
+    "name": "HLC9207LEA12",
+    "ip": "10.205.11.192"
+   },
+   {
+    "name": "HLC9207LEA37",
+    "ip": "10.205.11.217"
+   },
+   {
+    "name": "HLC9207LEA16",
+    "ip": "10.205.11.196"
+   },
+   {
+    "name": "HLC9106LEA85",
+    "ip": "10.60.249.233"
+   },
+   {
+    "name": "HLC9106LEA38",
+    "ip": "10.60.246.13"
+   },
+   {
+    "name": "HLC9206LEF14",
+    "ip": "10.60.249.14"
+   },
+   {
+    "name": "HLC9207LEA06",
+    "ip": "10.205.11.186"
+   },
+   {
+    "name": "HLC9106LEA62",
+    "ip": "10.60.249.210"
+   },
+   {
+    "name": "HLC9207LEA51",
+    "ip": "10.205.12.231"
+   },
+   {
+    "name": "HLC9106LEA60",
+    "ip": "10.60.249.208"
+   },
+   {
+    "name": "HLC9207LEA15",
+    "ip": "10.205.11.195"
+   },
+   {
+    "name": "HLC9106LEA40",
+    "ip": "10.60.246.15"
+   },
+   {
+    "name": "HLC9207LEA10",
+    "ip": "10.205.11.190"
+   },
+   {
+    "name": "HLC9207LEA09",
+    "ip": "10.205.11.189"
+   },
+   {
+    "name": "HLC9207LEA05",
+    "ip": "10.205.11.185"
+   },
+   {
+    "name": "HLC9207LEA44",
+    "ip": "10.205.13.75"
+   },
+   {
+    "name": "HLC9207LEA11",
+    "ip": "10.205.11.191"
+   },
+   {
+    "name": "HLC9207LEA52",
+    "ip": "10.205.12.232"
+   },
+   {
+    "name": "HLC9206LEF22",
+    "ip": "10.60.249.22"
+   },
+   {
+    "name": "HLC9106LEA86",
+    "ip": "10.60.249.234"
+   },
+   {
+    "name": "HLC9106LEA39",
+    "ip": "10.60.246.14"
+   },
+   {
+    "name": "HLC9207LEA43",
+    "ip": "10.205.13.74"
+   },
+   {
+    "name": "HLC9206LEF30",
+    "ip": "10.60.249.30"
+   },
+   {
+    "name": "HLC9106LEA59",
+    "ip": "10.60.249.207"
+   },
+   {
+    "name": "HLC9207LEA60",
+    "ip": "10.205.13.63"
+   },
+   {
+    "name": "HLC9206LEF10",
+    "ip": "10.60.249.10"
+   },
+   {
+    "name": "HLC9106LEA37",
+    "ip": "10.60.246.12"
+   },
+   {
+    "name": "HLC9206LEF13",
+    "ip": "10.60.249.13"
+   },
+   {
+    "name": "HLC9207LEA30",
+    "ip": "10.205.11.210"
+   },
+   {
+    "name": "HLC9206LEF21",
+    "ip": "10.60.249.21"
+   },
+   {
+    "name": "HLC9206LEF09",
+    "ip": "10.60.249.9"
+   },
+   {
+    "name": "HLC9206LEF27",
+    "ip": "10.60.249.27"
+   },
+   {
+    "name": "HLC9206LEF29",
+    "ip": "10.60.249.29"
+   },
+   {
+    "name": "HLC9207LEA48",
+    "ip": "10.205.12.228"
+   },
+   {
+    "name": "HLC9102ASW20",
+    "ip": "10.60.31.216"
+   },
+   {
+    "name": "HLC9102GOM01",
+    "ip": "10.60.31.205"
+   },
+   {
+    "name": "HLC9102ASW19",
+    "ip": "10.60.31.215"
+   },
+   {
+    "name": "HLC9102PRI01_1500D",
+    "ip": "10.60.31.203"
+   },
+   {
+    "name": "HLC9106SVI01",
+    "ip": "10.60.249.235"
+   },
+   {
+    "name": "HLC9106LEF18",
+    "ip": "10.205.195.18"
+   },
+   {
+    "name": "HLC9105BGW04",
+    "ip": "10.205.192.166"
+   },
+   {
+    "name": "HLC9106LEF13",
+    "ip": "10.205.195.13"
+   },
+   {
+    "name": "HLC9106LEF10",
+    "ip": "10.205.195.10"
+   },
+   {
+    "name": "HLC9105BGW03",
+    "ip": "10.205.192.165"
+   },
+   {
+    "name": "HLC9106LEF08",
+    "ip": "10.205.195.8"
+   },
+   {
+    "name": "HLC9205LEA01",
+    "ip": "10.205.192.185"
+   },
+   {
+    "name": "HLC9106LEF06",
+    "ip": "10.205.195.6"
+   },
+   {
+    "name": "HLC9106LEF14",
+    "ip": "10.205.195.14"
+   },
+   {
+    "name": "HLC9106LEF11",
+    "ip": "10.205.195.11"
+   },
+   {
+    "name": "HLC9106LEF24",
+    "ip": "10.205.195.24"
+   },
+   {
+    "name": "HLC9105BGW02",
+    "ip": "10.205.192.164"
+   },
+   {
+    "name": "HLC9105LSV02",
+    "ip": "10.205.192.168"
+   },
+   {
+    "name": "HLC9205LEA02",
+    "ip": "10.205.192.186"
+   },
+   {
+    "name": "HLC9106LEF02",
+    "ip": "10.205.195.2"
+   },
+   {
+    "name": "HLC9106LEF05",
+    "ip": "10.205.195.5"
+   },
+   {
+    "name": "HLC9106LEF03",
+    "ip": "10.205.195.3"
+   },
+   {
+    "name": "HLC9105LSV01",
+    "ip": "10.205.192.167"
+   },
+   {
+    "name": "HLC9106LEF21",
+    "ip": "10.205.195.21"
+   },
+   {
+    "name": "HLC9106LEF22",
+    "ip": "10.205.195.22"
+   },
+   {
+    "name": "HLC9106LEF01",
+    "ip": "10.205.195.1"
+   },
+   {
+    "name": "HLC9106LEF23",
+    "ip": "10.205.195.23"
+   },
+   {
+    "name": "HLC9106LEF04",
+    "ip": "10.205.195.4"
+   },
+   {
+    "name": "HLC9106LEF07",
+    "ip": "10.205.195.7"
+   },
+   {
+    "name": "HLC9106LEF19",
+    "ip": "10.205.195.19"
+   },
+   {
+    "name": "HLC9106LEF16",
+    "ip": "10.205.195.16"
+   },
+   {
+    "name": "HLC9106LEF09",
+    "ip": "10.205.195.9"
+   },
+   {
+    "name": "HLC9106LEF12",
+    "ip": "10.205.195.12"
+   },
+   {
+    "name": "HLC9106LEF17",
+    "ip": "10.205.195.17"
+   },
+   {
+    "name": "HLC9105BGW01",
+    "ip": "10.205.192.163"
+   },
+   {
+    "name": "HLC9106LEF15",
+    "ip": "10.205.195.15"
+   },
+   {
+    "name": "HLC9106LEF20",
+    "ip": "10.205.195.20"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261019_171390111",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "20/10/2026 00:00:00",
+    "end_at": "20/10/2026 05:00:00"
+   },
+   {
+    "id": "WO_CR_20261019_171390112",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "20/10/2026 05:00:00",
+    "end_at": "20/10/2026 07:00:00"
+   }
+  ],
+  "task": "Cắt chuyển hạ tầng",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Có",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "17/10/2026 21:00:00",
+  "postcheck_done_at": "20/10/2026 04:40:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": true,
+   "has_wo_for_central_station": true,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025582034": {
+  "cr_number": "CR_NORMAL_IP_20025582034",
+  "title": "[Manual] Cấu hình mạng cho hệ thống DB Sale (BCCS2) tại DC Hòa Lạc",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Cấu hình mạng cho hệ thống DB Sale (BCCS2) tại DC Hòa Lạc\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Hệ thống DB Sale (BCCS2) mở rộng cụm máy chủ mới; cần khai báo mạng để đưa máy chủ vào vận hành\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n00h00 - 03h00 ngày 21/10/2026.\n    - Node mạng bị ảnh hưởng: Không\n    - Dịch vụ ảnh hưởng: không ảnh hưởng dịch vụ\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nHLC9106.BCCS2.DB.ASW01\nHLC9106.BCCS2.DB.ASW02\nHLC9106_CLOUD_NX93180_LEAF_37\nHLC9106_CLOUD_NX93180_LEAF_38\nHLC9106_CLOUD_NX93180_LEAF_39\nHLC9106.BCCS2.MNG.ASW0102\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: tuannd25 (Nguyễn Đức Tuấn) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: huycd (Cao Đức Huy)\nNgười thực hiện thay đổi: ducpm7 (Phạm Minh Đức) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR theo file MOP và GUIDE đính kèm\n- Khai báo VLAN, port access và route trên ASW và Leaf Cloud\n- Test kết nối theo Formtest",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động thông thường",
+  "impact": "Không ảnh hưởng",
+  "service_impact": "Không ảnh hưởng dịch vụ",
+  "creator": "tuannd25 (Nguyễn Đức Tuấn)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "huycd (Cao Đức Huy)",
+  "executor": "ducpm7 (Phạm Minh Đức)",
+  "created_at": "16/10/2026 09:14:00",
+  "start_at": "21/10/2026 00:00:00",
+  "end_at": "21/10/2026 03:00:00",
+  "source_request": "SR_VN_20260910_1752310",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "HLC9106.BCCS2.DB.ASW01",
+    "ip": "10.240.145.234"
+   },
+   {
+    "name": "HLC9106.BCCS2.DB.ASW02",
+    "ip": "10.240.145.233"
+   },
+   {
+    "name": "HLC9106_CLOUD_NX93180_LEAF_37",
+    "ip": "10.60.246.12"
+   },
+   {
+    "name": "HLC9106_CLOUD_NX93180_LEAF_38",
+    "ip": "10.60.246.13"
+   },
+   {
+    "name": "HLC9106_CLOUD_NX93180_LEAF_39",
+    "ip": "10.60.246.14"
+   },
+   {
+    "name": "HLC9106_CLOUD_NX93180_LEAF_40",
+    "ip": "10.60.246.15"
+   },
+   {
+    "name": "HLC9106.BCCS2.MNG.ASW0102",
+    "ip": "10.240.145.254"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261020_171390148",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "21/10/2026 00:00:00",
+    "end_at": "21/10/2026 03:00:00"
+   },
+   {
+    "id": "WO_CR_20261020_171390149",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "21/10/2026 03:00:00",
+    "end_at": "21/10/2026 07:00:00"
+   }
+  ],
+  "task": "Cấu hình mạng hệ thống",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Không",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "18/10/2026 21:00:00",
+  "postcheck_done_at": "21/10/2026 02:40:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025586981": {
+  "cr_number": "CR_NORMAL_IP_20025586981",
+  "title": "[Manual] Cấu hình tenant IDC_VCM trên firewall Intranet và VAS",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Cấu hình tenant IDC_VCM trên firewall Intranet và VAS\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Khách hàng VCM thuê hạ tầng IDC; cần tenant riêng và policy truy cập Intranet theo yêu cầu dịch vụ\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n01h00 - 04h00 ngày 21/10/2026.\n    - Node mạng bị ảnh hưởng: Không\n    - Dịch vụ ảnh hưởng: không ảnh hưởng dịch vụ\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nPVN9105VAS01\nPVN9105VAS02\nPVN9103INT01\nPVN9103INT02\nPVN9103CFW08\nPDL9103DCS01\nPDL9103DCS02\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: linhtt12 (Trần Thùy Linh) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: huycd (Cao Đức Huy)\nNgười thực hiện thay đổi: hoangpv13 (Phạm Văn Hoàng) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR theo file GUIDE đính kèm\n- Khai báo tenant, policy trên PVN9103CFW08; route trên INT01/02, VAS01/02, DCS01/02\n- Test kết nối theo Formtest",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động thông thường",
+  "impact": "Không ảnh hưởng",
+  "service_impact": "Không ảnh hưởng dịch vụ",
+  "creator": "linhtt12 (Trần Thùy Linh)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "huycd (Cao Đức Huy)",
+  "executor": "hoangpv13 (Phạm Văn Hoàng)",
+  "created_at": "16/10/2026 09:15:00",
+  "start_at": "21/10/2026 01:00:00",
+  "end_at": "21/10/2026 04:00:00",
+  "source_request": "SR_VN_20260912_1755608",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "PVN9105VAS01",
+    "ip": "10.58.202.54"
+   },
+   {
+    "name": "PVN9105VAS02",
+    "ip": "10.58.202.62"
+   },
+   {
+    "name": "PVN9103INT01",
+    "ip": "10.240.128.236"
+   },
+   {
+    "name": "PVN9103INT02",
+    "ip": "10.240.128.237"
+   },
+   {
+    "name": "PVN9103CFW08",
+    "ip": "10.210.16.101"
+   },
+   {
+    "name": "PDL9103DCS01",
+    "ip": "10.56.245.1"
+   },
+   {
+    "name": "PDL9103DCS02",
+    "ip": "10.56.245.2"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261020_171390185",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "21/10/2026 01:00:00",
+    "end_at": "21/10/2026 04:00:00"
+   },
+   {
+    "id": "WO_CR_20261020_171390186",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "21/10/2026 04:00:00",
+    "end_at": "21/10/2026 07:00:00"
+   }
+  ],
+  "task": "Cấu hình tenant firewall",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Không",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "18/10/2026 22:00:00",
+  "postcheck_done_at": "21/10/2026 03:40:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025588913": {
+  "cr_number": "CR_NORMAL_IP_20025588913",
+  "title": "[Manual] Thay card FPC3 và kiểm tra log NAT trên cụm CGNAT KV1",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Thay card FPC3 và kiểm tra log NAT trên cụm CGNAT KV1\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Card FPC3 trên cụm CGNAT KV1 báo lỗi phần cứng (alarm FPC major), có nguy cơ mất NAT cho thuê bao\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n01h00 - 04h00 ngày 22/10/2026.\n    - Node mạng bị ảnh hưởng: HLC9105CGT07/08/17/18, PDL9202CGT05 (chuyển tải)\n    - Dịch vụ ảnh hưởng: Chuyển tải sang node dự phòng\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nHLC9105CGT07\nHLC9105CGT08\nHLC9105CGT17\nHLC9105CGT18\nPDL9202CGT05\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: quanglv3 (Lê Văn Quang) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: thangnv11 (Nguyễn Văn Thắng)\nNgười thực hiện thay đổi: quanglv3 (Lê Văn Quang) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR theo file CR_GUIDE_CGNAT_KV1_FPC3\n- Thu log NAT trước tác động trên 5 node CGNAT\n- Chuyển tải sang node dự phòng, thay card, trả tải và đối soát log NAT sau",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động đặc biệt",
+  "impact": "Cao",
+  "service_impact": "Chuyển tải sang node dự phòng",
+  "creator": "quanglv3 (Lê Văn Quang)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "thangnv11 (Nguyễn Văn Thắng)",
+  "executor": "quanglv3 (Lê Văn Quang)",
+  "created_at": "17/10/2026 09:16:00",
+  "start_at": "22/10/2026 01:00:00",
+  "end_at": "22/10/2026 04:00:00",
+  "source_request": "SR_VN_20260914_1757722",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "HLC9105CGT07",
+    "ip": "10.205.96.179"
+   },
+   {
+    "name": "HLC9105CGT08",
+    "ip": "10.205.96.187"
+   },
+   {
+    "name": "HLC9105CGT17",
+    "ip": "10.205.104.171"
+   },
+   {
+    "name": "HLC9105CGT18",
+    "ip": "10.205.104.179"
+   },
+   {
+    "name": "PDL9202CGT05",
+    "ip": "10.59.137.35"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261021_171390222",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "22/10/2026 01:00:00",
+    "end_at": "22/10/2026 04:00:00"
+   },
+   {
+    "id": "WO_CR_20261021_171390223",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "22/10/2026 04:00:00",
+    "end_at": "22/10/2026 07:00:00"
+   }
+  ],
+  "task": "Thay thế phần cứng",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Có",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "19/10/2026 22:00:00",
+  "postcheck_done_at": "22/10/2026 03:40:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025594869": {
+  "cr_number": "CR_NORMAL_IP_20025594869",
+  "title": "[Manual] Khai báo định tuyến dải mới của MYTEL trên Intranet theo SR_VN_20260721_1709013",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Khai báo định tuyến dải mới của MYTEL trên Intranet theo SR_VN_20260721_1709013\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Theo yêu cầu SR_VN_20260721_1709013 của đối tác MYTEL: bổ sung dải mới để truy cập dịch vụ Intranet\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n00h00 - 04h30 ngày 23/10/2026.\n    - Node mạng bị ảnh hưởng: Không\n    - Dịch vụ ảnh hưởng: không ảnh hưởng dịch vụ\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nPDL9102ITN01\nPDL9102ITN02\nPDL9103DCS01\nPDL9103DCS02\nPDL9103BYP03\nPDL9103BYP04\nPDL9103VRT01\nPDL9103VRT02\nPDL9103IFW09\nPDL9103FWD03\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: namnv80 (Nguyễn Văn Nam) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: huycd (Cao Đức Huy)\nNgười thực hiện thay đổi: hoangpv13 (Phạm Văn Hoàng) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR theo file GUIDE đính kèm\n- Khai báo prefix-list và route tĩnh trên ITN01/02, DCS01/02, BYP03/04, VRT01/02, FWD03\n- Kiểm tra bảng định tuyến và ping từ dải mới sau khai báo",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động đặc biệt",
+  "impact": "Trung Bình",
+  "service_impact": "Không ảnh hưởng dịch vụ",
+  "creator": "namnv80 (Nguyễn Văn Nam)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "huycd (Cao Đức Huy)",
+  "executor": "hoangpv13 (Phạm Văn Hoàng)",
+  "created_at": "18/10/2026 09:17:00",
+  "start_at": "23/10/2026 00:00:00",
+  "end_at": "23/10/2026 04:30:00",
+  "source_request": "SR_VN_20260721_1709013",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "PDL9102ITN01",
+    "ip": "10.240.128.240"
+   },
+   {
+    "name": "PDL9102ITN02",
+    "ip": "10.240.128.241"
+   },
+   {
+    "name": "PDL9103DCS01",
+    "ip": "10.56.245.1"
+   },
+   {
+    "name": "PDL9103DCS02",
+    "ip": "10.56.245.2"
+   },
+   {
+    "name": "PDL9103BYP03",
+    "ip": "10.61.251.242"
+   },
+   {
+    "name": "PDL9103BYP04",
+    "ip": "10.61.251.246"
+   },
+   {
+    "name": "PDL9103VRT01",
+    "ip": "10.255.124.104"
+   },
+   {
+    "name": "PDL9103VRT02",
+    "ip": "10.255.124.105"
+   },
+   {
+    "name": "PDL9103IFW09",
+    "ip": "10.255.125.1"
+   },
+   {
+    "name": "PDL9103FWD03",
+    "ip": "10.56.53.12"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261022_171390259",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "23/10/2026 00:00:00",
+    "end_at": "23/10/2026 04:30:00"
+   },
+   {
+    "id": "WO_CR_20261022_171390260",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "23/10/2026 04:30:00",
+    "end_at": "23/10/2026 07:00:00"
+   }
+  ],
+  "task": "Khai báo định tuyến",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Không",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "20/10/2026 21:00:00",
+  "postcheck_done_at": "23/10/2026 04:10:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025603307": {
+  "cr_number": "CR_NORMAL_IP_20025603307",
+  "title": "[Manual] Nâng cấp phần mềm PE Juniper HLC9105PED03 lên 21.2R3-S8",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Nâng cấp phần mềm PE Juniper HLC9105PED03 lên 21.2R3-S8\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- JunOS hiện tại có lỗ hổng bảo mật được hãng khuyến cáo vá; bản 21.2R3-S8 khắc phục và được hãng hỗ trợ dài hạn\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n00h30 - 05h00 ngày 24/10/2026.\n    - Node mạng bị ảnh hưởng: HLC9105PED03\n    - Dịch vụ ảnh hưởng: Nháy phiên BGP khi chuyển tải\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nHLC9105PED03\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: ducpm7 (Phạm Minh Đức) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: thangnv11 (Nguyễn Văn Thắng)\nNgười thực hiện thay đổi: ducpm7 (Phạm Minh Đức) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR theo file GUIDE đính kèm\n- Chuyển tải BGP sang PE cặp trước khi nâng cấp\n- Nâng cấp, reboot, kiểm tra phiên BGP và KPI theo file KPI đính kèm\n- Rollback: boot lại phiên bản cũ từ phân vùng dự phòng",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động đặc biệt",
+  "impact": "Cao",
+  "service_impact": "Nháy phiên BGP khi chuyển tải",
+  "creator": "ducpm7 (Phạm Minh Đức)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "thangnv11 (Nguyễn Văn Thắng)",
+  "executor": "ducpm7 (Phạm Minh Đức)",
+  "created_at": "19/10/2026 09:18:00",
+  "start_at": "24/10/2026 00:30:00",
+  "end_at": "24/10/2026 05:00:00",
+  "source_request": "SR_VN_20260920_1761144",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "HLC9105PED03",
+    "ip": "10.254.10.3"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261023_171390296",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "24/10/2026 00:30:00",
+    "end_at": "24/10/2026 05:00:00"
+   },
+   {
+    "id": "WO_CR_20261023_171390297",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "24/10/2026 05:00:00",
+    "end_at": "24/10/2026 07:00:00"
+   }
+  ],
+  "task": "Nâng cấp phần mềm",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Có",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "21/10/2026 21:30:00",
+  "postcheck_done_at": "24/10/2026 04:40:00",
+  "first_time": true,
+  "lab_verified": true,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025607719": {
+  "cr_number": "CR_NORMAL_IP_20025607719",
+  "title": "[Manual] Khai báo kết nối VIETTEL_BICS trên SGP9102POP02 và PVN9103PEC02",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Khai báo kết nối VIETTEL_BICS trên SGP9102POP02 và PVN9103PEC02\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Triển khai kết nối mới với đối tác BICS theo hợp đồng trung chuyển quốc tế\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n01h00 - 03h30 ngày 24/10/2026.\n    - Node mạng bị ảnh hưởng: Không\n    - Dịch vụ ảnh hưởng: không ảnh hưởng dịch vụ\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nSGP9102POP02\nPVN9103PEC02\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: tuannd25 (Nguyễn Đức Tuấn) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: thangnv11 (Nguyễn Văn Thắng)\nNgười thực hiện thay đổi: hoangpv13 (Phạm Văn Hoàng) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR theo file GUIDE đính kèm\n- Khai báo interface, BGP peer và policy trên SGP9102POP02 và PVN9103PEC02\n- Kiểm tra phiên BGP Established và số prefix nhận",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động thông thường",
+  "impact": "Không ảnh hưởng",
+  "service_impact": "Không ảnh hưởng dịch vụ",
+  "creator": "tuannd25 (Nguyễn Đức Tuấn)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "thangnv11 (Nguyễn Văn Thắng)",
+  "executor": "hoangpv13 (Phạm Văn Hoàng)",
+  "created_at": "19/10/2026 09:19:00",
+  "start_at": "24/10/2026 01:00:00",
+  "end_at": "24/10/2026 03:30:00",
+  "source_request": "SR_VN_20260922_1763390",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "SGP9102POP02",
+    "ip": "10.254.200.2"
+   },
+   {
+    "name": "PVN9103PEC02",
+    "ip": "10.254.31.2"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261023_171390333",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "24/10/2026 01:00:00",
+    "end_at": "24/10/2026 03:30:00"
+   },
+   {
+    "id": "WO_CR_20261023_171390334",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "24/10/2026 03:30:00",
+    "end_at": "24/10/2026 07:00:00"
+   }
+  ],
+  "task": "Khai báo kết nối quốc tế",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Không",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "21/10/2026 22:00:00",
+  "postcheck_done_at": "24/10/2026 03:10:00",
+  "first_time": true,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025638612": {
+  "cr_number": "CR_NORMAL_IP_20025638612",
+  "title": "[Manual] Cấu hình kênh truyền khách hàng Cục KTTV trên DC theo LLD ngày 10/9/2026",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Cấu hình kênh truyền khách hàng Cục KTTV trên DC theo LLD ngày 10/9/2026\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Cục Khí tượng Thủy văn thuê kênh truyền dữ liệu tới DC; cấu hình theo LLD đã duyệt ngày 10/9/2026\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n00h00 - 02h30 ngày 25/10/2026.\n    - Node mạng bị ảnh hưởng: Không\n    - Dịch vụ ảnh hưởng: không ảnh hưởng dịch vụ\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nHLC9206BGW31\nHLC9206BGW32\nHLC9106FWJ01\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: linhtt12 (Trần Thùy Linh) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: huycd (Cao Đức Huy)\nNgười thực hiện thay đổi: ducpm7 (Phạm Minh Đức) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR theo file GUIDE và LLD đính kèm\n- Khai báo VLAN, VRF trên BGW31/32 và policy trên FWJ01\n- Test thông kênh với khách hàng theo Formtest",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động thông thường",
+  "impact": "Không ảnh hưởng",
+  "service_impact": "Không ảnh hưởng dịch vụ",
+  "creator": "linhtt12 (Trần Thùy Linh)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "huycd (Cao Đức Huy)",
+  "executor": "ducpm7 (Phạm Minh Đức)",
+  "created_at": "20/10/2026 09:20:00",
+  "start_at": "25/10/2026 00:00:00",
+  "end_at": "25/10/2026 02:30:00",
+  "source_request": "SR_VN_20261008_1790211",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "HLC9206BGW31",
+    "ip": "10.60.249.42"
+   },
+   {
+    "name": "HLC9206BGW32",
+    "ip": "10.60.249.43"
+   },
+   {
+    "name": "HLC9106FWJ01",
+    "ip": "10.60.246.156"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261024_171390370",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "25/10/2026 00:00:00",
+    "end_at": "25/10/2026 02:30:00"
+   },
+   {
+    "id": "WO_CR_20261024_171390371",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "25/10/2026 02:30:00",
+    "end_at": "25/10/2026 07:00:00"
+   }
+  ],
+  "task": "Cấu hình kênh khách hàng",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Không",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "22/10/2026 21:00:00",
+  "postcheck_done_at": "25/10/2026 02:10:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025640213": {
+  "cr_number": "CR_NORMAL_IP_20025640213",
+  "title": "[VIPA+SAP] Khai báo định tuyến SMPPGW_Viettel_SMSC_Natcom trên PDL9103DCS01/02 và PDL9103BYP03/04 theo SR_VN_20260915_1744038",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[VIPA+SAP] Khai báo định tuyến SMPPGW_Viettel_SMSC_Natcom trên PDL9103DCS01/02 và PDL9103BYP03/04 theo SR_VN_20260915_1744038\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Theo yêu cầu SR_VN_20260915_1744038: bổ sung định tuyến cho kết nối SMPP giữa Viettel SMSC và Natcom\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n01h00 - 03h00 ngày 25/10/2026.\n    - Node mạng bị ảnh hưởng: Không\n    - Dịch vụ ảnh hưởng: không ảnh hưởng dịch vụ\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nPDL9103BYP04\nPDL9103DCS01\nPDL9103DCS02\nPDL9103BYP03\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: namnv80 (Nguyễn Văn Nam) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: huycd (Cao Đức Huy)\nNgười thực hiện thay đổi: VIPA (tự động) - Hệ thống VIPA · P.TĐHT TTVHKTTC giám sát\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR qua VIPA theo kịch bản đính kèm\n- Node mạng đã được cấu hình iptacacs trên VIPA\n- Node mạng đã test kết nối và test lệnh trên phần mềm VIPA, đảm bảo kết nối",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động thông thường",
+  "impact": "Không ảnh hưởng",
+  "service_impact": "Không ảnh hưởng dịch vụ",
+  "creator": "namnv80 (Nguyễn Văn Nam)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "huycd (Cao Đức Huy)",
+  "executor": "VIPA (tự động)",
+  "created_at": "20/10/2026 09:21:00",
+  "start_at": "25/10/2026 01:00:00",
+  "end_at": "25/10/2026 03:00:00",
+  "source_request": "SR_VN_20260915_1744038",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "PDL9103BYP04",
+    "ip": "10.61.251.246"
+   },
+   {
+    "name": "PDL9103DCS01",
+    "ip": "10.56.245.1"
+   },
+   {
+    "name": "PDL9103DCS02",
+    "ip": "10.56.245.2"
+   },
+   {
+    "name": "PDL9103BYP03",
+    "ip": "10.61.251.242"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261024_171390407",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "25/10/2026 01:00:00",
+    "end_at": "25/10/2026 03:00:00"
+   },
+   {
+    "id": "WO_CR_20261024_171390408",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "25/10/2026 03:00:00",
+    "end_at": "25/10/2026 07:00:00"
+   }
+  ],
+  "task": "Khai báo định tuyến",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "Hệ thống VIPA · P.TĐHT TTVHKTTC giám sát",
+  "service_impact_flag": "Không",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "22/10/2026 22:00:00",
+  "postcheck_done_at": "25/10/2026 02:40:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025646475": {
+  "cr_number": "CR_NORMAL_IP_20025646475",
+  "title": "[VIPA+SAP] Khai báo import NAS_PRI trên BGW HLA Cloud",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[VIPA+SAP] Khai báo import NAS_PRI trên BGW HLA Cloud\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Bổ sung import route NAS_PRI để thuê bao trên BGW HLA Cloud truy cập được hệ thống NAS\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n00h00 - 01h30 ngày 26/10/2026.\n    - Node mạng bị ảnh hưởng: Không\n    - Dịch vụ ảnh hưởng: không ảnh hưởng dịch vụ\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nHLA9103BGW01P1C01\nHLA9103BGW02P1C02\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: quanglv3 (Lê Văn Quang) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: huycd (Cao Đức Huy)\nNgười thực hiện thay đổi: VIPA (tự động) - Hệ thống VIPA · P.TĐHT TTVHKTTC giám sát\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR qua VIPA theo kịch bản đính kèm\n- Node mạng đã được cấu hình iptacacs trên VIPA\n- Kiểm tra bảng định tuyến VRF sau khai báo",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động thông thường",
+  "impact": "Không ảnh hưởng",
+  "service_impact": "Không ảnh hưởng dịch vụ",
+  "creator": "quanglv3 (Lê Văn Quang)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "huycd (Cao Đức Huy)",
+  "executor": "VIPA (tự động)",
+  "created_at": "21/10/2026 09:22:00",
+  "start_at": "26/10/2026 00:00:00",
+  "end_at": "26/10/2026 01:30:00",
+  "source_request": "SR_VN_20261009_1791873",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "HLA9103BGW01P1C01",
+    "ip": "10.80.25.133"
+   },
+   {
+    "name": "HLA9103BGW02P1C02",
+    "ip": "10.80.25.134"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261025_171390444",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "26/10/2026 00:00:00",
+    "end_at": "26/10/2026 01:30:00"
+   },
+   {
+    "id": "WO_CR_20261025_171390445",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "26/10/2026 01:30:00",
+    "end_at": "26/10/2026 07:00:00"
+   }
+  ],
+  "task": "Khai báo định tuyến",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "Hệ thống VIPA · P.TĐHT TTVHKTTC giám sát",
+  "service_impact_flag": "Không",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "23/10/2026 21:00:00",
+  "postcheck_done_at": "26/10/2026 01:10:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ },
+ "CR_NORMAL_IP_20025647046": {
+  "cr_number": "CR_NORMAL_IP_20025647046",
+  "title": "[VIPA+SAP] Khai báo route tĩnh tới SMPP trên Router VPN PDL9103VRT01/02",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[VIPA+SAP] Khai báo route tĩnh tới SMPP trên Router VPN PDL9103VRT01/02\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Theo chỉ đạo của lãnh đạo phòng\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n02h00 - 03h30 ngày 25/10/2026.\n    - Node mạng bị ảnh hưởng: Không\n    - Dịch vụ ảnh hưởng: không ảnh hưởng dịch vụ\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nPDL9103VRT01\nPDL9103VRT02\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: namnv80 (Nguyễn Văn Nam) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: thangnv11 (Nguyễn Văn Thắng)\nNgười thực hiện thay đổi: VIPA (tự động) - Hệ thống VIPA · P.TĐHT TTVHKTTC giám sát\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR qua VIPA theo kịch bản đính kèm\n- Node mạng đã test kết nối và test lệnh trên phần mềm VIPA",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động thông thường",
+  "impact": "Không ảnh hưởng",
+  "service_impact": "Không ảnh hưởng dịch vụ",
+  "creator": "namnv80 (Nguyễn Văn Nam)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "thangnv11 (Nguyễn Văn Thắng)",
+  "executor": "VIPA (tự động)",
+  "created_at": "21/10/2026 09:23:00",
+  "start_at": "25/10/2026 02:00:00",
+  "end_at": "25/10/2026 03:30:00",
+  "source_request": "SR_VN_20261010_1792540",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "CR_NORMAL_IP_20025640213",
+  "nodes": [
+   {
+    "name": "PDL9103VRT01",
+    "ip": "10.255.124.104"
+   },
+   {
+    "name": "PDL9103VRT02",
+    "ip": "10.255.124.105"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261024_171390481",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "25/10/2026 02:00:00",
+    "end_at": "25/10/2026 03:30:00"
+   },
+   {
+    "id": "WO_CR_20261024_171390482",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "25/10/2026 03:30:00",
+    "end_at": "25/10/2026 07:00:00"
+   }
+  ],
+  "task": "Khai báo định tuyến",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "Hệ thống VIPA · P.TĐHT TTVHKTTC giám sát",
+  "service_impact_flag": "Không",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "22/10/2026 23:00:00",
+  "postcheck_done_at": "25/10/2026 03:10:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": true,
+   "ecab_contact_assigned": "thangnv11 (Nguyễn Văn Thắng)"
+  }
+ },
+ "CR_NORMAL_IP_20025647395": {
+  "cr_number": "CR_NORMAL_IP_20025647395",
+  "title": "[Manual] Mở rộng VLAN hiện hữu sang hạ tầng HLC Cloud 3",
+  "description": "1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):\n[Manual] Mở rộng VLAN hiện hữu sang hạ tầng HLC Cloud 3\n\n2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):\n- Hạ tầng HLC Cloud 3 cần dùng các VLAN hiện hữu cho máy chủ di chuyển từ Cloud 1; mở rộng VLAN thay vì tạo mới để giữ nguyên địa chỉ IP\n\n3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):\n00h00 - 03h00 ngày 27/10/2026.\n    - Node mạng bị ảnh hưởng: Có thể nháy STP trên các VLAN mở rộng\n    - Dịch vụ ảnh hưởng: Có thể nháy STP < 30 giây\n    - Thay đổi sizing hệ thống: Không\n\n4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):\nHLC9106LEF03\nHLC9106LEF04\nHLC9106LEF17\nHLC9106LEF18\nHLC9106LEF19\nHLC9106LEF20\nHLC9106GOM03\nHLC9106GOM04\nHLC9106LEA39\nHLC9106LEA40\nHLC9106CSW01\nHLC9106CSW02\nHLC9106_CLOUD_NX93180_LEAF_21\n\n5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):\nNgười yêu cầu thay đổi: linhtt12 (Trần Thùy Linh) - Ban BO Truyền tải IP\nNgười thẩm định, Add MOP, Add WO: thangnv11 (Nguyễn Văn Thắng)\nNgười thực hiện thay đổi: quanglv3 (Lê Văn Quang) - P.TĐHT - TTVHKTTC\n- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện\n\n6. Cách thức thực hiện (How):\n- Thực hiện CR theo file MOP và GUIDE đính kèm\n- Mở rộng VLAN trên CSW01/02 trước, sau đó tới Leaf\n- Kiểm tra STP, MAC learning sau từng thiết bị",
+  "status": "Chờ CAB thẩm định",
+  "scope": "IP",
+  "cr_type": "Normal",
+  "process": "Quy trình tác động đặc biệt",
+  "impact": "Trung Bình",
+  "service_impact": "Có thể nháy STP < 30 giây",
+  "creator": "linhtt12 (Trần Thùy Linh)",
+  "unit": "TTIP_BOTD_VHKTTC_VTNET_MHM (Ban BO Truyền tải IP)",
+  "cab_user": "thangnv11 (Nguyễn Văn Thắng)",
+  "executor": "quanglv3 (Lê Văn Quang)",
+  "created_at": "22/10/2026 09:24:00",
+  "start_at": "27/10/2026 00:00:00",
+  "end_at": "27/10/2026 03:00:00",
+  "source_request": "SR_VN_20261011_1793015",
+  "country": "Việt Nam",
+  "province": "Thành phố Hà Nội",
+  "related_cr": "",
+  "nodes": [
+   {
+    "name": "HLC9106LEF03",
+    "ip": "10.205.195.3"
+   },
+   {
+    "name": "HLC9106LEF04",
+    "ip": "10.205.195.4"
+   },
+   {
+    "name": "HLC9106LEF17",
+    "ip": "10.205.195.17"
+   },
+   {
+    "name": "HLC9106LEF18",
+    "ip": "10.205.195.18"
+   },
+   {
+    "name": "HLC9106LEF19",
+    "ip": "10.205.195.19"
+   },
+   {
+    "name": "HLC9106LEF20",
+    "ip": "10.205.195.20"
+   },
+   {
+    "name": "HLC9106GOM03",
+    "ip": "10.205.195.27"
+   },
+   {
+    "name": "HLC9106GOM04",
+    "ip": "10.205.195.28"
+   },
+   {
+    "name": "HLC9106LEA39",
+    "ip": "10.60.246.14"
+   },
+   {
+    "name": "HLC9106LEA40",
+    "ip": "10.60.246.15"
+   },
+   {
+    "name": "HLC9106CSW01",
+    "ip": "10.240.145.248"
+   },
+   {
+    "name": "HLC9106CSW02",
+    "ip": "10.240.145.247"
+   }
+  ],
+  "workorders": [
+   {
+    "id": "WO_CR_20261026_171390518",
+    "type": "VTNET_WO TDHT thực hiện tác động",
+    "group": "CD_BOIP_TACDONG",
+    "status": "Chờ thực hiện",
+    "start_at": "27/10/2026 00:00:00",
+    "end_at": "27/10/2026 03:00:00"
+   },
+   {
+    "id": "WO_CR_20261026_171390519",
+    "type": "VTNET_WO TDHT test dịch vụ sau tác động",
+    "group": "CD_TDHT_TEST",
+    "status": "Chờ thực hiện",
+    "start_at": "27/10/2026 03:00:00",
+    "end_at": "27/10/2026 07:00:00"
+   }
+  ],
+  "task": "Mở rộng VLAN",
+  "impact_type": "Đêm [00:00:00 - 04:30:00]",
+  "executor_unit": "P.TĐHT - TTVHKTTC",
+  "service_impact_flag": "Có",
+  "actual_start_at": "",
+  "actual_end_at": "",
+  "schedulable_at": "24/10/2026 21:00:00",
+  "postcheck_done_at": "27/10/2026 02:40:00",
+  "first_time": false,
+  "lab_verified": null,
+  "safeguards": {
+   "uses_uctt_resources": false,
+   "has_wo_for_central_station": false,
+   "changes_dba_uctt_plan": false,
+   "changes_device_location": false,
+   "changes_ip_addressing": false,
+   "changes_rack_info": false,
+   "changes_sizing": false,
+   "has_signed_planning_doc": false,
+   "openstack_impacts": [],
+   "is_mandatory_success_cr": false,
+   "ecab_contact_assigned": null
+  }
+ }
+}

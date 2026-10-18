@@ -47,3 +47,24 @@ def test_mop_template_parses_without_errors():
     assert "HLC9106LEA58" in {node["name"] for node in result["declared_nodes"]}
     # The unfilled template is readable, but must retain its incomplete findings.
     assert any(finding["code"] == "INCOMPLETE_STEP" for finding in result["findings"])
+
+
+def test_node_sheet_title_and_hint_row_are_not_nodes_and_mop_code_follows_its_header(tmp_path):
+    """Real MOPs title the node sheet "1.2. Node mạng ảnh hưởng", add a hint row under the header and
+    put the MOP name under "Tên MOP" without a "Mã MOP" column."""
+    import openpyxl
+    source = next(p for p in TEMPLATES_DIR.iterdir() if "mop.xlsx" in p.name.lower())
+    book = openpyxl.load_workbook(source)
+    nodes = next(s for s in book if s.title.strip().lower() == "affected nodes")
+    nodes["A1"] = "1.2. Node mạng ảnh hưởng"
+    nodes["C4"] = "Tên node mạng/IP node mạng/Đường dẫn vào 1 phần mềm"
+    info = book["MOP info"]
+    info["E3"], info["E4"] = None, None
+    info["F4"] = "VNM.BO.TEST.CODE FROM TEN MOP"
+    target = tmp_path / "MOP.xlsx"
+    book.save(target)
+    result = parse_mop(target)
+    names = [node["name"] for node in result["declared_nodes"]]
+    assert len(names) == 6 and "HLC9206FPR01" in names
+    assert not any(name.isdigit() or "node" in name.lower() or name.upper().startswith(("STT", "DANH SÁCH")) for name in names)
+    assert result["mop_code"] == "VNM.BO.TEST.CODE FROM TEN MOP"

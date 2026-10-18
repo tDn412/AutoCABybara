@@ -168,6 +168,8 @@ class DeterministicCABEngine:
             else:
                 passed.append("RULE-GEN-03 (Tác động ban ngày trên thiết bị đã cô lập không tải)")
                 recs.append("Lưu ý: CR thực hiện ban ngày trên node mạng đã cô lập không tải.")
+        else:
+            passed.append(f"RULE-GEN-03 (Bắt đầu lúc {t1.strftime('%H:%M')}, ngoài khung ban ngày 05:00–23:00)")
 
     # --------------------------------------------------------------------------
     # 3. KIỂM TRA KHUNG GIỜ GIỚI NGHIÊM (CURFEW & CUTOFF)
@@ -340,42 +342,34 @@ class DeterministicCABEngine:
     def _check_concurrency_and_blast_radius(
         cls, req: CREvaluationRequest, violations: List[RuleViolation], passed: List[str]
     ):
-        if req.total_nodes_in_region > 0:
-            ratio = (req.concurrent_nodes_in_region / req.total_nodes_in_region) * 100.0
-
-            # Đối với AGG, CT: < 10%
-            if req.domain == DomainType.IP_BROADBAND and any(
-                term in n.upper() for n in req.target_nodes for term in ("AGG", "CT")
-            ):
-                if ratio >= 10.0:
-                    violations.append(
-                        RuleViolation(
-                            rule_id="RULE-CONCURRENCY-AGG-CT",
-                            severity=RuleSeverity.BLOCKING,
-                            message=f"Tác động đồng thời node AGG, CT vượt quá 10% tổng số node trong khu vực ({ratio:.1f}% >= 10.0%)!",
-                            evidence=f"Tác động {req.concurrent_nodes_in_region}/{req.total_nodes_in_region} nodes tại khu vực {req.target_region}",
-                            regulatory_ref="Phụ lục III, Mục 4, STT 11",
-                        )
+        # Decide applicability before reading the region counts: they are only needed for AGG/CT or BSC/RNC changes.
+        scopes = []
+        if req.domain == DomainType.IP_BROADBAND and any(
+            term in n.upper() for n in req.target_nodes for term in ("AGG", "CT")
+        ):
+            scopes.append(("RULE-CONCURRENCY-AGG-CT", "Tác động đồng thời node AGG, CT vượt quá 10% tổng số node trong khu vực",
+                           "Phụ lục III, Mục 4, STT 11", "AGG/CT"))
+        if req.domain == DomainType.WIRELESS and any(
+            term in n.upper() for n in req.target_nodes for term in ("BSC", "RNC")
+        ):
+            scopes.append(("RULE-CONCURRENCY-WIRELESS-BSC", "Tác động tham số BSC/RNC tại một thời điểm vượt quá 10% số node trong khu vực phục vụ",
+                           "Phụ lục III, Mục 6, STT 5", "BSC/RNC"))
+        if not scopes or req.total_nodes_in_region <= 0:
+            return
+        ratio = (req.concurrent_nodes_in_region / req.total_nodes_in_region) * 100.0
+        for rule_id, message, ref, label in scopes:
+            if ratio >= 10.0:
+                violations.append(
+                    RuleViolation(
+                        rule_id=rule_id,
+                        severity=RuleSeverity.BLOCKING,
+                        message=f"{message} ({ratio:.1f}% >= 10.0%)!",
+                        evidence=f"Tác động {req.concurrent_nodes_in_region}/{req.total_nodes_in_region} nodes tại khu vực {req.target_region}",
+                        regulatory_ref=ref,
                     )
-                else:
-                    passed.append(f"RULE-CONCURRENCY-AGG-CT (Tỷ lệ đồng thời {ratio:.1f}% < 10%)")
-
-            # Đối với Vô tuyến BSC/RNC: < 10%
-            if req.domain == DomainType.WIRELESS and any(
-                term in n.upper() for n in req.target_nodes for term in ("BSC", "RNC")
-            ):
-                if ratio >= 10.0:
-                    violations.append(
-                        RuleViolation(
-                            rule_id="RULE-CONCURRENCY-WIRELESS-BSC",
-                            severity=RuleSeverity.BLOCKING,
-                            message=f"Tác động tham số BSC/RNC tại một thời điểm vượt quá 10% số node trong khu vực phục vụ ({ratio:.1f}% >= 10.0%)!",
-                            evidence=f"Tác động {req.concurrent_nodes_in_region}/{req.total_nodes_in_region} nodes tại khu vực {req.target_region}",
-                            regulatory_ref="Phụ lục III, Mục 6, STT 5",
-                        )
-                    )
-                else:
-                    passed.append(f"RULE-CONCURRENCY-WIRELESS-BSC (Tỷ lệ đồng thời {ratio:.1f}% < 10%)")
+                )
+            else:
+                passed.append(f"{rule_id} (Tỷ lệ đồng thời {label} {ratio:.1f}% < 10%)")
 
     # --------------------------------------------------------------------------
     # 6. KIỂM TRA QUY TẮC CẶP DỰ PHÒNG ACTIVE / STANDBY

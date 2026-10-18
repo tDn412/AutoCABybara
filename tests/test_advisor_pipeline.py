@@ -55,7 +55,7 @@ def test_policy_citations_match_source_and_change_with_document(tmp_path):
 @pytest.mark.parametrize('code,expected',[ (503,3),(429,3),(401,1),(403,1)])
 def test_llm_retry_is_bounded_and_auth_errors_are_not_retried(monkeypatch,code,expected):
     calls=[];logs=[]
-    monkeypatch.setattr('app.advisor.llm.time.sleep',lambda _:None)
+    monkeypatch.setattr('app.llm.gateway.time.sleep',lambda _:None)
     def handle(request):
         calls.append(request)
         return httpx.Response(code,json={'error':'provider error'})
@@ -77,7 +77,7 @@ def test_summary_discards_unknown_citations_and_nonmatching_quotes(monkeypatch):
 
 def test_llm_timeout_retries_without_discarding_error_context(monkeypatch):
     calls=[];logs=[]
-    monkeypatch.setattr('app.advisor.llm.time.sleep',lambda _:None)
+    monkeypatch.setattr('app.llm.gateway.time.sleep',lambda _:None)
     def handle(request):
         calls.append(request)
         raise httpx.ReadTimeout('provider timeout',request=request)

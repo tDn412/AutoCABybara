@@ -224,7 +224,7 @@ def test_chat_retries_stalled_and_failed_calls_with_a_slightly_different_request
     from app.advisor import decision_opinion as d
     monkeypatch.setenv("LLM_MODEL_NAME", "m")
     monkeypatch.setenv("LLM_API_KEY", "k")
-    monkeypatch.setattr(d.time, "sleep", lambda s: None)
+    monkeypatch.setattr("app.llm.gateway.time.sleep", lambda s: None)
     seen = []
 
     def handler(request):
@@ -249,3 +249,41 @@ def test_file_name_in_test_text_and_generic_running_config_do_not_count():
     got = codes(analyze(steps, None, [], None, "##### FILE ADD ROUTE 10.50.0.0-16.Formtest.xlsx\nI2=Ping and login to http://voffice.viettel.vn/"))
     assert "XCHK-TEST-NOT-ABOUT-CHANGE" in got                 # the file name is a header, not test content
     assert "XCHK-AFTER-VRF" in got                              # default-table change, but the only prefix check looks at vrf CORE
+
+
+def test_rollback_that_repeats_the_change_is_blocking():
+    steps = [step("change", "N4", "no ip route 10.1.0.0/16 Vlan1 1.1.1.1", source="Execute!E5"),
+             step("rollback", "N4", "no ip route 10.1.0.0/16 Vlan1 1.1.1.1", source="Execute!L5")]
+    found = [f for f in analyze(steps) if f.code.startswith("XCHK-ROLLBACK")]
+    assert [(f.code, f.severity) for f in found] == [("XCHK-ROLLBACK-REPEATS-CHANGE", "ERROR")]
+    assert "ip route 10.1.0.0/16 vlan1 1.1.1.1" in found[0].detail and found[0].refs == ("Execute!E5", "Execute!L5")
+    # re-entering a container in the rollback (interface X, then its own sub-commands) is normal, not a repeat
+    steps = [step("change", "N4", "interface Ethernet1/1"), step("rollback", "N4", "interface Ethernet1/1")]
+    assert "XCHK-ROLLBACK-REPEATS-CHANGE" not in codes(analyze(steps))
+
+
+def test_wrong_vrf_is_one_finding_at_the_context_line_and_names_the_likely_typo():
+    steps = [step("before", "N5", f"show ip route 10.6.{i}.0/24 vrf APP_T6", source=f"Execute!E{i}") for i in range(2)]
+    steps += [step("change", "N5", "vrf context APP_T5", source="Execute!E10", uid="ctx")]
+    steps += [step("change", "N5", f"no ip route 10.6.{i}.0/24 Vlan1 1.1.1.1", source=f"Execute!E1{i + 1}") for i in range(2)]
+    steps += [step("change", "N5", "end"), step("rollback", "N5", "ip route 10.6.0.0/24 Vlan1 1.1.1.1")]
+    steps += [step("after", "N5", f"show ip route 10.6.{i}.0/24 vrf APP_T6", source=f"Execute!E2{i}") for i in range(2)]
+    found = [f for f in analyze(steps) if f.code == "XCHK-AFTER-VRF"]
+    assert len(found) == 1 and found[0].step_uid == "ctx" and found[0].refs[0] == "Execute!E10"
+    assert "APP_T5 ↔ APP_T6" in found[0].title and "10.6.0.0/24, 10.6.1.0/24" in found[0].detail
+    # a different VRF that is not a near name is still reported, without the typo claim
+    steps[2] = step("change", "N5", "vrf context OTHER", source="Execute!E10", uid="ctx")
+    found = [f for f in analyze(steps) if f.code == "XCHK-AFTER-VRF"]
+    assert len(found) == 1 and "gõ nhầm" not in found[0].title
+
+
+def test_moving_gateway_idc_cr_points_at_the_wrong_vrf_cell_and_the_repeated_rollback():
+    folder = Path(__file__).resolve().parents[2] / "cab-assistant" / "CR_NORMAL_IP_20025404408"
+    if not folder.is_dir():
+        pytest.skip("sample CR folder missing")
+    mop = load_bundle(folder)["mop"]
+    found = analyze(mop["steps"], mop["declared_nodes"])
+    vrf = [f for f in found if f.code == "XCHK-AFTER-VRF"]
+    assert len(vrf) == 1 and vrf[0].refs[0] == "Execute!E143" and "VRF_APP_BSS_T5_PRI ↔ VRF_APP_BSS_T6_PRI" in vrf[0].title
+    repeats = [f for f in found if f.code == "XCHK-ROLLBACK-REPEATS-CHANGE"]
+    assert {f.refs for f in repeats} == {(f"Execute!E{r}", f"Execute!L{r}") for r in (144, 145, 146, 147)}

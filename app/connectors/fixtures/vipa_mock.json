@@ -1,0 +1,1010 @@
+{
+ "source": "VIPA (dữ liệu demo)",
+ "existing_config": {
+  "HLC9106.IT.C3172.CSW01": [
+   "ip route 10.60.170.0/24 10.60.140.2 name APP_BSS_VBI",
+   "ip route 10.60.171.0/24 10.60.140.2 name APP_BSS_VBI",
+   "ip route 10.60.172.0/24 10.60.140.2 name APP_BSS_VBI",
+   "ip route 10.60.173.0/24 10.60.140.2 name APP_BSS_VBI",
+   "vrf context VRF_APP_BSS\n  ip prefix-list VRF_APP_BSS_STATIC permit 10.60.170.0/24 le 32",
+   "vrf context VRF_APP_BSS\n  ip prefix-list VRF_APP_BSS_STATIC permit 10.60.171.0/24 le 32",
+   "vrf context VRF_APP_BSS\n  ip prefix-list VRF_APP_BSS_STATIC permit 10.60.172.0/24 le 32",
+   "vrf context VRF_APP_BSS\n  ip prefix-list VRF_APP_BSS_STATIC permit 10.60.173.0/24 le 32"
+  ],
+  "HLC9106.IT.C3172.CSW02": [
+   "ip route 10.60.170.0/24 10.60.140.6 name APP_BSS_VBI",
+   "ip route 10.60.171.0/24 10.60.140.6 name APP_BSS_VBI",
+   "ip route 10.60.172.0/24 10.60.140.6 name APP_BSS_VBI",
+   "ip route 10.60.173.0/24 10.60.140.6 name APP_BSS_VBI",
+   "vrf context VRF_APP_BSS\n  ip prefix-list VRF_APP_BSS_STATIC permit 10.60.170.0/24 le 32",
+   "vrf context VRF_APP_BSS\n  ip prefix-list VRF_APP_BSS_STATIC permit 10.60.171.0/24 le 32",
+   "vrf context VRF_APP_BSS\n  ip prefix-list VRF_APP_BSS_STATIC permit 10.60.172.0/24 le 32",
+   "vrf context VRF_APP_BSS\n  ip prefix-list VRF_APP_BSS_STATIC permit 10.60.173.0/24 le 32"
+  ],
+  "HLC9106SVI03": [
+   "ip route 10.60.170.0/24 Vlan3021 10.29.88.145 name APP_BSS_T6 tag 12345",
+   "ip route 10.60.171.0/24 Vlan3021 10.29.88.145 name APP_BSS_T6 tag 12345",
+   "ip route 10.60.172.0/24 Vlan3021 10.29.88.145 name APP_BSS_T6 tag 12345",
+   "ip route 10.60.173.0/24 Vlan3021 10.29.88.145 name APP_BSS_T6 tag 12345",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106SVI04": [
+   "ip route 10.60.170.0/24 Vlan3021 10.29.88.145 name APP_BSS_T6 tag 12345",
+   "ip route 10.60.171.0/24 Vlan3021 10.29.88.145 name APP_BSS_T6 tag 12345",
+   "ip route 10.60.172.0/24 Vlan3021 10.29.88.145 name APP_BSS_T6 tag 12345",
+   "ip route 10.60.173.0/24 Vlan3021 10.29.88.145 name APP_BSS_T6 tag 12345",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF23": [
+   "interface Ethernet1/51\n  switchport",
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF24": [
+   "interface Ethernet1/51\n  switchport",
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206BYP01": [
+   "ip route-static vpn-instance VRF_APP_DB_BSS_T6_PRI 10.60.170.0 24 Vlan-interface3023 10.29.88.164",
+   "ip route-static vpn-instance VRF_APP_DB_BSS_T6_PRI 10.60.171.0 24 Vlan-interface3023 10.29.88.164",
+   "ip route-static vpn-instance VRF_APP_DB_BSS_T6_PRI 10.60.172.0 24 Vlan-interface3023 10.29.88.164",
+   "ip route-static vpn-instance VRF_APP_DB_BSS_T6_PRI 10.60.173.0 24 Vlan-interface3023 10.29.88.164"
+  ],
+  "HLC9306LEA02": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA03": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA65": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA13": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9102LEA06": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA16": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA07": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206BGW02": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206BGW21": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9105LEA53": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA09": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9105LEA54": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA01": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA06": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA04": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA12": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA64": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA66": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA11": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA10": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA14": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA15": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA08": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9306LEA05": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA63": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9102LEA07": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF18": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF12": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF35": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206BGW31": [
+   "interface Vlan242\n  shutdown",
+   "interface Vlan3900\n  shutdown",
+   "interface Vlan3900\n  ip redirects",
+   "interface Vlan3900\n  ipv6 redirects",
+   "interface port-channel56.69\n  shutdown",
+   "interface Vlan157\n  shutdown",
+   "interface Vlan157\n  ip redirects",
+   "interface Vlan157\n  ipv6 redirects",
+   "interface Vlan158\n  shutdown",
+   "interface Vlan158\n  ip redirects",
+   "interface Vlan158\n  ipv6 redirects"
+  ],
+  "HLC9207LEA02": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA49": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA19": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA56": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA34": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA33": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA80": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA46": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA04": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA03": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA01": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA58": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF11": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA32": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF36": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA50": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA57": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA20": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA42": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF25": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF26": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA35": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF17": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF02": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA36": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA57": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206BGW32": [
+   "interface Vlan242\n  shutdown",
+   "interface Vlan3900\n  shutdown",
+   "interface Vlan3900\n  ip redirects",
+   "interface Vlan3900\n  ipv6 redirects",
+   "interface port-channel56.69\n  shutdown",
+   "interface Vlan157\n  shutdown",
+   "interface Vlan157\n  ip redirects",
+   "interface Vlan157\n  ipv6 redirects",
+   "interface Vlan158\n  shutdown",
+   "interface Vlan158\n  ip redirects",
+   "interface Vlan158\n  ipv6 redirects"
+  ],
+  "HLC9106LEA79": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF07": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA58": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA55": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA31": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA41": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA45": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF08": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF01": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF04": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA18": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA39": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA17": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA84": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA83": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA13": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA53": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA48": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA50": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF16": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF15": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA08": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA07": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA27": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA49": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA45": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA78": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA56": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA76": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA23": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF03": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA14": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA54": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA28": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF31": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF32": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA52": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA74": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA77": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA55": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA47": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA26": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA73": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA51": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA25": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA46": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA24": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA40": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA75": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA29": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA47": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF28": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA38": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA59": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA61": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA12": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA37": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA16": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA85": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA38": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF14": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA06": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA62": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA51": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA60": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA15": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA40": [
+   "interface Vlan242\n  shutdown",
+   "interface Vlan3701\n  ip redirects",
+   "interface Vlan3701\n  ipv6 redirects",
+   "interface Vlan3701\n  shutdown",
+   "interface Vlan602\n  ip redirects",
+   "interface Vlan602\n  ipv6 redirects",
+   "interface Vlan602\n  shutdown",
+   "interface Vlan593\n  ip redirects",
+   "interface Vlan593\n  ipv6 redirects",
+   "interface Vlan593\n  shutdown"
+  ],
+  "HLC9207LEA10": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA09": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA05": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA44": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA11": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA52": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF22": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA86": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA39": [
+   "interface Vlan242\n  shutdown",
+   "interface Vlan3701\n  ip redirects",
+   "interface Vlan3701\n  ipv6 redirects",
+   "interface Vlan3701\n  shutdown",
+   "interface Vlan602\n  ip redirects",
+   "interface Vlan602\n  ipv6 redirects",
+   "interface Vlan602\n  shutdown",
+   "interface Vlan593\n  ip redirects",
+   "interface Vlan593\n  ipv6 redirects",
+   "interface Vlan593\n  shutdown"
+  ],
+  "HLC9207LEA43": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF30": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA59": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA60": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF10": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEA37": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF13": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA30": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF21": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF09": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF27": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9206LEF29": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9207LEA48": [
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9102GOM01": [
+   "ip route-static vpn-instance VRF_PRIVATE_DB 10.60.7.0 25 Route-Aggregation16 10.210.46.70",
+   "ip route-static vpn-instance VRF_PRIVATE_DB 10.60.7.0 25 Route-Aggregation17 10.210.46.74 preference 70"
+  ],
+  "HLC9106LEF18": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown",
+   "interface nve1\n  member vni 11750890",
+   "interface nve1\n  vni 11750890 l2",
+   "interface nve1\n  vlan 602",
+   "interface nve1\n  interface Vlan602",
+   "interface Vlan3701\n  ip redirects",
+   "interface Vlan3701\n  ipv6 redirects",
+   "interface Vlan3701\n  shutdown",
+   "interface Vlan602\n  ip redirects",
+   "interface Vlan602\n  ipv6 redirects",
+   "interface Vlan602\n  shutdown",
+   "interface Vlan593\n  ip redirects",
+   "interface Vlan593\n  ipv6 redirects",
+   "interface Vlan593\n  shutdown"
+  ],
+  "HLC9105BGW04": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF13": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF10": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9105BGW03": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF08": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9205LEA01": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF06": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF14": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF11": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9105BGW02": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9105LSV02": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9205LEA02": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF02": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF05": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF03": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown",
+   "interface nve1\n  member vni 11820200",
+   "interface nve1\n  vni 11820200 l2",
+   "interface nve1\n  vlan 200",
+   "interface nve1\n  interface Vlan200",
+   "interface Vlan200\n  ip redirects",
+   "interface Vlan200\n  ipv6 redirects",
+   "interface Vlan200\n  shutdown"
+  ],
+  "HLC9105LSV01": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF21": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF22": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF01": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF04": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown",
+   "interface nve1\n  member vni 11820200",
+   "interface nve1\n  vni 11820200 l2",
+   "interface nve1\n  vlan 200",
+   "interface nve1\n  interface Vlan200",
+   "interface Vlan200\n  ip redirects",
+   "interface Vlan200\n  ipv6 redirects",
+   "interface Vlan200\n  shutdown"
+  ],
+  "HLC9106LEF07": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF19": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown",
+   "interface nve1\n  member vni 11750890",
+   "interface nve1\n  vni 11750890 l2",
+   "interface nve1\n  vlan 602",
+   "interface nve1\n  interface Vlan602",
+   "interface Vlan3701\n  ip redirects",
+   "interface Vlan3701\n  ipv6 redirects",
+   "interface Vlan3701\n  shutdown",
+   "interface Vlan602\n  ip redirects",
+   "interface Vlan602\n  ipv6 redirects",
+   "interface Vlan602\n  shutdown"
+  ],
+  "HLC9106LEF16": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF09": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF12": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF17": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown",
+   "interface nve1\n  member vni 11750890",
+   "interface nve1\n  vni 11750890 l2",
+   "interface nve1\n  vlan 602",
+   "interface nve1\n  interface Vlan602",
+   "interface Vlan3701\n  ip redirects",
+   "interface Vlan3701\n  ipv6 redirects",
+   "interface Vlan3701\n  shutdown",
+   "interface Vlan602\n  ip redirects",
+   "interface Vlan602\n  ipv6 redirects",
+   "interface Vlan602\n  shutdown",
+   "interface Vlan593\n  ip redirects",
+   "interface Vlan593\n  ipv6 redirects",
+   "interface Vlan593\n  shutdown"
+  ],
+  "HLC9105BGW01": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF15": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown"
+  ],
+  "HLC9106LEF20": [
+   "interface Vlan291\n  ip redirects",
+   "interface Vlan291\n  ipv6 redirects",
+   "interface Vlan291\n  shutdown",
+   "interface Vlan242\n  ip redirects",
+   "interface Vlan242\n  ipv6 redirects",
+   "interface Vlan242\n  shutdown",
+   "interface nve1\n  member vni 11750890",
+   "interface nve1\n  vni 11750890 l2",
+   "interface nve1\n  vlan 602",
+   "interface nve1\n  interface Vlan602",
+   "interface Vlan3701\n  ip redirects",
+   "interface Vlan3701\n  ipv6 redirects",
+   "interface Vlan3701\n  shutdown",
+   "interface Vlan602\n  ip redirects",
+   "interface Vlan602\n  ipv6 redirects",
+   "interface Vlan602\n  shutdown"
+  ],
+  "HLC9106.BCCS2.DB.ASW01": [
+   "interface port-channel2\n  switchport access vlan 150",
+   "interface port-channel2\n  shutdown",
+   "interface Ethernet1/1\n  shutdown",
+   "interface port-channel14\n  switchport access vlan 150",
+   "interface port-channel14\n  shutdown",
+   "interface Ethernet1/7\n  shutdown",
+   "interface port-channel24\n  switchport access vlan 150",
+   "interface port-channel24\n  shutdown",
+   "interface Ethernet1/12\n  shutdown",
+   "interface port-channel5\n  switchport access vlan 602",
+   "interface port-channel5\n  shutdown",
+   "interface Ethernet1/16\n  shutdown"
+  ],
+  "HLC9106.BCCS2.DB.ASW02": [
+   "interface port-channel2\n  switchport access vlan 150",
+   "interface port-channel2\n  shutdown",
+   "interface Ethernet1/1\n  shutdown",
+   "interface port-channel14\n  switchport access vlan 150",
+   "interface port-channel14\n  shutdown",
+   "interface Ethernet1/7\n  shutdown",
+   "interface port-channel24\n  switchport access vlan 150",
+   "interface port-channel24\n  shutdown",
+   "interface Ethernet1/12\n  shutdown",
+   "interface port-channel5\n  switchport access vlan 602",
+   "interface port-channel5\n  shutdown",
+   "interface Ethernet1/16\n  shutdown"
+  ],
+  "HLC9106_CLOUD_NX93180_LEAF_37": [
+   "interface Ethernet1/9\n  shutdown",
+   "interface Ethernet1/11\n  shutdown",
+   "interface Ethernet1/33\n  shutdown",
+   "interface Ethernet1/34\n  shutdown"
+  ],
+  "HLC9106_CLOUD_NX93180_LEAF_38": [
+   "interface Ethernet1/9\n  shutdown",
+   "interface Ethernet1/11\n  shutdown",
+   "interface Ethernet1/33\n  shutdown",
+   "interface Ethernet1/34\n  shutdown"
+  ],
+  "HLC9106_CLOUD_NX93180_LEAF_39": [
+   "interface Ethernet1/11\n  shutdown",
+   "interface Ethernet1/12\n  shutdown",
+   "interface Ethernet1/13\n  shutdown",
+   "interface Ethernet1/14\n  shutdown"
+  ],
+  "HLC9106_CLOUD_NX93180_LEAF_40": [
+   "interface Ethernet1/11\n  shutdown",
+   "interface Ethernet1/12\n  shutdown",
+   "interface Ethernet1/13\n  shutdown",
+   "interface Ethernet1/14\n  shutdown"
+  ],
+  "HLC9106.BCCS2.MNG.ASW0102": [
+   "interface GigabitEthernet1/0/9\n  shutdown",
+   "interface GigabitEthernet2/0/9\n  shutdown",
+   "interface GigabitEthernet1/0/12\n  shutdown",
+   "interface GigabitEthernet2/0/11\n  shutdown"
+  ],
+  "PVN9105VAS01": [
+   "interface port-channel54.703\n  shutdown",
+   "interface Vlan709\n  shutdown",
+   "interface port-channel52.703\n  shutdown"
+  ],
+  "PVN9105VAS02": [
+   "interface port-channel54.703\n  shutdown",
+   "interface Vlan709\n  shutdown",
+   "interface port-channel52.703\n  shutdown"
+  ],
+  "PVN9103INT01": [
+   "interface port-channel13.703\n  shutdown",
+   "interface Vlan702\n  shutdown",
+   "interface Vlan709\n  shutdown"
+  ],
+  "PVN9103INT02": [
+   "interface port-channel13.703\n  shutdown",
+   "interface Vlan702\n  shutdown",
+   "interface Vlan709\n  shutdown"
+  ],
+  "HLC9105CGT07": [
+   "set services service-set CGNAT_CD_01 syslog source-address 10.0.243.177",
+   "set services service-set CGNAT_CD_01 syslog stream SYSLOG_CGNAT",
+   "set services service-set CGNAT_CD_02 syslog source-address 10.0.243.177",
+   "set services service-set CGNAT_CD_02 syslog stream SYSLOG_CGNAT"
+  ],
+  "HLC9105CGT08": [
+   "set services service-set CGNAT_CD_01 syslog source-address 10.0.243.185",
+   "set services service-set CGNAT_CD_01 syslog stream SYSLOG_CGNAT",
+   "set services service-set CGNAT_CD_02 syslog source-address 10.0.243.185",
+   "set services service-set CGNAT_CD_02 syslog stream SYSLOG_CGNAT"
+  ],
+  "HLC9105CGT17": [
+   "set services service-set CGNAT_CD_01 syslog source-address 10.0.245.193",
+   "set services service-set CGNAT_CD_01 syslog stream SYSLOG_CGNAT",
+   "set services service-set CGNAT_CD_02 syslog source-address 10.0.245.193",
+   "set services service-set CGNAT_CD_02 syslog stream SYSLOG_CGNAT"
+  ],
+  "HLC9105CGT18": [
+   "set services service-set CGNAT_CD_01 syslog source-address 10.0.245.201",
+   "set services service-set CGNAT_CD_01 syslog stream SYSLOG_CGNAT"
+  ],
+  "PDL9202CGT05": [
+   "set services service-set CGNAT_CD_01 syslog source-address 10.0.245.209",
+   "set services service-set CGNAT_CD_01 syslog stream SYSLOG_CGNAT",
+   "set services service-set CGNAT_CD_02 syslog source-address 10.0.245.209",
+   "set services service-set CGNAT_CD_02 syslog stream SYSLOG_CGNAT"
+  ],
+  "PDL9103DCS01": [
+   "ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1",
+   "ip route 10.136.0.0/16 Vlan910 10.240.242.10 name DCN_KV1"
+  ],
+  "PDL9103DCS02": [
+   "ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1",
+   "ip route 10.136.0.0/16 Vlan910 10.240.242.14 name DCN_KV1"
+  ],
+  "PDL9103BYP03": [
+   "ip route 10.136.0.0/16 Vlan56 10.207.245.65",
+   "ip route 10.136.0.0/16 Vlan917 10.240.242.65"
+  ],
+  "PDL9103BYP04": [
+   "ip route 10.136.0.0/16 Vlan56 10.207.245.133",
+   "ip route 10.136.0.0/16 Vlan917 10.240.242.69"
+  ],
+  "HLC9105PED03": [
+   "set system syslog file messages explicit-priority",
+   "set event-options policy disable_ifd_mq_xm_ea_mpcs",
+   "set event-options policy disable_ifd_mq_xm_ea_mpcs_misc",
+   "set event-options event-script file disable_ifd_mq_xm_ea_mpcs.slax",
+   "set system syslog file messages-disable-pfe-script",
+   "set interface xe-1/0/0 disable",
+   "set interface xe-1/0/1 disable",
+   "set interface xe-1/0/2 disable",
+   "set interface xe-1/0/3 disable",
+   "set interface xe-1/0/4 disable",
+   "set interface xe-1/0/5 disable",
+   "set interface xe-11/0/0 disable",
+   "set interface xe-11/0/1 disable",
+   "set interface xe-11/0/2 disable",
+   "set interface xe-11/0/3 disable",
+   "set interface xe-11/0/4 disable",
+   "set interface xe-11/0/5 disable",
+   "set interface xe-1/3/7 disable",
+   "set interface ge-2/3/7 disable",
+   "set interface ge-4/0/0 disable",
+   "set interface ge-4/0/1 disable",
+   "set interface xe-11/3/7 disable",
+   "set interface ge-12/3/7 disable",
+   "set interface xe-1/0/6 disable",
+   "set interface xe-1/0/7 disable",
+   "set interface xe-1/1/0 disable",
+   "set interface xe-1/1/1 disable",
+   "set interface xe-1/1/2 disable",
+   "set interface xe-1/1/3 disable",
+   "set interface xe-1/1/4 disable",
+   "set interface xe-1/1/5 disable",
+   "set interface xe-1/1/6 disable",
+   "set interface xe-1/1/7 disable",
+   "set interface xe-1/2/0 disable",
+   "set interface xe-1/2/1 disable",
+   "set interface xe-1/2/2 disable",
+   "set interface xe-1/2/3 disable",
+   "set interface xe-1/2/4 disable",
+   "set interface xe-1/2/5 disable",
+   "set interface xe-1/2/6 disable"
+  ],
+  "SGP9102POP02": [
+   "interface TenGigE0/6/0/4"
+  ]
+ }
+}

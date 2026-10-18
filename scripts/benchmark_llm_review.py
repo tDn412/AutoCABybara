@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app.advisor import decision_opinion as d  # noqa: E402
+from app.advisor import opinion_experiments as experiments  # noqa: E402
 
 
 def run(strategy, folder):
@@ -23,11 +24,11 @@ def run(strategy, folder):
     if strategy == "global":
         result = d.ask(d.render_sources(folder)); result.update(strategy="global", calls=1)
     elif strategy == "blocks":
-        result = d.ask_blocks_then_global(folder)
+        result = experiments.ask_blocks_then_global(folder)
     elif strategy in ("structured", "thorough", "fast"):
         result = d.ask_preset(folder, strategy)
     else:
-        result = d.ask_agent(folder)
+        result = experiments.ask_agent(folder)
     result["seconds"] = round(time.time() - started, 1)
     return result
 

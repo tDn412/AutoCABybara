@@ -14,14 +14,21 @@ from app.mop.crosscheck import analyze as crosscheck
 from app.mop.models import MOPBundle, MOPStep, MOPStepType
 from app.parsers.package_llm import annotate_package_steps
 from app.advisor.cab_adapter import evaluate_confirmed_fields
+from app.compat.bo_canonical import source_fields
 from app.advisor.topology import analyze_target
+from app.capabilities import blast_radius
+from app.connectors.dcim import Inventory
 from app.advisor.policy import retrieve_policy
 from app.advisor.coordination import evaluate_coordination
 from app.advisor.llm import summarize
 from app.advisor import criteria as criteria_mod
 from app.advisor import criteria_eval
+from app.connectors import dcim
+from app.kb import precedents as kb_precedents
+from app.kb.context_features import features as kb_features
+from app.kb.schemas import bucket_keys
 from app.advisor import decision_opinion
-from app.advisor.versions import current_versions
+from app.advisor.versions import code_fingerprint, current_versions
 from app.advisor.review_analysis import contextualize, review_groups, summary_sources, coverage_by_phase, NOTES
 
 
@@ -82,8 +89,16 @@ class AdvisorService:
         findings = contextualize(findings, scripts)
         count = sum(len(script.get("steps", [])) for script in scripts)
         finish("INTAKE", f"Đã kiểm tra {len(scripts)} MOP, {count} bước; tái sử dụng bản parse theo snapshot.")
+        # Impact on the DCIM inventory when the BO entered no topology; computed first because its inventory
+        # facts (redundancy pairs, region counts) also feed the QĐ 1703 rules.
+        inventory = Inventory(request.inventory) if request.inventory and request.topology is None else None
+        coordination_topology = request.topology or (inventory.offline_topology() if inventory else None)
+        coordination_evaluation = evaluate_coordination(snapshot.source_cr_id, request.coordination, coordination_topology)
+        blast = blast_radius.analyze(snapshot.source_cr_id, scripts, inventory, coordination_evaluation) if inventory else {}
+        # facts copied from GNOC/MOP/DCIM feed the rules directly; a reviewer's confirmation overrides them
+        rule_fields = {**source_fields(snapshot.model_dump(mode="json")), **blast.get('rule_fields', {}), **request.confirmed_fields}
         start("POLICY", "Đang kiểm tra nguồn quy định áp dụng.")
-        policy_evaluation = retrieve_policy(snapshot, request.confirmed_fields)
+        policy_evaluation = retrieve_policy(snapshot, rule_fields)
         finish("POLICY", f"Truy xuất {len(policy_evaluation['clauses'])} đoạn quy định có dẫn chiếu; BO cần xác nhận phạm vi áp dụng.", policy_evaluation['status'])
         stages.append(StageResult(stage="POLICY", status=policy_evaluation['status'],
                                   evaluated_units=len(policy_evaluation['clauses']), eligible_units=len(policy_evaluation['clauses']),
@@ -91,10 +106,10 @@ class AdvisorService:
 
         start("CAB_RULES", "Đang đối chiếu các trường có xác nhận và bằng chứng với bộ quy tắc CAB.")
         if "CAB_RULES" in request.stages:
-            cab_evaluation = evaluate_confirmed_fields(request.confirmed_fields)
+            cab_evaluation = evaluate_confirmed_fields(rule_fields)
             groups = cab_evaluation['groups']
             evaluated = sum(g['status'] != 'NOT_EVALUABLE' for g in groups)
-            reasons = [g['group'] + ': ' + ', '.join(g['missing_fields']) for g in groups if g['missing_fields']]
+            reasons = [g['group'] + ': ' + '; '.join(g['questions']) for g in groups if g['questions']]
             for group in groups:
                 for violation in group['violations']:
                     findings.append(AdvisoryFinding(
@@ -208,7 +223,28 @@ class AdvisorService:
         finish("MOP", "Đã hoàn tất rà soát MOP; các phát hiện có liên kết nguồn.", mop_outcome)
         start("IMPACT", "Đang đối chiếu thiết bị và loại tác động với topology có nguồn.")
         if "IMPACT" in request.stages:
-            if request.topology is None:
+            if request.topology is None and blast:
+                impact_evaluation = [{'step_uid': (row['step_uids'] or [None])[0], 'node': row['node'], 'asset_id': row['asset_id'],
+                                      'resolution': row['resolution'], 'effect': row['effect'], 'effect_basis': row['effect_basis'],
+                                      'redundancy': row['redundancy'], 'change_steps': row['change_steps'],
+                                      'status': 'ASSESSED_OFFLINE' if row['asset_id'] else 'UNKNOWN'}
+                                     for row in blast['nodes'] if row['change_steps']]
+                summary_ = blast['summary']
+                resolved = sum(item['status'] == 'ASSESSED_OFFLINE' for item in impact_evaluation)
+                reasons = ([f"{summary_['not_found']} node chưa xác định được trên DCIM/NIMS."] if summary_['not_found'] else []) + \
+                          ([f"{len(blast['unverified_links'])} liên kết phụ thuộc chưa xác minh."] if blast['unverified_links'] else []) + \
+                          ['Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ ' + blast['source']
+                           + ('.' if blast['coverage_complete'] else ', chưa xác nhận bao phủ đầy đủ.')]
+                stages.append(StageResult(stage='IMPACT', status='PARTIAL' if reasons[:-1] or not blast['coverage_complete'] else 'COMPLETE',
+                                          evaluated_units=resolved, eligible_units=len(impact_evaluation), reasons=reasons))
+                for warning in blast['warnings']:
+                    if warning['code'] == 'SCHEDULE_CONFLICT':
+                        continue  # reported by the coordination stage below
+                    findings.append(AdvisoryFinding(id=f"impact:{warning['code']}:{canonical_hash(warning['refs'])[:10]}", origin='AUTOCAB_CAB',
+                        code='IMPACT_' + warning['code'], severity='WARNING' if warning['severity'] == 'HIGH' else 'INFO',
+                        title='Ảnh hưởng mạng: ' + warning['message'].split(';')[0][:120], detail=warning['message'],
+                        evidence_refs=[f'DCIM:{ref}' for ref in warning['refs'][:10]]))
+            elif request.topology is None:
                 stages.append(StageResult(stage='IMPACT', status='NOT_EVALUABLE', reasons=['Chưa nhập inventory offline có nguồn.']))
             else:
                 for script in scripts:
@@ -230,11 +266,10 @@ class AdvisorService:
         impact_stage = next((item for item in stages if item.stage == "IMPACT"), None)
         finish("IMPACT", ("; ".join(impact_stage.reasons) or "Đã đánh giá trên topology offline có nguồn.") if impact_stage else "Không yêu cầu phân tích ảnh hưởng.", impact_stage.status if impact_stage else "DISABLED")
         start("COORDINATION", "Đang kiểm tra nguồn lịch và CR liên quan.")
-        coordination_evaluation = evaluate_coordination(snapshot.source_cr_id, request.coordination, request.topology)
         for conflict in coordination_evaluation['conflicts']:
             findings.append(AdvisoryFinding(id='coordination:'+conflict['cr_id'], origin='AUTOCAB_CAB',
                 code='SCHEDULE_OVERLAP', severity='HIGH', title='Chồng chéo với '+conflict['cr_id'],
-                detail='Trùng thời gian và thiết bị/dịch vụ: '+', '.join(conflict['targets']+conflict['services']+conflict.get('shared_dependencies',[])),
+                detail='Trùng thời gian và thiết bị/dịch vụ: '+', '.join((inventory.asset(x).get('name', x) if inventory else x) for x in conflict['targets']+conflict['services']+conflict.get('shared_dependencies',[])),
                 evidence_refs=conflict['evidence_refs']))
         stages.append(StageResult(stage='COORDINATION',status=coordination_evaluation['status'],reasons=coordination_evaluation['reasons']))
         finish("COORDINATION", f"Phát hiện {len(coordination_evaluation['conflicts'])} chồng chéo trong nguồn lịch cung cấp." if request.coordination else coordination_evaluation['reasons'][0], coordination_evaluation['status'])
@@ -271,14 +306,27 @@ class AdvisorService:
             "impact_evaluation": impact_evaluation,
             "policy_evaluation": policy_evaluation,
             "coordination_evaluation": coordination_evaluation,
+            "blast_radius": blast,
             "summary": summary,
             "ai_review": ai_review,
             "evaluation_versions": request.evaluation_versions or current_versions(),
+            "engine_code": code_fingerprint(),
         }
         result = AdvisoryResult(**content, created_at=datetime.now(timezone.utc), result_hash=canonical_hash(content))
         finish("SUMMARY", f"Đã tổng hợp {len(findings)} phát hiện; kết quả hỗ trợ BO xem xét.", status)
         return result
 
+
+    def _precedents(self, snapshot, store) -> dict:
+        """Quyết định trước của BO cho từng tiêu chí trên các CR cùng loại (theo đặc trưng ngữ cảnh); rỗng nếu chưa có."""
+        try:
+            parsed = snapshot.parsed
+            ctx = {"gnoc": parsed.get("gnoc") or {}, "mops": parsed.get("scripts", []),
+                   "nodes": [n for script in parsed.get("scripts", []) for n in script.get("nodes", [])]}
+            keys = bucket_keys(kb_features(ctx, dcim.inventory()))
+            return kb_precedents.for_criteria(store.path, [c["id"] for c in store.list()], keys, exclude_cr=snapshot.source_cr_id)
+        except Exception:  # noqa: BLE001 - tiền lệ chỉ là thông tin thêm; lỗi thì chấm như cũ
+            return {}
 
     def _ai_review(self, snapshot, findings, stages, progress, start, finish) -> dict:
         """Code-verified facts + LLM questions, every step written to the run log; LLM findings can never block."""
@@ -363,7 +411,7 @@ class AdvisorService:
         scoreboard: list[dict] = []
         if store is not None:
             def grade():
-                return criteria_eval.evaluate(folder, store.list(), log=log)
+                return criteria_eval.evaluate(folder, store.list(), log=log, precedents=self._precedents(snapshot, store))
             try:
                 scoreboard = progress.cached("AI_REVIEW", "ai-criteria-eval", grade) if progress else grade()
             except Exception as error:  # noqa: BLE001 - grading is best effort; the findings above are still valid

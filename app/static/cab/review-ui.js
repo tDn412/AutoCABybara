@@ -82,7 +82,7 @@ function mountReviewTools(target){
       let spec=properties[key]; if(spec.$ref)spec=cabSchema.schema.$defs[spec.$ref.split('/').pop()];
       const previous=review.fields[key]?.value;
       const suggestion=d.autocab?.suggestions?.[key];
-      fieldForm.querySelector('.field-description').textContent=(properties[key].description||key)+(suggestion&&previous===undefined?' · Đã điền gợi ý từ hồ sơ (chưa xác nhận); BO vẫn phải xác nhận.':'');
+      fieldForm.querySelector('.field-description').textContent=(properties[key].description||key)+(suggestion&&previous===undefined?(suggestion.state==='EXTRACTED'?' · Máy đang dùng giá trị trích từ hồ sơ; xác nhận giá trị khác để ghi đè.':' · Đã điền gợi ý từ hồ sơ (chưa xác nhận); BO vẫn phải xác nhận.'):'');
       fieldForm.querySelector('.field-editor').innerHTML=spec.enum?`<label>Giá trị<select name="value">${spec.enum.map(v=>`<option>${e(v)}</option>`).join('')}</select></label>`:spec.type==='boolean'?'<label>Giá trị<select name="value"><option value="">Chưa xác nhận</option><option value="true">Có</option><option value="false">Không</option></select></label>':`<label>${spec.type==='object'||spec.type==='array'?'Giá trị JSON (khai báo đầy đủ các trường)':'Giá trị'}<textarea name="value" required></textarea></label>`;
       const initial=previous===undefined?suggestion?.value:previous;
       fieldForm.elements.value.value=initial===undefined?'':typeof initial==='object'?JSON.stringify(initial,null,2):String(initial);
@@ -102,7 +102,7 @@ function mountReviewTools(target){
   const annotation=panel.querySelector('#annotation-review-form');
   reviewFormSubmit(annotation,data=>submitOverlay(annotation,data.get('decision'),data.get('finding'),null));
   const groups=d.autocab.latest?.cab_evaluation?.groups||[];
-  if(groups.length)panel.insertAdjacentHTML('beforeend',`<h4>Đánh giá từng nhóm quy tắc</h4>${groups.map(g=>`<p><strong>${e(g.group)}: ${e(g.status)}</strong> ${e(g.missing_fields.join(', '))}</p>`).join('')}`);
+  if(groups.length)panel.insertAdjacentHTML('beforeend',`<h4>Đánh giá từng nhóm quy tắc</h4>${groups.map(g=>`<p><strong>${e(g.group)}: ${e(g.status)}</strong> ${e((g.questions||g.missing_fields).join(', '))}</p>`).join('')}`);
 }
 function mountTopologyTools(target){
   const review=state.data.autocab?.review;if(!review)return;

@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 
 from app.advisor.store import AdvisorStore
-from app.api.cab_compat import _advisor_store, _check_origin, _cr_repository
+from app.api.cab_common import _advisor_store, _check_origin, _cr_repository
 from app.overview.schemas import OverviewResponse
 from app.overview.service import build_overview
 

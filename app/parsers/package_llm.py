@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import os
 import re
-from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
@@ -11,13 +10,13 @@ import httpx
 from concurrent.futures import ThreadPoolExecutor
 
 from app.intake.models import LLMParseResult, LLMStepAnnotation
-from app.advisor.llm import post_json, load_project_env
+from app.llm import gateway
+from app.llm.gateway import DEFAULT_BASE_URL, load_project_env, post_json
 
 
-DEFAULT_BASE_URL = "https://inference.us-west.modal.direct/v1"
 DEFAULT_MODEL = ""
 CHUNK_SIZE = 16
-ANNOTATE_PARALLEL = int(os.getenv("AUTOCAB_LLM_PARALLEL", "4"))
+ANNOTATE_PARALLEL = gateway.MAX_CONCURRENCY
 ACTION_KINDS = {
     "SESSION_SETUP", "HEALTH_CHECK", "CONFIG", "ISOLATION", "RESTORE", "REBOOT", "OTHER"
 }
@@ -32,8 +31,7 @@ def _failure(status: str, model: str | None, total: int, warning: str) -> LLMPar
 
 
 def _chat_url(base_url: str) -> str:
-    clean = base_url.rstrip("/")
-    return f"{clean}/chat/completions" if urlparse(clean).path.rstrip("/").endswith("/v1") else f"{clean}/v1/chat/completions"
+    return gateway.Settings(base_url=base_url, model="", api_key="").chat_url
 
 
 def _json_content(response: httpx.Response) -> dict[str, Any]:

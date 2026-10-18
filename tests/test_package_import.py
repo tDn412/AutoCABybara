@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from app.advisor.store import AdvisorStore
 from app.cr.repository import CRRepository
 from app.storage.artifact_store import ArtifactStore
-from app.api import cab_compat
+from app.api import cab_common, cab_compat
 from app.api.cab_compat import router as cab_compat_router
 from app.api.cab_import import router as cab_import_router
 
@@ -68,7 +68,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     (data_dir / "uploads").mkdir(parents=True)
     workspace = tmp_path / "ws"
     workspace.mkdir()
-    monkeypatch.setattr(cab_compat, "_DATA_DIR", data_dir)
+    monkeypatch.setattr(cab_common, "_DATA_DIR", data_dir)
     monkeypatch.setenv("AUTOCAB_WORKSPACE", str(workspace))
     app = FastAPI()
     app.include_router(cab_compat_router)
@@ -129,8 +129,9 @@ def test_sync_keeps_entered_metadata(client: TestClient) -> None:
 
 def test_reimport_same_code_replaces_package_and_changes_revision(client: TestClient) -> None:
     payload = {"code": "REV", "title": "T"}
-    first = client.post("/api/import/package", json={**payload, "files": folder(**{"a.MOP.xlsx": mop_bytes()})}).json()
-    same = client.post("/api/import/package", json={**payload, "files": folder(**{"a.MOP.xlsx": mop_bytes()})}).json()
+    original = mop_bytes()  # built once: openpyxl stamps the current time into the file
+    first = client.post("/api/import/package", json={**payload, "files": folder(**{"a.MOP.xlsx": original})}).json()
+    same = client.post("/api/import/package", json={**payload, "files": folder(**{"a.MOP.xlsx": original})}).json()
     fixed = client.post("/api/import/package", json={**payload, "files": folder(**{"a.MOP.xlsx": mop_bytes("set system host-name FIXED")})}).json()
     assert first["status"] == "CREATED"
     assert same["status"] == "UNCHANGED" and same["id"] == first["id"]

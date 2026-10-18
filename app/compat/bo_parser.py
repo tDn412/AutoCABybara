@@ -314,6 +314,20 @@ def detect_columns(sheet, source_phase):
     return {"header_row": {"before": 2, "change": 3, "after": 2}[source_phase], "node": 2, "action": 4, "command": 5, "expected": 6 if source_phase == "change" else 7, "rollback": {"action": 11, "command": 12, "expected": 13} if source_phase == "change" else {}}
 
 
+def mop_code_of(info):
+    """MOP code from the MOP info sheet: the value under the "Mã MOP" (else "Tên MOP") header, wherever the template puts it."""
+    if info is None:
+        return ""
+    cells = [cell for row in info.iter_rows(min_row=1, max_row=min(info.max_row, 15), max_col=min(info.max_column, 20)) for cell in row]
+    for header in ("ma mop", "ten mop"):
+        for cell in cells:
+            if normalized_label(cell.value) == header:
+                value = txt(info.cell(cell.row + 1, cell.column).value).strip()
+                if value:
+                    return value
+    return ""
+
+
 def parse_mop(path, display_name=None, occurrence_namespace=None):
     path = Path(path)
     safe_office(path)
@@ -333,17 +347,19 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                 # Original VIPA sheet: the approved node list is column C.
                 header_row, node_column = 3, 3
             else:
-                header_row = next((row for row in range(1, min(affected.max_row, 30) + 1)
-                                   if any("ten node" in normalized_label(affected.cell(row, column).value) or "node mang" in normalized_label(affected.cell(row, column).value)
-                                          for column in range(1, min(affected.max_column, 20) + 1))), 3)
-                node_column = next((column for column in range(1, min(affected.max_column, 20) + 1)
-                                    if "ten node" in normalized_label(affected.cell(header_row, column).value) or "node mang" in normalized_label(affected.cell(header_row, column).value)), 2)
+                # Prefer the "Tên node" column header; a sheet title such as "1.2. Node mạng ảnh hưởng" also says "node mạng".
+                cells = [(row, column) for row in range(1, min(affected.max_row, 30) + 1) for column in range(1, min(affected.max_column, 20) + 1)]
+                label = lambda cell: normalized_label(affected.cell(*cell).value)
+                header_row, node_column = next((cell for cell in cells if "ten node" in label(cell)),
+                                               next((cell for cell in cells if "node mang" in label(cell)), (3, 2)))
             for row in affected.iter_rows(min_row=header_row + 1):
+                if "ten node" in normalized_label(row[node_column - 1].value):
+                    continue  # template hint row under the header ("Tên node mạng/IP node mạng/…")
                 for node in split_nodes(row[node_column - 1].value):
                     inventory[node["name"]] = node | {"source": f"{affected.title}!{row[node_column - 1].coordinate}"}
         declared_nodes = list(inventory.values())
         info = sheets.get("mop info")
-        mop_code = txt(info["E4"].value) if info else path.stem
+        mop_code = mop_code_of(info) or path.stem
         steps, issues, tasks = [], [], []
 
         ignored_rows = []

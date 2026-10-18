@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 from app.advisor import decision_opinion as dop
+from app.kb import precedents as kb_precedents
 from app.mop import crosscheck
 from app.mop.command_risk import SERVICE_IMPACT, assess_steps, classify
 
@@ -69,8 +70,8 @@ def deterministic(folder: Path, bundle, facts, risks, test_text) -> dict[str, di
     # rollback mirrors the change (only objects with a simple inverse are judged by code)
     if not st["route_changes"]:
         out["crit-rollback-symmetric"] = _row("crit-rollback-symmetric", "NOT_APPLICABLE", "CR không đổi tuyến/prefix nên không có lệnh hoàn tác đơn giản để đối chiếu.")
-    elif "XCHK-ROLLBACK-ASYM" in codes:
-        out["crit-rollback-symmetric"] = _row("crit-rollback-symmetric", "FAIL", *first("XCHK-ROLLBACK-ASYM"))
+    elif {"XCHK-ROLLBACK-REPEATS-CHANGE", "XCHK-ROLLBACK-ASYM"} & set(codes):
+        out["crit-rollback-symmetric"] = _row("crit-rollback-symmetric", "FAIL", *first("XCHK-ROLLBACK-REPEATS-CHANGE", "XCHK-ROLLBACK-ASYM"))
     else:
         out["crit-rollback-symmetric"] = _row("crit-rollback-symmetric", "PASS", "Mọi lệnh đổi tuyến đều có lệnh hoàn tác tương ứng trong rollback.")
     if not st["removes"]:
@@ -142,7 +143,7 @@ JUDGE_SYSTEM = (
 )
 
 
-def evaluate(folder: Path, catalog: list[dict], *, client=None, runs: int = 2, log=None) -> list[dict]:
+def evaluate(folder: Path, catalog: list[dict], *, client=None, runs: int = 2, log=None, precedents: dict[str, list[dict]] | None = None) -> list[dict]:
     """Grade every catalog criterion. Returns rows in catalog order."""
     import httpx
     from concurrent.futures import ThreadPoolExecutor
@@ -174,20 +175,23 @@ def evaluate(folder: Path, catalog: list[dict], *, client=None, runs: int = 2, l
         ok_lines = "\n".join("- " + x for x in crosscheck.verified_ok(steps, mop["declared_nodes"], test_text))
         fact_lines = "\n".join(f"- [{f.code}] {f.title}" for f in facts) or "(none)"
         listing = "\n".join(f"- {c['id']}: {c['statement']}" for c in pending)
+        precedent_text = kb_precedents.render({cid: v for cid, v in (precedents or {}).items() if cid in {c["id"] for c in pending}})
+        system = JUDGE_SYSTEM + (kb_precedents.NOTE if precedent_text else "")
         title = str(mop.get("mop_code") or bundle.get("metadata", {}).get("title") or "")
         haystack = dop._norm(title + "\n" + table_text + "\n" + docs)
         node_count = max(1, len({s['node'] for s in steps}))
 
         def user_for(i):
             table = crosscheck.build_table(steps, rotate=(i * max(1, node_count // runs)) if i else 0)
-            return (f"##### CR TITLE\n{title}\n\n##### CRITERIA TO GRADE\n{listing}\n\n##### TABLE\n{table}\n\n##### FACTS (problems verified by code)\n{fact_lines}\n\n"
+            return (f"##### CR TITLE\n{title}\n\n##### CRITERIA TO GRADE\n{listing}\n\n" + (precedent_text + "\n\n" if precedent_text else "")
+                    + f"##### TABLE\n{table}\n\n##### FACTS (problems verified by code)\n{fact_lines}\n\n"
                     f"##### VERIFIED OK\n{ok_lines or '(none)'}\n\n##### DOCUMENTS\n{docs}")[:dop.MAX_SOURCE_CHARS]
         owned = client is None
         client = client or httpx.Client(timeout=httpx.Timeout(240, connect=10))
 
         def one(i):
             try:
-                content, used = dop._chat(client, JUDGE_SYSTEM, [{"role": "user", "content": user_for(i)}], 3000, 0.0 if i == 0 else 0.4)
+                content, used = dop._chat(client, system, [{"role": "user", "content": user_for(i)}], 3000, 0.0 if i == 0 else 0.4)
                 return i, json.loads(content), used
             except (ValueError, KeyError, httpx.HTTPError) as error:
                 L("WARN", "AI_CRITERIA_FAILED", f"Lượt chấm {i + 1}/{runs} lỗi ({type(error).__name__})", None)

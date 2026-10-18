@@ -15,6 +15,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from openpyxl import load_workbook
+from app.compat import gnoc_source
 from app.compat.bo_parser import MopError, mop_sheet_keys, parse_mop, safe_office, stable_uid, txt
 
 FIXTURES = Path(__file__).parent / 'fixtures' / 'gnoc_snapshots.json'
@@ -187,18 +188,23 @@ def load_bundle(folder):
     documents.extend(guides)
     if not mops:
         raise MopError('Không tìm thấy MOP có đủ sheet Check Before Change, Execute và Check After Change.')
-    fixtures = json.loads(FIXTURES.read_text(encoding='utf-8'))
-    fixture = fixtures.get(folder.name)
-    matched = fixture and any(d['sha256']==fixture['document_sha256'] for d in infos)
-    metadata = dict(fixture) if matched else {'title':mops[0]['mop_code'], 'creator':'', 'cab_user':'', 'unit':'', 'scope':'IP', 'cr_type':'Normal', 'status':'Chưa xác minh', 'nodes':[], 'workorders':[], 'notes':['Chưa có bản trích xuất ảnh GNOC khớp hash tài liệu. Cần xác minh thông tin; không tái sử dụng giá trị cũ.']}
-    metadata['provenance'] = 'SCREENSHOT_TRANSCRIPTION' if matched else 'UNVERIFIED'
-    meta_file = folder / CR_META_FILE
-    if meta_file.is_file():
-        # BO-entered values (browser import) win over fixtures/derived defaults, but only when non-empty.
-        entered = json.loads(meta_file.read_text(encoding='utf-8'))
-        metadata.update({k: entered[k] for k in CR_META_FIELDS if str(entered.get(k, '')).strip()})
-        metadata['provenance'] = 'BO_ENTERED'
-    metadata['source_document'] = next((d['filename'] for d in infos if matched and d['sha256']==fixture['document_sha256']), '')
+    record = gnoc_source.fetch_cr(folder.name)
+    if record is not None:
+        # GNOC is the system of record for CR metadata; local screenshots and BO-entered values do not override it.
+        metadata = record | {'provenance': 'GNOC_API', 'notes': [], 'source_document': ''}
+    else:
+        fixtures = json.loads(FIXTURES.read_text(encoding='utf-8'))
+        fixture = fixtures.get(folder.name)
+        matched = fixture and any(d['sha256']==fixture['document_sha256'] for d in infos)
+        metadata = dict(fixture) if matched else {'title':mops[0]['mop_code'], 'creator':'', 'cab_user':'', 'unit':'', 'scope':'IP', 'cr_type':'Normal', 'status':'Chưa xác minh', 'nodes':[], 'workorders':[], 'notes':['Chưa có bản trích xuất ảnh GNOC khớp hash tài liệu. Cần xác minh thông tin; không tái sử dụng giá trị cũ.']}
+        metadata['provenance'] = 'SCREENSHOT_TRANSCRIPTION' if matched else 'UNVERIFIED'
+        meta_file = folder / CR_META_FILE
+        if meta_file.is_file():
+            # BO-entered values (browser import) win over fixtures/derived defaults, but only when non-empty.
+            entered = json.loads(meta_file.read_text(encoding='utf-8'))
+            metadata.update({k: entered[k] for k in CR_META_FIELDS if str(entered.get(k, '')).strip()})
+            metadata['provenance'] = 'BO_ENTERED'
+        metadata['source_document'] = next((d['filename'] for d in infos if matched and d['sha256']==fixture['document_sha256']), '')
     fingerprint = hashlib.sha256(json.dumps({'files':attachments,'metadata':metadata},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
     return {'id':folder.name, 'fingerprint':fingerprint, 'metadata':metadata, 'attachments':attachments,
             'mop':merge_mops(mops), 'mops':mops, 'tests':tests, 'guides':guides, 'gnoc_documents':infos,
@@ -225,9 +231,14 @@ def bundle_findings(bundle):
         for c in missing:add('TEST_INCOMPLETE','Testcase thiếu thông tin',', '.join(c['missing_fields']),c['source'])
         not_run=sum(c['status']=='NOT_RUN' for c in t['cases'])
         if not_run:add('TEST_NOT_RUN','Chưa có kết quả test thực tế',f'{not_run}/{len(t["cases"])} testcase để trống kết quả. Đây là kế hoạch test; chưa chứng minh dịch vụ đã đạt.',t['filename'],'INFO')
-    if bundle['metadata']['provenance']=='SCREENSHOT_TRANSCRIPTION':
-        known_ips={n['ip'] for n in bundle['mop']['nodes']}
+    if bundle['metadata']['provenance'] in ('SCREENSHOT_TRANSCRIPTION', 'GNOC_API'):
+        from_api = bundle['metadata']['provenance'] == 'GNOC_API'
+        known_ips={n['ip'] for n in bundle['mop']['nodes'] if n.get('ip')}
+        known_names={n['name'] for n in bundle['mop']['nodes']}
         for node in bundle['metadata'].get('nodes',[]):
-            if node['ip'] not in known_ips:
-                add('GNOC_NODE_NOT_IN_MOP','Node trong ảnh GNOC chưa có trong MOP',f'{node["name"]} ({node["ip"]}) xuất hiện trong ảnh node của GNOC nhưng không có trong danh sách node MOP. Cần xác minh phạm vi.', 'Ảnh 3 · Node mạng tác động')
+            in_mop = node['ip'] in known_ips if node.get('ip') else False
+            in_mop = in_mop or node['name'] in known_names
+            if not in_mop:
+                where = 'danh sách node tác động trên GNOC' if from_api else 'ảnh node của GNOC'
+                add('GNOC_NODE_NOT_IN_MOP','Node trên GNOC chưa có trong MOP',f'{node["name"]} ({node["ip"]}) có trong {where} nhưng không có trong danh sách node MOP. Cần xác minh phạm vi.', 'GNOC · Node tác động' if from_api else 'Ảnh 3 · Node mạng tác động')
     return findings

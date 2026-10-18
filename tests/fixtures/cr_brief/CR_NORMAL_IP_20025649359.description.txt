@@ -1,0 +1,36 @@
+1. Nội dung công việc cần thực hiện, dịch vụ bị ảnh hưởng (What):
+[VIPA+SAP] Khai báo tag bổ sung vlan150 và 1552 trên Cloud GVM theo chỉ đạo PGĐ Phong
+
+2. Nguyên nhân phát sinh yêu cầu thay đổi (Why):
+- theo chỉ đạo PGĐ Phong
+
+3. Thời gian thực hiện thay đổi, thời gian ảnh hưởng dịch vụ (When):
+23h30 - 04h00.
+    - Node mạng bị ảnh hưởng: Không
+    - Dịch vụ ảnh hưởng: không ảnh hưởng dịch vụ
+    - Thay đổi sizing hệ thống : Không
+
+4. Phạm vi/phần tử mạng bị thay đổi, ảnh hưởng (Where):
+GVM9104_CLOUD_NX93180_LEAF_22
+GVM9104_CLOUD_NX93180_LEAF_23
+GVM9104_CLOUD_NX93180_LEAF_24
+GVM9104_CLOUD_NX93180_LEAF_19
+GVM9104_CLOUD_NX93180_LEAF_17
+GVM9104_CLOUD_NX93180_LEAF_21
+GVM9104_CLOUD_NX93180_LEAF_20
+GVM9104_CLOUD_NX93180_LEAF_15
+GVM9104_CLOUD_NX93180_LEAF_16
+GVM9104_CLOUD_NX93180_LEAF_18
+
+5. Người yêu cầu thay đổi, người thực hiện thay đổi (Who):
+Người yêu cầu thay đổi: Nhân viên IP P.IP,BRCĐ&TH - TT VHKTTC
+Người thẩm định, Add MOP, Add WO: Nhân viên IP P.IP,BRCĐ&TH - TT VHKTTC
+Người thực hiện thay đổi: Nhân viên IP P.TĐHT- TTVHKTTC.
+- P.ĐHML TTVHTC: Giám sát trong quá trình thực hiện
+
+6. Cách thức thực hiện (How):
+- Thực hiện CR theo file "CR_GUIDE" đính kèm
+- Node mạng đã được cấu hình iptacacs trên vipa
+- Node mạng đã test kết nối và test lệnh trên phần mềm vipa, đảm bảo kết nối
+
+Hiển thị ít hơn

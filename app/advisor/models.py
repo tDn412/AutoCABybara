@@ -52,6 +52,8 @@ class AdvisoryCreateRequest(BaseModel):
     topology: OfflineTopology | None = None
     confirmed_effects: dict[str, dict[str, Any]] = Field(default_factory=dict)
     coordination: OfflineCoordination | None = None
+    # DCIM/NIMS inventory document (app/connectors/dcim.py); used for impact when no BO topology is given
+    inventory: dict[str, Any] | None = None
     evaluation_versions: dict[str, str] = Field(default_factory=dict)
     stages: list[Literal["LINT", "CAB_RULES", "LLM", "IMPACT", "AI_REVIEW"]] = Field(default_factory=lambda: ["LINT", "CAB_RULES"])
 
@@ -92,9 +94,11 @@ class AdvisoryResult(BaseModel):
     impact_evaluation: list[dict[str, Any]] = Field(default_factory=list)
     policy_evaluation: dict[str, Any] = Field(default_factory=dict)
     coordination_evaluation: dict[str, Any] = Field(default_factory=dict)
+    blast_radius: dict[str, Any] = Field(default_factory=dict)
     summary: dict[str, Any] = Field(default_factory=dict)
     ai_review: dict[str, Any] = Field(default_factory=dict)
     evaluation_versions: dict[str, str] = Field(default_factory=dict)
+    engine_code: str | None = None  # audit: hash of the evaluation code that produced this result (not used for staleness)
     message: str = "Kết quả hỗ trợ thẩm định; không phải quyết định phê duyệt CAB."
 
 

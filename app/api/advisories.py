@@ -33,9 +33,9 @@ def get_service(request: Request) -> AdvisorService:
 @router.get('/review-schema', dependencies=[Depends(require_service_token)])
 def review_schema():
     from app.rules.cab_models import CREvaluationRequest
-    from app.advisor.cab_adapter import GROUPS
+    from app.advisor.cab_adapter import GROUP_INPUTS
     return {'schema': CREvaluationRequest.model_json_schema(),
-            'groups': {key: list(value[1]) for key, value in GROUPS.items()}}
+            'groups': {key: list(value) for key, value in GROUP_INPUTS.items()}}
 
 
 @router.post('/validate-review', dependencies=[Depends(require_service_token)])

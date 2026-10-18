@@ -8,18 +8,19 @@ from fastapi.testclient import TestClient
 from app.advisor.service import AdvisorService
 from app.advisor.store import AdvisorStore
 from app.advisor.worker import AdvisorWorker
-from app.api import cab_compat
+from app.api import cab_common, cab_compat
 from app.cr.repository import CRRepository
 from tests.test_advisor_api import snapshot
 
 
 @pytest.fixture
 def portal(tmp_path,monkeypatch):
-    monkeypatch.setattr(cab_compat,'_DATA_DIR',tmp_path)
+    monkeypatch.setattr(cab_common,'_DATA_DIR',tmp_path)
     monkeypatch.setenv('LLM_API_KEY','')
     source=snapshot()
     detail={'snapshot':source,'autocab':{'review':{'revision':0,'fields':{},'steps':{},'effects':{}}}}
-    monkeypatch.setattr(cab_compat,'_build_detail',lambda *args:detail)
+    monkeypatch.setattr(cab_common,'_build_detail',lambda *args:detail)
+    monkeypatch.setattr(cab_common,'_job_freshness',lambda *args:(detail['snapshot'],detail['autocab']['review']))
     app=FastAPI();app.include_router(cab_compat.router)
     repo=CRRepository(tmp_path/'autocab.db');app.state.cr_repository=repo
     repo.upsert_cr(source['source_cr_id'],'LOCAL_FOLDER',source['source_cr_id'])

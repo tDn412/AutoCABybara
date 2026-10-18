@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bản đồ tác động · AutoCAB</title>
+  <link rel="stylesheet" href="/cab/impact-map.css?v=light-1">
+  <script src="/static/vendor/cytoscape.min.js" defer></script>
+  <script src="/cab/impact-map.js?v=deep-1" defer></script>
+</head>
+<body>
+  <header class="im-top">
+    <a class="im-back" href="/cab/" title="Về CAB Studio">‹ CAB Studio</a>
+    <div class="im-brand"><strong>Bản đồ tác động</strong><span>Các CR theo đêm trên tô-pô mạng · ảnh hưởng tới dịch vụ và khách hàng</span></div>
+    <div class="im-stats" id="im-stats"></div>
+    <div class="im-live" id="im-live" title="Kết nối cập nhật trực tiếp từ DCIM/NMS"><i></i><span>Đang kết nối…</span></div>
+  </header>
+  <div class="im-body">
+    <aside class="im-side">
+      <section class="im-nights">
+        <h2>Đêm tác động</h2>
+        <div id="im-nights" class="im-night-list"></div>
+      </section>
+      <section class="im-crs">
+        <h2 id="im-crs-title">CR</h2>
+        <div id="im-cr-list" class="im-cr-list"></div>
+      </section>
+    </aside>
+    <main class="im-stage">
+      <div id="im-cy" class="im-cy" aria-label="Bản đồ tô-pô"></div>
+      <div class="im-legend">
+        <span><i class="lg-touch"></i>Node bị tác động</span><span><i class="lg-down"></i>Mất dịch vụ</span>
+        <span><i class="lg-degr"></i>Có thể gián đoạn</span><span><i class="lg-cfg"></i>Rủi ro cấu hình</span>
+        <span><i class="lg-prot"></i>Còn dự phòng gánh</span><span><i class="lg-nms"></i>DOWN theo NMS</span><span><i class="lg-conf"></i>Trùng CR</span>
+      </div>
+      <div class="im-tools">
+        <button type="button" data-fit title="Xem toàn mạng">⤢ Toàn mạng</button>
+        <button type="button" data-replay title="Chạy lại hiệu ứng lan truyền">▶ Lan truyền</button>
+      </div>
+      <div id="im-tip" class="im-tip" hidden></div>
+      <div id="im-loading" class="im-loading">Đang dựng bản đồ từ DCIM và 15 CR…</div>
+    </main>
+    <aside class="im-detail">
+      <section id="im-detail" class="im-detail-card"></section>
+      <section class="im-sim">
+        <h2>Mô phỏng DCIM / NMS</h2>
+        <p>Thay cho luồng dữ liệu thật: sự kiện đẩy qua SSE, bản đồ và ảnh hưởng của mọi CR tự tính lại.</p>
+        <div class="im-sim-buttons">
+          <button type="button" data-sim="device_down" data-device="PVN9103PEC02">NMS: PVN9103PEC02 DOWN</button>
+          <button type="button" data-sim="device_down" data-device="HLA9103BGW02">NMS: HLA9103BGW02 DOWN</button>
+          <button type="button" data-sim="add_device">DCIM: thêm PVN9103PEC03</button>
+          <button type="button" data-sim="reset" class="ghost">Khôi phục tô-pô gốc</button>
+        </div>
+      </section>
+      <section class="im-feed">
+        <h2>Sự kiện trực tiếp</h2>
+        <ol id="im-feed"></ol>
+      </section>
+    </aside>
+  </div>
+</body>
+</html>

@@ -164,7 +164,7 @@ def test_baseline_after_observation_is_inconclusive():
 def test_timeout_is_evaluator_failure_not_a_test_failure(monkeypatch):
     monkeypatch.setenv("LLM_MODEL_NAME", "test-model")
     monkeypatch.setenv("LLM_API_KEY", "test-key")
-    monkeypatch.setattr("app.advisor.llm.time.sleep", lambda _: None)
+    monkeypatch.setattr("app.llm.gateway.time.sleep", lambda _: None)
 
     def handle(request):
         raise httpx.ReadTimeout("timeout", request=request)

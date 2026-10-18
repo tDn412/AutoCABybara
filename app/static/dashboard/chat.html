@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AutoCAB — Tổng quan</title>
+    <link rel="icon" type="image/png" href="/static/images/viettel_logo.png" />
+    <link rel="stylesheet" href="/static/shared/nav.css?v=20261007_03" />
+    <link rel="stylesheet" href="/static/dashboard/chat.css?v=20261016_03" />
+  </head>
+  <body data-nav="overview" class="wc-page">
+    <div class="wc-shell">
+      <aside class="wc-threads" aria-label="Cuộc trò chuyện">
+        <button type="button" class="wc-new" id="wc-new"><span aria-hidden="true">＋</span> Cuộc trò chuyện mới</button>
+        <div class="wc-threads-title">Gần đây</div>
+        <ol id="wc-thread-list" class="wc-thread-list"></ol>
+        <div class="wc-threads-foot">
+          <a href="/cab/impact-map.html">Bản đồ tác động</a>
+        </div>
+      </aside>
+
+      <main class="wc-main">
+        <header class="wc-top">
+          <span id="wc-thread-title" class="wc-thread-title">Cuộc trò chuyện mới</span>
+          <span id="wc-health" class="wc-health" role="status"></span>
+        </header>
+
+        <section id="wc-scroll" class="wc-scroll" aria-live="polite">
+          <div id="wc-welcome" class="wc-welcome">
+            <div class="wc-hello"><span class="wc-spark" aria-hidden="true">✦</span><h1 id="wc-greeting">Chào bạn, hôm nay cần thẩm định gì?</h1></div>
+            <p class="wc-sub">Hỏi về mọi CR, tô-pô DCIM, lịch thay đổi và Quyết định 1703. Mỗi câu trả lời đều trích nguồn để bạn kiểm tra.</p>
+            <div id="wc-stats" class="wc-stats"></div>
+          </div>
+          <div id="wc-messages" class="wc-messages"></div>
+        </section>
+
+        <div class="wc-dock">
+          <form id="wc-form" class="wc-composer">
+            <textarea id="wc-input" rows="1" placeholder="Hỏi AutoCAB…  (Enter để gửi, Shift+Enter xuống dòng)" aria-label="Câu hỏi"></textarea>
+            <div class="wc-composer-bar">
+              <span class="wc-scope">Nguồn: GNOC · MOP · DCIM · QĐ 1703 · VIPA (mô phỏng)</span>
+              <button type="submit" id="wc-send" class="wc-send" aria-label="Gửi">↑</button>
+            </div>
+          </form>
+          <div id="wc-suggest" class="wc-suggest"></div>
+          <p class="wc-note">AutoCAB chỉ đọc dữ liệu và không phê duyệt CR thay BO. Trích dẫn đỏ là nguồn chưa xác minh được.</p>
+        </div>
+      </main>
+    </div>
+    <script src="/static/shared/nav.js?v=20261016_01"></script>
+    <script src="/static/dashboard/chat.js?v=20261016_04"></script>
+  </body>
+</html>

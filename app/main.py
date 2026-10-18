@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -9,7 +10,7 @@ from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -53,8 +54,18 @@ _GRAPH_UNAVAILABLE_DETAIL = (
 )
 
 
+def _flag(name: str, default: str = "true") -> bool:
+    return os.getenv(name, default).lower() not in {"false", "0", "no", "off"}
+
+
 def _graph_enabled() -> bool:
-    return os.getenv("AUTOCAB_GRAPH_ENABLED", "true").lower() not in {"false", "0", "no", "off"}
+    return _lab_enabled() and _flag("AUTOCAB_GRAPH_ENABLED")
+
+
+def _lab_enabled() -> bool:
+    """The cloud-VM topology lab (Neo4j graph, blast radius, impact batches, hyperscale demos, /topology UI).
+    CAB Studio does not use it; AUTOCAB_LAB_ENABLED=false serves the CAB review product only."""
+    return _flag("AUTOCAB_LAB_ENABLED")
 
 
 async def _try_connect_graph(app: FastAPI, settings) -> bool:
@@ -137,6 +148,17 @@ async def lifespan(app: FastAPI):
     if _graph_enabled():
         app.state.graph_available = await _try_connect_graph(app, settings)
 
+    if os.getenv("AUTOCAB_IMPACT_MAP_WARMUP") == "1":
+        # parse the scheduled CRs once in the background so the impact map opens instantly
+        def _warm():
+            try:
+                from app.api.cab_common import _locator
+                from app.capabilities import impact_map
+                impact_map.build(app.state.cr_repository, _locator())
+            except Exception as exc:  # noqa: BLE001 - warm-up is best effort
+                logger.warning("impact map warm-up failed: %s", exc)
+        threading.Thread(target=_warm, name="impact-map-warmup", daemon=True).start()
+
     logger.info(
         json.dumps(
             {"event": "startup_complete", "graph_available": app.state.graph_available},
@@ -165,21 +187,23 @@ app = FastAPI(
 
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-# Core routers — always available
-app.include_router(advisories_router)    # /api/v1/bo-snapshots, advisories, jobs
-app.include_router(test_evaluations_router)  # /api/v1/test-evaluations
+# CAB review product — always available
+app.include_router(advisories_router)    # /api/v1/bo-snapshots, advisories, jobs (service token)
+app.include_router(test_evaluations_router)  # /api/v1/test-evaluations (service token)
 app.include_router(cab_workflow_router)  # /api/workflow/* — unified pipeline
-app.include_router(cab_compat_router)    # /api/crs, /api/import — CAB Studio compat
+app.include_router(cab_compat_router)    # /api/crs, /api/sync, /api/import, /cab/ — CAB Studio
 app.include_router(overview_router)      # /api/overview
 app.include_router(cab_import_router)    # /api/import/inspect, /api/import/package
-app.include_router(review_queue_router)  # /api/mop/lint, /api/standardize-cr, …
-app.include_router(cr_packages_router)   # /api/cr-packages
-app.include_router(hyperscale_router)    # /api/hyperscale
 
-# Graph-dependent routers — will return 503 when graph unavailable (handled inside)
-app.include_router(graph_router)
-app.include_router(blast_radius_router)
-app.include_router(impact_router)
+# Topology lab — cloud-VM demo graph; not used by CAB Studio. Graph routes return 503 without Neo4j.
+LAB_ENABLED = _lab_enabled()
+if LAB_ENABLED:
+    app.include_router(review_queue_router)  # /api/review-queue, /api/mop/lint, /api/cr/standardize, …
+    app.include_router(cr_packages_router)   # /api/v1/cr-packages
+    app.include_router(hyperscale_router)    # /api/impact/contingency-analysis, /api/graphrag/query, …
+    app.include_router(graph_router)
+    app.include_router(blast_radius_router)
+    app.include_router(impact_router)
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -239,19 +263,29 @@ def readiness(request: Request) -> dict:
 
 @app.get("/api/health", tags=["health"])
 def health(request: Request) -> dict:
-    from app.api.cab_compat import _workspace_root
+    from app.api.cab_common import _workspace_root
     root = _workspace_root()
     graph_avail = getattr(request.app.state, "graph_available", False)
+    from app.connectors import embedding
     return {
         "status": "ok",
+        "embedding": embedding.status(),
         "mode": "AUTOCAB_UNIFIED",
         "advisor": "ready",
         "graph": "ready" if graph_avail else "unavailable",
         "graph_available": graph_avail,
+        "lab_enabled": LAB_ENABLED,
         "network_execution": False,
         "advisor_integrated": True,
         "workspace": str(root),
     }
+
+
+@app.get("/api/health/llm", tags=["health"])
+def llm_health() -> dict:
+    """LLM gateway configuration and counters since start (no credentials)."""
+    from app.llm.gateway import stats
+    return stats()
 
 
 @app.get("/api/health/graph", tags=["health"])
@@ -283,13 +317,21 @@ _NO_CACHE = {"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "
 
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
-    """Executive Dashboard (default landing page)."""
+    """Tổng quan: workspace chat over all CRs, DCIM and QĐ 1703 (default landing page)."""
+    return FileResponse(STATIC_DIR / "dashboard" / "chat.html", headers=_NO_CACHE)
+
+
+@app.get("/queue", include_in_schema=False)
+def queue() -> FileResponse:
+    """Action-first CR queue (the former landing page)."""
     return FileResponse(STATIC_DIR / "dashboard" / "index.html", headers=_NO_CACHE)
 
 
 @app.get("/topology", include_in_schema=False)
 def topology() -> FileResponse:
-    """Topology graph / blast-radius deep-dive. Accepts ?cr=<id> to focus a CR."""
+    """Topology graph / blast-radius deep-dive (lab). Accepts ?cr=<id> to focus a CR."""
+    if not LAB_ENABLED:
+        raise HTTPException(status_code=404, detail="Topology lab is disabled (AUTOCAB_LAB_ENABLED=false).")
     return FileResponse(STATIC_DIR / "index.html", headers=_NO_CACHE)
 
 

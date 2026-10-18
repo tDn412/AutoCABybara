@@ -103,12 +103,12 @@ def test_ai_feedback_endpoint_stores_labels_and_detail_returns_them(tmp_path, mo
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from app.api import cab_compat
+    from app.api import cab_common, cab_compat
     from app.cr.repository import CRRepository
     from app.samples.cab_cases import seed
     from app.storage.artifact_store import ArtifactStore
 
-    monkeypatch.setattr(cab_compat, "_DATA_DIR", tmp_path / "cab")
+    monkeypatch.setattr(cab_common, "_DATA_DIR", tmp_path / "cab")
     (tmp_path / "cab" / "uploads").mkdir(parents=True)
     app = FastAPI()
     app.include_router(cab_compat.router)

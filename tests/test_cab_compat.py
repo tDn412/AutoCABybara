@@ -31,8 +31,8 @@ from app.storage.artifact_store import ArtifactStore
 
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch) -> TestClient:
-    from app.api import cab_compat
-    monkeypatch.setattr(cab_compat, '_DATA_DIR', tmp_path / 'cab')
+    from app.api import cab_common, cab_compat
+    monkeypatch.setattr(cab_common, '_DATA_DIR', tmp_path / 'cab')
     (tmp_path / 'cab' / 'uploads').mkdir(parents=True)
     workspace = tmp_path / 'workspace'
     workspace.mkdir()

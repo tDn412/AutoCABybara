@@ -137,8 +137,8 @@ def test_cab_detail_shows_only_current_revision_assessment(tmp_path, monkeypatch
             store.append_review(saved.evaluation_id, cr_id="CR_TEST_001",
                                 source_revision=revision, decision="REJECT",
                                 actor="Engineer", reason="Output needs manual cross-check")
-    monkeypatch.setattr("app.api.cab_compat._check_origin", lambda _: None)
-    monkeypatch.setattr("app.api.cab_compat._detail",
+    monkeypatch.setattr("app.api.cab_common._check_origin", lambda _: None)
+    monkeypatch.setattr("app.api.cab_common._detail",
                         lambda *_: {"snapshot": {"source_revision": "revision-1"}})
     request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(test_evaluation_store=store)))
     detail = get_cr_detail("CR_TEST_001", request)
@@ -157,8 +157,8 @@ def test_cab_review_endpoint_requires_current_snapshot(tmp_path, monkeypatch):
     result = EvaluationResult(status="COMPLETE", verdict="FAIL", reason="Peer is Idle.",
                               step_uid="test-1", expected_source="Sheet1!F5")
     saved = store.save(source, result)
-    monkeypatch.setattr("app.api.cab_compat._check_origin", lambda _: None)
-    monkeypatch.setattr("app.api.cab_compat._detail",
+    monkeypatch.setattr("app.api.cab_common._check_origin", lambda _: None)
+    monkeypatch.setattr("app.api.cab_common._detail",
                         lambda *_: {"snapshot": {"snapshot_id": "snapshot-1", "source_revision": "v1"}})
 
     async def request(body):
@@ -183,7 +183,7 @@ def test_main_app_assessment_reaches_cab_review_without_changing_cab_decision(tm
     monkeypatch.setenv("AUTOCAB_ADVISOR_DB", str(tmp_path / "advisor.db"))
     monkeypatch.setenv("AUTOCAB_TEST_EVALUATIONS_DB", str(tmp_path / "test_eval.db"))
     monkeypatch.setenv("AUTOCAB_ARTIFACT_DIR", str(tmp_path / "artifacts"))
-    monkeypatch.setattr("app.api.cab_compat._check_origin", lambda _: None)
+    monkeypatch.setattr("app.api.cab_common._check_origin", lambda _: None)
     snap = snapshot()
     snap["parsed"]["tests"] = [{"purpose": "CHECKLIST", "records": [{
         "purpose_type": "CHECKLIST", "uid": "test-1", "source": "Sheet1!5",
@@ -191,7 +191,7 @@ def test_main_app_assessment_reaches_cab_review_without_changing_cab_decision(tm
         "action": "Kiểm tra BGP", "command": "show bgp summary",
         "expected": "Tất cả peer Established",
     }]}]
-    monkeypatch.setattr("app.api.cab_compat._detail", lambda *_: {
+    monkeypatch.setattr("app.api.cab_common._detail", lambda *_: {
         "mop": {}, "mops": [], "latest": None, "history": [], "reviews": [],
         "guides": [], "gnoc": None, "attachments": [], "gnoc_documents": [], "autocab": {},
         "snapshot": snap, "cr": {"id": "CR_TEST_001"}, "tests": snap["parsed"]["tests"],

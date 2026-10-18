@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
@@ -13,7 +12,7 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.advisor.llm import load_project_env
+from app.llm.gateway import settings
 from app.advisor.test_evaluation import (
     EvidenceCapture,
     EvaluationInput,
@@ -192,8 +191,7 @@ def evaluate_single_step(
     action = str(step.get("action") or "")
     source = str(step.get("source") or "")
 
-    load_project_env()
-    has_llm = bool(os.getenv("LLM_MODEL_NAME", "").strip() and os.getenv("LLM_API_KEY", "").strip())
+    has_llm = settings().configured
 
     verdict: Literal["PASS", "FAIL", "INCONCLUSIVE", "PENDING"] = "INCONCLUSIVE"
     reason = ""

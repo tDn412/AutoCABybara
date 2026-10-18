@@ -35,7 +35,7 @@ def retrieve_policy(snapshot, fields, path=POLICY_PATH):
         buffer.append(line)
     if buffer:chunks.append({'start':start,'end':len(lines),'heading':heading,'text':'\n'.join(buffer)})
     confirmed_domain=fields.get('domain',{})
-    domain=confirmed_domain.get('value') if confirmed_domain.get('state')=='CONFIRMED' and confirmed_domain.get('evidence_refs') else None
+    domain=confirmed_domain.get('value') if confirmed_domain.get('state') in ('CONFIRMED','EXTRACTED') and confirmed_domain.get('evidence_refs') else None
     query=' '.join([str(snapshot.cr.get('title','')),str(snapshot.cr.get('description','')),str(domain or '')])
     query_terms=set(tokens(query));counts=[Counter(tokens(c['heading']+' '+c['text'])) for c in chunks]
     df=Counter(term for count in counts for term in count)

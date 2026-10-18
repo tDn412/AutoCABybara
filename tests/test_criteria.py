@@ -117,12 +117,12 @@ def test_criteria_vote_api_updates_the_queue(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
     from app.advisor.store import AdvisorStore
-    from app.api import cab_compat
+    from app.api import cab_common, cab_compat
     from app.cr.repository import CRRepository
     from app.samples.cab_cases import seed
     from app.storage.artifact_store import ArtifactStore
 
-    monkeypatch.setattr(cab_compat, "_DATA_DIR", tmp_path / "cab")
+    monkeypatch.setattr(cab_common, "_DATA_DIR", tmp_path / "cab")
     (tmp_path / "cab" / "uploads").mkdir(parents=True)
     app = FastAPI(); app.include_router(cab_compat.router)
     app.state.cr_repository = CRRepository(tmp_path / "a.db"); app.state.advisor_store = AdvisorStore(tmp_path / "adv.db")
@@ -199,7 +199,7 @@ def test_disagreeing_llm_passes_are_unsure(tmp_path):
 
 
 def test_queue_groups_by_what_the_bo_must_do(tmp_path):
-    from app.api.cab_compat import _criteria_queue
+    from app.api.cab_common import _criteria_queue
     s = store(tmp_path)
     for n in range(5):
         s.vote("crit-blast-radius", f"X{n}", "REQUIRED")            # settled Bắt buộc

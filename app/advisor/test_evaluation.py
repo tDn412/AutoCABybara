@@ -5,20 +5,18 @@ The verdict is a test observation for review, never a CAB approval decision.
 from __future__ import annotations
 
 import json
-import os
 from datetime import datetime
 from typing import Literal
-from urllib.parse import urlparse
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.advisor.llm import load_project_env, post_json
+from app.llm import gateway
+from app.llm.gateway import post_json, settings
 from app.parsers.manual_contract import known
 
 
 PROMPT_VERSION = "contextual-test-evaluation/1.0"
-DEFAULT_BASE_URL = "https://inference.us-west.modal.direct/v1"
 
 
 class EvidenceCapture(BaseModel):
@@ -99,8 +97,7 @@ def _not_evaluable(source: EvaluationInput, status: Literal["UNAVAILABLE", "FAIL
 
 
 def _chat_url(base_url: str) -> str:
-    clean = base_url.rstrip("/")
-    return f"{clean}/chat/completions" if urlparse(clean).path.rstrip("/").endswith("/v1") else f"{clean}/v1/chat/completions"
+    return gateway.Settings(base_url=base_url, model="", api_key="").chat_url
 
 
 def from_checklist_record(record: dict, *, cr_id: str, source_revision: str,
@@ -179,12 +176,11 @@ def evaluate_test(source: EvaluationInput, *, client: httpx.Client | None = None
            for baseline in source.captures if baseline.kind == "BASELINE_OUTPUT"
            for observed in observations):
         return _not_evaluable(source, "UNAVAILABLE", "A baseline was captured after the observation.")
-    load_project_env()
-    model = os.getenv("LLM_MODEL_NAME", "").strip()
-    key = os.getenv("LLM_API_KEY", "").strip()
+    llm = settings()
+    model, key = llm.model, llm.api_key
     if not model or not key:
         return _not_evaluable(source, "UNAVAILABLE", "LLM model or API key is not configured.", model or None)
-    base_url = os.getenv("LLM_BASE_URL", DEFAULT_BASE_URL).strip()
+    base_url = llm.base_url
     payload = {
         "model": model, "temperature": 0, "max_tokens": 1500,
         "response_format": {"type": "json_object"},

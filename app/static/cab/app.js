@@ -44,11 +44,22 @@ async function selectCr(id, retain=false) {
   if(!retain){state.tab='overview';state.phase='all';state.node='all';state.query='';state.mopScenario='all';state.findingLimit=100;}
   sidebar();error('');$('#export').disabled=true;window.updateReturnButton?.();$('#workspace').innerHTML='<div class="empty">Đang phân tích hồ sơ…</div>';
   try {
-    const data=await api('/api/crs/'+encodeURIComponent(id));
+    const data=restoreCombinedMop(await api('/api/crs/'+encodeURIComponent(id)));
     if(request!==state.request)return;
     state.data=data;render();$('#export').disabled=false;window.updateReturnButton?.();
   } catch(err){if(request===state.request){error(err.message);$('#workspace').innerHTML='<div class="empty">Không đọc được hồ sơ. Hãy chọn lại hoặc nhập một MOP hợp lệ.</div>';}}
   finally{if(request===state.request){state.loading=false;window.updateReturnButton?.();}}
+}
+
+// The server sends the combined MOP without the lists it would repeat from data.mops (large CRs halve in size).
+function restoreCombinedMop(data){
+  const mop=data&&data.mop;
+  if(!mop||!mop.derived_from_mops)return data;
+  mop.steps=data.mops.flatMap(m=>m.steps||[]);
+  mop.tasks=data.mops.flatMap(m=>m.tasks||[]);
+  mop.findings=[...data.mops.flatMap(m=>m.findings||[]),...(mop.extra_findings||[])];
+  delete mop.derived_from_mops;delete mop.extra_findings;
+  return data;
 }
 
 async function renderLogComparisonTab(target, d) {
@@ -216,7 +227,9 @@ function render() {
 
   const tabList = [
     ['overview', 'Thông tin CR'],
-    ['nodes', `Node mạng tác động (${mop.nodes.length})`],
+    ['summary', 'Tổng quan & QĐ 1703'],
+    ['review', 'Rà soát kịch bản'],
+    ['nodes', `Node & ảnh hưởng (${mop.nodes.length})`],
     ['steps', `Kịch bản MOP (${mop.steps.length} bước)`],
     ['documents', `Guide thực hiện (${state.data.guides.length})`],
     ['log_comparison', 'So sánh log Check Before'],
@@ -245,29 +258,15 @@ function render() {
         </button>
       </section>
 
-      <!-- Tầng 2: Tiêu chí & Live Log Stream (Hộp tab đôi: Tiêu chí theo bước & Toàn bộ log) -->
-      <section class="autocab-stream-box" aria-label="Tiến trình thẩm định">
+      <!-- Tầng 2: Tiêu chí của bước đang chọn (ẩn cho tới khi bấm một bước ở Tầng 1) -->
+      <section class="autocab-stream-box" id="autocab-criteria-box" aria-label="Tiêu chí theo bước" hidden>
         <div class="stream-header-bar">
-          <div class="stream-tabs">
-            <button class="stream-tab-btn active" id="stream-tab-btn-criteria" type="button">
-              <span class="stream-tab-dot">●</span>
-              <span id="stream-tab-criteria-label">Tiêu chí bước</span>
-            </button>
-            <button class="stream-tab-btn" id="stream-tab-btn-logs" type="button">
-              <span class="stream-tab-dot">●</span>
-              <span>Nhật ký chạy</span>
-              <span class="stream-count-badge" id="stream-event-count">0</span>
-            </button>
-          </div>
+          <span class="criteria-box-title" id="stream-tab-criteria-label">Tiêu chí bước</span>
           <span class="stream-status" id="stream-status-text">Sẵn sàng đánh giá</span>
+          <button class="criteria-box-close" id="autocab-criteria-close" type="button" title="Thu gọn" aria-label="Thu gọn tiêu chí">✕</button>
         </div>
-        <!-- Vùng hiển thị Tiêu chí theo bước -->
         <div class="criteria-view" id="autocab-criteria-view"></div>
-        <!-- Vùng hiển thị Toàn bộ Log Stream -->
-        <div class="stream-logs" id="autocab-log-stream" style="display:none;">
-          <div class="stream-placeholder">Bấm <strong>Đánh giá AutoCAB</strong> để tự động kiểm tra hồ sơ, đối soát quy định và so sánh log.</div>
-        </div>
-        <div class="ac-vresizer" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Kéo lên xuống để đổi chiều cao khung log" title="Kéo để đổi chiều cao · nhấp đúp để đặt lại"><i></i></div>
+        <div class="ac-vresizer" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Kéo lên xuống để đổi chiều cao khung tiêu chí" title="Kéo để đổi chiều cao · nhấp đúp để đặt lại"><i></i></div>
       </section>
 
       <!-- Tầng 3: Tabs Full-Width -->
@@ -282,6 +281,7 @@ function render() {
   `;
 
   autocabProgress.mount();
+  window.mountCrChat?.($('#workspace .ac-full-workspace'));
   $('#autocab-run-main')?.addEventListener('click', runAutocab);
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
     state.tab = b.dataset.tab;
@@ -298,8 +298,11 @@ function renderTab() {
   const d=state.data, target=$('#tab-content');
   if(state.tab==='log_comparison'){renderLogComparisonTab(target,d);return;}
   if(state.tab==='autocab_logs'){renderAutocabLogsTab(target,d);return;}
+  if(state.tab==='summary'&&window.renderCapOverview){window.renderCapOverview(target,d);return;}
+  if(state.tab==='review'&&window.renderScenarioReview){window.renderScenarioReview(target,d);return;}
+  if(state.tab==='nodes'&&window.renderBlastRadius&&d.gnoc){window.renderBlastRadius(target,d);return;}
   if(state.tab==='overview'){
-    if(d.gnoc){renderBundleTab(target,d);return;}
+    if(d.gnoc){renderBundleTab(target,d);window.mountCrBrief?.(target,d);return;}
     const mop=d.mop;
     const advisory=d.autocab?.latest;
     const high=mop.findings.filter(f=>f.severity==='HIGH').length;
@@ -326,6 +329,7 @@ function renderTab() {
         <div><span>LAN TRUYỀN TÔ-PÔ</span><strong>${mop.nodes.length}<small>thiết bị</small></strong><p>Quorum an toàn</p></div>
       </div>
       ${advisory?`<section class="autocab-panel" style="margin-top:12px;"><div><p class="eyebrow">KẾT QUẢ THẨM ĐỊNH AUTOCAB</p><h3>Trạng thái: ${e(advisory.status)} ${advisory.stale?'· Kết quả đã cũ':''}</h3><p>${e(advisory.message||advisory.summary?.scope||'')}</p></div></section>`:''}`;
+    window.mountCrBrief?.(target,d);
     return;
   }
   if(state.tab==='nodes'){
@@ -468,7 +472,7 @@ async function saveReview(ev) {
   finally{state.busy=false;sidebar();if($('#save-review')){$('#save-review').disabled=false;$('#run').disabled=false;}}
 }
 $('#export').addEventListener('click',()=>{if(state.active&&!state.loading)window.location.href=`/api/crs/${state.active}/report`;});
-window.addEventListener('load',async()=>{try{const [crs,health]=await Promise.all([api('/api/crs'),api('/api/health')]);state.crs=crs;$('#workspace-path').textContent=health.workspace;sidebar();showManagement();const linked=new URLSearchParams(location.search).get('cr');if(linked&&crs.some(c=>c.id===linked))selectCr(linked);}catch(err){error(err.message);$('#workspace').innerHTML='<div class="empty">Không kết nối được server cục bộ. Hãy chạy Start-CAB.ps1 rồi tải lại trang.</div>';}});
+window.addEventListener('load',async()=>{try{const [crs,health]=await Promise.all([api('/api/crs'),api('/api/health')]);state.crs=crs;$('#workspace-path').textContent=health.workspace;sidebar();showManagement();const params=new URLSearchParams(location.search),linked=params.get('cr');if(linked&&crs.some(c=>c.id===linked)){if(params.get('tab'))state.tab=params.get('tab');selectCr(linked,!!params.get('tab'));}}catch(err){error(err.message);$('#workspace').innerHTML='<div class="empty">Không kết nối được server cục bộ. Hãy chạy Start-CAB.ps1 rồi tải lại trang.</div>';}});
 
 // Spotlight Search Controller (Ctrl+K)
 let paletteSelectedIndex = -1;

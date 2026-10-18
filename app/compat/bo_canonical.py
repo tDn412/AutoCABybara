@@ -1,7 +1,7 @@
 """Versioned, evidence-preserving contract sent to advisory services."""
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 
 SCHEMA_VERSION = "cab-document-snapshot/1.0"
@@ -64,27 +64,52 @@ def build_snapshot(cr, mops, guides=None, tests=None, attachments=None, gnoc=Non
     return snapshot
 
 
-def review_suggestions(snapshot):
-    """Return source-backed form defaults; a reviewer must still confirm them."""
-    suggestions = {}
+# GNOC "Mảng" value -> CAB domain. Only exact, unambiguous labels; anything else stays unknown.
+SCOPE_DOMAIN = {"IP": "IP_BROADBAND"}
+# GNOC shows local time without an offset; every CR in this workspace is scheduled in Vietnam time.
+GNOC_TZ = timezone(timedelta(hours=7))
+
+
+def _gnoc_time(text):
+    try:
+        return datetime.strptime(str(text).strip(), "%d/%m/%Y %H:%M:%S").replace(tzinfo=GNOC_TZ).isoformat()
+    except ValueError:
+        return None
+
+
+def source_fields(snapshot):
+    """Facts copied from the CR record, GNOC page and MOP (state EXTRACTED, each with its source).
+
+    The CAB rules use these without a reviewer step; a reviewer's CONFIRMED value always wins."""
+    fields = {}
     cr = snapshot.get("cr", {})
+    gnoc = snapshot.get("parsed", {}).get("gnoc") or {}
     cr_id = str(cr.get("id") or snapshot.get("source_cr_id") or "").strip()
     title = str(cr.get("title") or "").strip()
+    gnoc_ref = f"GNOC:{gnoc.get('source_document') or cr_id}"
     if cr_id:
-        suggestions["cr_id"] = {
-            "state": "EXTRACTED", "value": cr_id,
-            "evidence_refs": [f"CR:{cr_id}:metadata:id"],
-        }
+        fields["cr_id"] = {"state": "EXTRACTED", "value": cr_id, "evidence_refs": [f"CR:{cr_id}:metadata:id"]}
     if title:
-        suggestions["title"] = {
-            "state": "EXTRACTED", "value": title,
-            "evidence_refs": [f"CR:{cr_id}:metadata:title"],
-        }
-
-    # Explicit CR family is a candidate, never an automatically confirmed domain.
-    if "_IP_" in cr_id.upper():
-        suggestions["domain"] = {"state": "INFERRED", "value": "IP_BROADBAND",
-                                 "evidence_refs": [f"CR:{cr_id}:metadata:id"]}
+        fields["title"] = {"state": "EXTRACTED", "value": title, "evidence_refs": [f"CR:{cr_id}:metadata:title"]}
+    scope = str(gnoc.get("scope") or cr.get("scope") or "").strip().upper()
+    if scope in SCOPE_DOMAIN:
+        source = f"{gnoc_ref}:scope" if gnoc.get("scope") else f"CR:{cr_id}:metadata:scope"
+        fields["domain"] = {"state": "EXTRACTED", "value": SCOPE_DOMAIN[scope], "evidence_refs": [source]}
+    marks = (("t0_schedulable", "schedulable_at"), ("t1_execution_start", "start_at"),
+             ("t2_post_check_done", "postcheck_done_at"), ("t3_work_end", "end_at"))
+    window = {key: value for key, source in marks if (value := _gnoc_time(gnoc.get(source, "")))}
+    if window:
+        fields["time_window"] = {"state": "EXTRACTED", "value": window,
+                                 "evidence_refs": [f"{gnoc_ref}:{source}" for key, source in marks if key in window]}
+    # Facts the GNOC CR form records (first run / LAB report / core safeguards Mục 9–13); absent means unknown.
+    if isinstance(gnoc.get("first_time"), bool):
+        fields["is_first_node_or_pilot"] = {"state": "EXTRACTED", "value": gnoc["first_time"], "evidence_refs": [f"{gnoc_ref}:first_time"]}
+    if isinstance(gnoc.get("lab_verified"), bool):
+        fields["has_lab_verification"] = {"state": "EXTRACTED", "value": gnoc["lab_verified"], "evidence_refs": [f"{gnoc_ref}:lab_report"]}
+    if isinstance(gnoc.get("safeguards"), dict):
+        fields["core_safeguards"] = {"state": "EXTRACTED", "value": gnoc["safeguards"], "evidence_refs": [f"{gnoc_ref}:workorders", f"{gnoc_ref}:attachments"]}
+    if str(gnoc.get("province") or "").strip():
+        fields["target_region"] = {"state": "EXTRACTED", "value": gnoc["province"].strip(), "evidence_refs": [f"{gnoc_ref}:province"]}
 
     nodes, refs, seen = [], [], set()
     for script in snapshot.get("parsed", {}).get("scripts", []):
@@ -97,7 +122,16 @@ def review_suggestions(snapshot):
             nodes.append(node)
             refs.append(f"{artifact_uid}:{step.get('source') or 'node'}")
     if nodes:
-        suggestions["target_nodes"] = {
-            "state": "EXTRACTED", "value": nodes, "evidence_refs": refs,
-        }
+        fields["target_nodes"] = {"state": "EXTRACTED", "value": nodes, "evidence_refs": refs}
+    return fields
+
+
+def review_suggestions(snapshot):
+    """Form defaults: the extracted facts plus candidates a reviewer must confirm."""
+    suggestions = source_fields(snapshot)
+    cr_id = suggestions.get("cr_id", {}).get("value", "")
+    # A CR id family is only a candidate, never an automatically used domain.
+    if "domain" not in suggestions and "_IP_" in cr_id.upper():
+        suggestions["domain"] = {"state": "INFERRED", "value": "IP_BROADBAND",
+                                 "evidence_refs": [f"CR:{cr_id}:metadata:id"]}
     return suggestions

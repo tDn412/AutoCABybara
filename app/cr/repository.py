@@ -23,7 +23,13 @@ from typing import Any
 from app.storage.sqlite import sqlite_transaction
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+
+# The bundle column is only read for PARSED_FIXTURE records; listings never need it (it held >100 MB of
+# LOCAL_FOLDER parses that were re-read from disk anyway).
+LIST_COLUMNS = ('cr_id', 'source_system', 'source_cr_id', 'title', 'status', 'cr_type', 'creator', 'cab_user',
+                'unit', 'scope', 'start_at', 'end_at', 'sync_error', 'synced_at', 'created_at', 'updated_at',
+                'filename', 'path', 'origin', 'source_revision')
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -185,6 +191,10 @@ class CRRepository:
                     db.execute(f"ALTER TABLE cr_review_events ADD COLUMN {name} TEXT NOT NULL DEFAULT '{default}'")
             db.executescript(STUDIO_SCHEMA)
             db.execute('INSERT INTO schema_migrations VALUES (?,?)', (2, self._now()))
+        if current < 3:
+            # Folder CRs are parsed from their files; the stored copy was never read. Run VACUUM to reclaim the space.
+            db.execute("UPDATE cr_records SET bundle='{}' WHERE origin='LOCAL_FOLDER' AND bundle!='{}'")
+            db.execute('INSERT INTO schema_migrations VALUES (?,?)', (3, self._now()))
 
     @staticmethod
     def _now() -> str:
@@ -234,15 +244,17 @@ class CRRepository:
         return dict(row) if row else None
 
     def list_crs(self, source_system: str | None = None) -> list[dict]:
+        """Summary rows without the bundle column (use get_cr for one full record)."""
+        columns = ','.join(LIST_COLUMNS)
         with self._connect() as db:
             if source_system:
                 rows = db.execute(
-                    "SELECT * FROM cr_records WHERE source_system=? ORDER BY updated_at DESC",
+                    f"SELECT {columns} FROM cr_records WHERE source_system=? ORDER BY updated_at DESC",
                     (source_system,),
                 ).fetchall()
             else:
                 rows = db.execute(
-                    "SELECT * FROM cr_records ORDER BY updated_at DESC"
+                    f"SELECT {columns} FROM cr_records ORDER BY updated_at DESC"
                 ).fetchall()
         return [dict(r) for r in rows]
 
@@ -415,7 +427,7 @@ class CRRepository:
         keys = ('title', 'filename', 'path', 'origin', 'created_at', 'creator',
                 'cab_user', 'unit', 'scope', 'cr_type', 'status', 'bundle',
                 'sync_error', 'synced_at', 'start_at', 'end_at')
-        return {'id': row['cr_id'], **{key: row[key] for key in keys}}
+        return {'id': row['cr_id'], **{key: row.get(key, '') for key in keys}}
 
     def get_studio_cr(self, cr_id: str) -> dict:
         row = self.get_cr(cr_id)
@@ -428,13 +440,26 @@ class CRRepository:
         return sorted(rows, key=lambda row: (row['origin'] != 'LOCAL_FOLDER', row['id']))
 
     def save_source_snapshot(self, snapshot: dict) -> dict:
-        row, _ = self.put_snapshot(
-            snapshot['snapshot_id'], snapshot['source_cr_id'], snapshot['source_revision'],
-            snapshot['parse_id'], snapshot, snapshot['captured_at'])
+        """Store a snapshot once; return it with the capture time of its first storage.
+
+        snapshot_id is a content hash, so an existing row with the same id and identity is the same snapshot;
+        re-reading its (possibly multi-MB) payload on every request is unnecessary.
+        """
+        identity = (snapshot['source_cr_id'], snapshot['source_revision'], snapshot['parse_id'])
         with self._connect() as db:
-            db.execute('UPDATE cr_records SET source_revision=? WHERE cr_id=?',
-                       (snapshot['source_revision'], snapshot['source_cr_id']))
-        return json.loads(row['payload'])
+            row = db.execute('SELECT cr_id,source_revision,parse_id,captured_at FROM cr_source_snapshots WHERE snapshot_id=?',
+                             (snapshot['snapshot_id'],)).fetchone()
+        if row is not None and (row['cr_id'], row['source_revision'], row['parse_id']) != identity:
+            raise ValueError('Snapshot ID trùng nhưng nội dung hồ sơ khác nhau.')
+        if row is None:
+            stored, _ = self.put_snapshot(snapshot['snapshot_id'], *identity, snapshot, snapshot['captured_at'])
+            captured_at = stored['captured_at']
+        else:
+            captured_at = row['captured_at']
+        with self._connect() as db:
+            db.execute('UPDATE cr_records SET source_revision=? WHERE cr_id=? AND source_revision!=?',
+                       (snapshot['source_revision'], snapshot['source_cr_id'], snapshot['source_revision']))
+        return {**snapshot, 'captured_at': captured_at}
 
     def register_job(self, cr_id: str, job: dict) -> None:
         with self._lock, self._connect() as db:
@@ -525,7 +550,7 @@ class CRRepository:
     def save_decision(self, cr_id: str, snapshot_id: str, *, file_hash: str,
                       run_id: str | None, decision: str, note: str,
                       source_revision: str | None, advisory_id: str | None,
-                      reason_codes: list[str] | None = None) -> None:
+                      reason_codes: list[str] | None = None, machine_at_decision: dict | None = None) -> None:
         from app.compat.bo_review_store import ReviewConflict
         import uuid
         with self._lock, self._connect() as db:
@@ -536,7 +561,7 @@ class CRRepository:
                 raise ReviewConflict('Có lần chạy mới. Tải lại hồ sơ trước khi ghi nhận.')
             value = dict(file_hash=file_hash, run_id=run_id, decision=decision, note=note,
                          source_revision=source_revision, advisory_id=advisory_id,
-                         reason_codes=reason_codes or [])
+                         reason_codes=reason_codes or [], machine_at_decision=machine_at_decision)
             db.execute('''INSERT INTO cr_review_events
                 (event_id,snapshot_id,cr_id,revision,kind,actor,reason,value,created_at)
                 VALUES (?,?,?,?,?,?,?,?,?)''',
@@ -547,7 +572,7 @@ class CRRepository:
         """Read queue inputs in one transaction; advisor remains the analysis store."""
         with self._connect() as db:
             db.execute('BEGIN')
-            crs = [self.studio_record(dict(row)) for row in db.execute('SELECT * FROM cr_records')]
+            crs = [self.studio_record(dict(row)) for row in db.execute(f"SELECT {','.join(LIST_COLUMNS)} FROM cr_records")]
             jobs, revisions, reviews = {}, {}, {}
             for row in db.execute('SELECT * FROM cr_advisor_jobs ORDER BY created_at DESC,job_id DESC'):
                 jobs.setdefault(row['cr_id'], dict(row))
