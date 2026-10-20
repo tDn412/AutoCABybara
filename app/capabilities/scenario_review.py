@@ -22,7 +22,7 @@ from app.mop.command_risk import classify
 from app.mop.crosscheck import _PLACEHOLDER
 from app.storage.llm_cache import LLMCache
 
-PROMPT_VERSION = "scenario-review/2"
+PROMPT_VERSION = "scenario-review/3"
 KIND = "scenario_review"
 MAX_STEPS = 140
 SEVERITY_ORDER = {"HIGH": 0, "MEDIUM": 1, "LOW": 2, "INFO": 3}
@@ -140,6 +140,11 @@ SYSTEM = (
     "Không lặp lại các phát hiện trong CODE_FINDINGS. SHARED_CHECKS liệt kê các node đã có bước kiểm tra trước/sau CHUNG của kịch bản "
     "(nằm ngoài đầu việc này): không báo thiếu kiểm tra cho các node đó. Mỗi issue phải có \"ref\" là mã bước có thật (ví dụ \"S12\") và \"quote\" "
     "chép NGUYÊN VĂN một đoạn trong command hoặc expected của bước đó; riêng issue COMPLETENESS về bước bị thiếu thì ref và quote là null. "
+    "DECLARED_NODES là danh sách node khai báo của MOP: báo nếu đầu việc tác động node không có trong danh sách. TESTS là các ca test của CR: "
+    "báo nếu không ca test nào kiểm tra được kết quả của đầu việc. So các node cùng làm một việc trong đầu việc: báo node có prefix, mask, "
+    "VRF, next-hop hay tham số khác hẳn các node còn lại. Chỉ biết hãng (vd Cisco) thì đừng kết luận sai cú pháp với lệnh hợp lệ trên một dòng "
+    "hệ điều hành khác của cùng hãng (IOS, IOS-XE, NX-OS, IOS-XR); trường hợp đó dùng LOW. HIGH chỉ dành cho lệnh sẽ bị thiết bị từ chối, "
+    "làm mất dịch vụ hoặc không hoàn tác được; góp ý cải tiến quy trình dùng LOW. "
     "Viết tiếng Việt ngắn gọn; \"suggestion\" nêu lệnh hoặc bước nên sửa/bổ sung nếu chắc chắn. Không phê duyệt hay từ chối CR. "
     "Trả JSON {\"verdict\": \"OK|CAN_SUA|THIEU_THONG_TIN\", \"summary\": \"1-2 câu\", \"issues\": [{\"type\": \"COMPLETENESS|FIT|SYNTAX|RISK\", "
     "\"severity\": \"HIGH|MEDIUM|LOW\", \"ref\": \"S1\"|null, \"quote\": \"...\"|null, \"problem\": \"...\", \"suggestion\": \"...\"}]} với tối đa 8 issue."
@@ -164,6 +169,9 @@ def llm_request(ctx: dict, unit: dict, inv: Inventory | None, findings: list[dic
                      for phase in ("before", "after")}
     vendors = {n: _vendor(inv, n) for n in unit["nodes"]}
     guide = next((g["fields"].get("Các bước thực hiện", "") for g in ctx["guides"] if g["fields"]), "")
+    mop = ctx["mops"][unit["scenario"] - 1] if ctx.get("mops") and 0 < unit["scenario"] <= len(ctx["mops"]) else {}
+    # the Affected Nodes sheet; the nodes seen in commands are not a substitute (nothing would ever be missing)
+    declared = sorted({n.get("name") for n in mop.get("declared_nodes") or [] if n.get("name")}) or None
     return {
         "cr": {"title": ctx["title"], "task": unit["name"], "scenario": unit["scenario_name"],
                "guide_steps": guide[:1500], "nodes": [{"name": n, "vendor": v or "chưa rõ"} for n, v in vendors.items()]},
@@ -172,6 +180,8 @@ def llm_request(ctx: dict, unit: dict, inv: Inventory | None, findings: list[dic
                   for ref, s in numbered],
         "CODE_FINDINGS": [f["message"] for f in findings if f["severity"] != "INFO"][:10],
         "SHARED_CHECKS": shared_checks,
+        "DECLARED_NODES": declared,
+        "TESTS": [c for t in ctx.get("tests", []) for c in t.get("case_names", [])][:30],
     }
 
 
@@ -287,3 +297,16 @@ def start_llm(ctx: dict, inv: Inventory | None, cache: LLMCache, unit_ids: list[
         if cache.claim(key, model, refresh=refresh):
             jobs.append((unit, request, key))
     return jobs
+
+
+def review_now(ctx: dict, inv: Inventory | None, cache: LLMCache, log=None, workers: int = 4) -> list[dict]:
+    """Run the LLM review of every task unit and wait (evaluation job). Results go to the same cache as the
+    "Rà soát kịch bản" tab, so the tab shows them and a unit already reviewed for the same input is not asked again."""
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = start_llm(ctx, inv, cache, None, refresh=False)
+    model = gateway.settings().model
+    if log:
+        log("INFO", "UNIT_REVIEW_START", f"AI rà soát {len(jobs)} đầu việc (đầu việc đã có kết quả cho cùng nội dung thì dùng lại).")
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(lambda job: run_llm(cache, *job, model), jobs))
+    return review(ctx, inv, cache)["units"]

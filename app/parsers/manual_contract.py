@@ -50,12 +50,17 @@ def normalize(value):
     return " ".join("".join(c for c in value if not unicodedata.combining(c)).split())
 
 
+JUNOS_RE_PROMPT = re.compile(r"\{(?:master|backup|primary|secondary|linecard)(?::\d+)?\}", re.I)
+
+
 def value_state(value):
     raw = text(value)
     val = normalize(raw)
     if not raw:
         return "MISSING"
-    if (re.search(r"\{[^{}]+\}|<[A-Za-z_][^<>]*>", raw)
+    # `@{name}` is a VIPA run-time variable and `{master}` / `{backup}` the JunOS routing-engine prompt, not placeholders
+    # quoted text is literal (e.g. a regex in a JunOS policy), so it is not searched for placeholders
+    if (re.search(r"(?<!@)\{[^{}]+\}|<[A-Za-z_][^<>]*>", re.sub(r'"[^"]*"', "", JUNOS_RE_PROMPT.sub("", raw)))
             or re.fullmatch(r"node mang\s*\d+", val)
             or val in {"lenh cau hinh", "lenh kiem tra", "lenh thuc hien",
                        "mong muon ket qua lenh", "ket qua mong muon", "ket qua",

@@ -79,7 +79,7 @@ def run_stage(monkeypatch, tmp_path, votes):
     from app.advisor import criteria_eval
     monkeypatch.setattr(criteria_eval, "evaluate", lambda folder, catalog, log=None, **kw: [
         {"criterion_id": "crit-blast-radius", "verdict": "FAIL", "reason": "r", "evidence": "e", "method": "llm", "agreement": "2/2", "statement": "s", "category": "UNCLEAR_IMPACT"}])
-    monkeypatch.setattr(decision_opinion, "ask_preset", lambda folder, preset, log=None: canned())
+    monkeypatch.setattr(decision_opinion, "ask_preset", lambda folder, preset, log=None, **kw: canned())
     monkeypatch.setattr(C, "canonicalize", lambda issues, store, chat=None, log=None: ["crit-blast-radius" if "xác nhận" in i["title"] else "crit-check-measurable" for i in issues])
     request = AdvisoryCreateRequest(snapshot_id=snapshot()["snapshot_id"], expected_source_revision="revision-1", stages=["AI_REVIEW"])
     progress = FakeProgress()

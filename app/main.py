@@ -137,7 +137,17 @@ async def lifespan(app: FastAPI):
 
     from app.advisor.criteria import CriteriaStore
     app.state.criteria_store = CriteriaStore(cr_db_path)
-    app.state.advisor_service = AdvisorService(folder_resolver=folder_for, criteria_store=app.state.criteria_store)
+    def brief_for(cr_id: str):
+        """5W1H brief of the CR's GNOC general information, for the "Hồ sơ" step of the evaluation job."""
+        from app.api.cab_brief import brief_for as build
+        from app.api.cab_common import _locator
+        try:
+            return build(cr_id, app.state.cr_repository, _locator())[0]
+        except KeyError:
+            return None
+
+    app.state.advisor_service = AdvisorService(folder_resolver=folder_for, criteria_store=app.state.criteria_store,
+                                               review_db=cr_db_path, brief_provider=brief_for)
     app.state.advisor_worker = AdvisorWorker(app.state.advisor_store, app.state.advisor_service)
     app.state.advisor_worker.start()
 

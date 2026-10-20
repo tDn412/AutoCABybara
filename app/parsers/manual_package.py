@@ -198,12 +198,20 @@ def reconcile(documents):
                     add("CHECKLIST_SCOPE_REVIEW", row["source_refs"]["node"], f"{row['node']}: chưa khớp node MOP; có thể là máy kiểm tra ngoài phạm vi tác động.")
         if "mop" in doc:
             declared = {normalize(value) for node in doc["mop"]["declared_nodes"] for value in (node["name"], node.get("ip", "")) if value}
+            # one finding per undeclared node (named, first cell, step count) instead of one per step
+            undeclared: dict[str, list[str]] = {}
             for step in doc["mop"]["steps"]:
                 if step["field_states"]["node"] == "EXTRACTED" and normalize(step["node"]) not in declared and normalize(step.get("ip")) not in declared:
-                    add("MOP_NODE_SCOPE_REVIEW", step["source"], "Node của bước lệnh chưa có trong danh sách node khai báo.")
+                    undeclared.setdefault(step["node"], []).append(step["source"])
                 if value_state(step["command"]) == "PLACEHOLDER":
                     add("UNRESOLVED_PARAMETER", step["source"], "Lệnh còn tham số hoặc nội dung mẫu chưa điền.")
-            for pair in command_pairs(doc["mop"]):
-                if pair["phase"] == "EXECUTE" and known(pair["command"]) and not known(pair.get("rollback_command")):
-                    add("ROLLBACK_REVIEW", pair["source_ref"], "Chưa có lệnh rollback cụ thể cùng bước; BO cần xác minh phương án chung hoặc ngoại lệ.")
+            for node, sources in undeclared.items():
+                add("MOP_NODE_SCOPE_REVIEW", sources[0],
+                    f"{node}: node có {len(sources)} bước lệnh nhưng không có trong danh sách node khai báo (Affected Nodes).")
+            # one finding per MOP: the per-node rollback check (crosscheck XCHK-ROLLBACK-*) says which change is not undone
+            missing = [pair["source_ref"] for pair in command_pairs(doc["mop"])
+                       if pair["phase"] == "EXECUTE" and known(pair["command"]) and not known(pair.get("rollback_command"))]
+            if missing:
+                add("ROLLBACK_REVIEW", missing[0],
+                    f"{len(missing)} lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở {missing[0]}); BO cần xác minh phương án chung hoặc ngoại lệ.")
     return findings

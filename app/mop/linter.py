@@ -49,7 +49,7 @@ class MOPLinter:
     # Common placeholders
     PLACEHOLDER_PATTERNS = [
         re.compile(r"<[A-Za-z0-9_\-]+>"),
-        re.compile(r"\[[A-Za-z0-9_\-]+\]"),
+        re.compile(r"\[[A-Za-z_][A-Za-z0-9_\-]*\]"),   # [IP], not a regex range like [4-6]
         re.compile(r"\b(TODO|CHANGEME|FIXME|XXX)\b", re.IGNORECASE),
         re.compile(r"\b(x\.x\.x\.x|10\.x\.x\.x|192\.168\.x\.x)\b", re.IGNORECASE),
     ]
@@ -454,6 +454,8 @@ class MOPLinter:
     # -------------------------------------------------------------------------
     def _lint_placeholders(self, step: MOPStep, cmd: str) -> list[LinterFinding]:
         findings: list[LinterFinding] = []
+        # quoted text is literal (descriptions, regexes such as "...t [4-6][0-9]{4}" in JunOS event-options)
+        cmd = re.sub(r'"[^"]*"', '""', cmd)
 
         for pattern in self.PLACEHOLDER_PATTERNS:
             match = pattern.search(cmd)
@@ -494,7 +496,7 @@ class MOPLinter:
                     LinterFinding(
                         id="OP-MISSING-MULTIPATH-PRECHECK",
                         category=LinterCategory.OPERATIONAL_COMPLETENESS,
-                        severity=LinterSeverity.ERROR,
+                        severity=LinterSeverity.WARNING,  # keyword guess (module/controller also match router CLI): attention, not a blocker
                         message=(
                             "MOP involves SAN/SFP/Port physical operation but lacks pre-check for redundant path status "
                             "(e.g., 'multipath -ll' or 'switchshow'). If redundant path is down, disabling port causes immediate outage."

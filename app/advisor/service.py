@@ -30,6 +30,11 @@ from app.kb.schemas import bucket_keys
 from app.advisor import decision_opinion
 from app.advisor.versions import code_fingerprint, current_versions
 from app.advisor.review_analysis import contextualize, review_groups, summary_sources, coverage_by_phase, NOTES
+from app.advisor import evaluation as evaluation_mod
+from app.capabilities import scenario_review
+from app.context import cr_context
+from app.llm import gateway
+from app.storage.llm_cache import LLMCache
 
 
 def canonical_hash(value) -> str:
@@ -46,8 +51,12 @@ PHASE_MAP = {
 
 
 class AdvisorService:
-    def __init__(self, folder_resolver=None, criteria_store=None) -> None:
+    def __init__(self, folder_resolver=None, criteria_store=None, review_db=None, brief_provider=None) -> None:
         self.linter = MOPLinter()
+        # SQLite file of the LLM result cache shared with the "Rà soát kịch bản" tab (app/storage/llm_cache.py)
+        self.review_db = review_db
+        # source_cr_id -> CRBrief (5W1H of the GNOC general information, app/cr/brief.py) or None
+        self.brief_provider = brief_provider
         # canonical criteria + BO votes; without it findings are not mapped to criteria and nothing is suppressed
         self.criteria_store = criteria_store
         # source_cr_id -> folder with the original Office files (None when only parser output exists); needed by the AI review
@@ -87,6 +96,8 @@ class AdvisorService:
                 ))
 
         findings = contextualize(findings, scripts)
+        if "DOCS" in request.stages:
+            stages.append(self._documents(snapshot, findings))
         count = sum(len(script.get("steps", [])) for script in scripts)
         finish("INTAKE", f"Đã kiểm tra {len(scripts)} MOP, {count} bước; tái sử dụng bản parse theo snapshot.")
         # Impact on the DCIM inventory when the BO entered no topology; computed first because its inventory
@@ -274,13 +285,17 @@ class AdvisorService:
         stages.append(StageResult(stage='COORDINATION',status=coordination_evaluation['status'],reasons=coordination_evaluation['reasons']))
         finish("COORDINATION", f"Phát hiện {len(coordination_evaluation['conflicts'])} chồng chéo trong nguồn lịch cung cấp." if request.coordination else coordination_evaluation['reasons'][0], coordination_evaluation['status'])
         ai_review = {}
+        if "UNIT_REVIEW" in request.stages:
+            start("AI_REVIEW", "Đang rà soát AI theo từng đầu việc của MOP.")
+            stages.append(self._unit_review(snapshot, findings, request, progress))
         if "AI_REVIEW" in request.stages:
             ai_review = self._ai_review(snapshot, findings, stages, progress, start, finish)
         start("SUMMARY", "Đang tổng hợp phát hiện và lưu hồ sơ đánh giá.")
         status = "PARTIAL" if any(stage.status in {"NOT_EVALUABLE", "PARTIAL", "FAILED"} for stage in stages) else "COMPLETE"
         summary_evidence = summary_sources(findings, stages, policy_evaluation['clauses'])
         summary = {'status':'DISABLED','items':[],'reasons':['Không yêu cầu LLM.']}
-        if 'LLM' in request.stages:
+        llm_summary = bool({'LLM', 'AI_REVIEW'} & set(request.stages))
+        if llm_summary:
             producer = lambda: summarize(summary_evidence, progress=(lambda message, level: progress.emit('SUMMARY',message,level=level,code='LLM_SUMMARY')) if progress else None)
             summary = progress.cached('SUMMARY', 'llm-summary', producer) if progress else producer()
         summary['phase_coverage'] = phase_coverage
@@ -290,7 +305,7 @@ class AdvisorService:
         summary['stage_coverage'] = [stage.model_dump(mode='json') for stage in stages]
         summary['findings_count'] = len(findings)
         summary['severity_counts'] = dict(Counter(finding.severity for finding in findings))
-        summary['missing_inputs'] = [reason for stage in stages for reason in stage.reasons] + (summary.get('reasons',[]) if 'LLM' in request.stages else [])
+        summary['missing_inputs'] = [reason for stage in stages for reason in stage.reasons] + (summary.get('reasons',[]) if llm_summary else [])
         summary['scope'] = 'Hỗ trợ BO xem xét trên nguồn hồ sơ và dữ liệu được cung cấp; không phải phê duyệt CAB.'
         # Independent executions may produce different LLM output; never collide
         # with a prior execution's immutable result identity.
@@ -309,6 +324,8 @@ class AdvisorService:
             "blast_radius": blast,
             "summary": summary,
             "ai_review": ai_review,
+            "evaluation": evaluation_mod.build([f.model_dump(mode="json") for f in findings], [s.model_dump(mode="json") for s in stages],
+                                               cab_evaluation, blast, coordination_evaluation, scripts, inventory),
             "evaluation_versions": request.evaluation_versions or current_versions(),
             "engine_code": code_fingerprint(),
         }
@@ -316,6 +333,79 @@ class AdvisorService:
         finish("SUMMARY", f"Đã tổng hợp {len(findings)} phát hiện; kết quả hỗ trợ BO xem xét.", status)
         return result
 
+
+    def _documents(self, snapshot, findings) -> StageResult:
+        """Hồ sơ: checks across the files of the CR folder, the 5W1H brief against the MOP, and the Check Before log
+        comparison when one was run for this revision."""
+        package = snapshot.parsed.get("package_findings", [])
+        for item in package:
+            findings.append(AdvisoryFinding(
+                id=f"docs:{item.get('code')}:{canonical_hash([item.get('source'), item.get('detail')])[:12]}", origin="AUTOCAB_DOCS",
+                code=str(item.get("code", "PACKAGE")), severity=str(item.get("severity", "MEDIUM")), title=str(item.get("title", "")),
+                detail=str(item.get("detail", "")), evidence_refs=[item["source"]] if item.get("source") else []))
+        reasons, units = [], len(package)
+        brief = None
+        if self.brief_provider:
+            try:
+                brief = self.brief_provider(snapshot.source_cr_id)
+            except Exception as error:  # noqa: BLE001 - the brief is one input among several
+                reasons.append(f"Không đọc được thông tin chung GNOC ({type(error).__name__}).")
+        if brief is not None and brief.status != "NOT_AVAILABLE":
+            units += 1
+            for warning in brief.warnings:
+                findings.append(AdvisoryFinding(
+                    id=f"docs:BRIEF_{warning.code}:{canonical_hash([warning.section, warning.message])[:12]}", origin="AUTOCAB_DOCS",
+                    code="BRIEF_" + warning.code, severity="INFO" if warning.code == "MISSING_SECTION" else "MEDIUM",
+                    title=warning.message, detail="; ".join(warning.evidence) or warning.message,
+                    evidence_refs=[f"GNOC:mô tả/{warning.section}"]))
+        elif self.brief_provider:
+            reasons.append("Chưa có thông tin chung GNOC để đối chiếu 5W1H với MOP.")
+        from app.advisor.check_before_eval import get_cached_evaluation
+        checked = get_cached_evaluation(snapshot.source_cr_id, snapshot.source_revision)
+        if checked is None:
+            reasons.append("Chưa có kết quả so sánh log Check Before cho bản hồ sơ này.")
+        else:
+            units += 1
+            for item in checked.items:
+                if item.verdict == "FAIL":
+                    findings.append(AdvisoryFinding(
+                        id=f"checkbefore:{item.step_id}", origin="AUTOCAB_AI" if item.evaluated_by == "LLM_ADVISOR" else "AUTOCAB_LINT",
+                        code="CHECK_BEFORE_FAIL", severity="WARNING", title=f"{item.node}: log Check Before không khớp kết quả mong muốn",
+                        detail=(item.reason or "") + (f" | {item.evidence_quote}" if item.evidence_quote else ""),
+                        evidence_refs=[item.source] if item.source else []))
+        return StageResult(stage="DOCS", status="COMPLETE" if not reasons else "PARTIAL", evaluated_units=units, eligible_units=units, reasons=reasons)
+
+    def _unit_review(self, snapshot, findings, request, progress) -> StageResult:
+        """LLM review of each MOP task (capabilities/scenario_review), sharing its cache with the tab. Never blocking."""
+        def log(level, code, message, data=None):
+            if progress:
+                progress.emit("AI_REVIEW", message, level=level, code=code, data=data)
+        if self.review_db is None or not gateway.settings().configured:
+            reason = "Chưa cấu hình LLM; bỏ qua rà soát AI theo đầu việc."
+            log("WARN", "UNIT_REVIEW_SKIPPED", reason)
+            return StageResult(stage="UNIT_REVIEW", status="NOT_EVALUABLE", reasons=[reason])
+        ctx = cr_context.from_snapshot(snapshot.model_dump(mode="json"))
+        inventory = Inventory(request.inventory) if request.inventory else dcim.inventory()
+        cache = LLMCache(self.review_db, scenario_review.KIND, scenario_review.PROMPT_VERSION)
+        units = [u for u in scenario_review.review_now(ctx, inventory, cache, log) if u["kind"] in ("TASK", "NODE_GROUP")]
+        done, failed = 0, []
+        for unit in units:
+            llm = unit.get("llm") or {}
+            if llm.get("status") != "COMPLETE":
+                failed.append(f"{unit['name']}: {llm.get('reason') or llm.get('status') or 'chưa có kết quả'}")
+                continue
+            done += 1
+            for issue in llm.get("issues", []):
+                node = issue.get("node") or ""
+                findings.append(AdvisoryFinding(
+                    id="unit:" + canonical_hash([unit["id"], issue.get("ref"), issue.get("problem")])[:16], origin="AUTOCAB_AI",
+                    code="UNIT-" + issue["type"], severity="WARNING" if issue.get("severity") in ("HIGH", "MEDIUM") else "INFO",
+                    title=(f"{node}: " if node else "") + str(issue.get("problem", ""))[:160],
+                    detail=f"Đầu việc \"{unit['name']}\". " + str(issue.get("problem", "")) + (f" Đề xuất: {issue['suggestion']}" if issue.get("suggestion") else ""),
+                    evidence_refs=[issue["source"]] if issue.get("source") else []))
+        log("INFO", "UNIT_REVIEW_DONE", f"AI đã rà soát {done}/{len(units)} đầu việc.")
+        status = "COMPLETE" if done == len(units) else "PARTIAL" if done else "FAILED"
+        return StageResult(stage="UNIT_REVIEW", status=status if units else "COMPLETE", evaluated_units=done, eligible_units=len(units), reasons=failed[:5])
 
     def _precedents(self, snapshot, store) -> dict:
         """Quyết định trước của BO cho từng tiêu chí trên các CR cùng loại (theo đặc trưng ngữ cảnh); rỗng nếu chưa có."""
@@ -343,7 +433,9 @@ class AdvisorService:
                 progress.emit("AI_REVIEW", message, level=level, code=code, data=data)
 
         def produce():
-            return decision_opinion.ask_preset(folder, "structured", log=log)
+            # measured on the mutation benchmark (scripts/benchmark_layers.py): the CR-wide questions add what no other
+            # step finds (title/intent vs commands, tests); node order and pairs are covered by code and the per-task review
+            return decision_opinion.ask_preset(folder, "structured", log=log, perspectives=["intent", "tests"])
         result = progress.cached("AI_REVIEW", "ai-review", produce) if progress else produce()
         if result.get("status") != "COMPLETE":
             reasons = result.get("reasons") or ["LLM không trả được ý kiến hợp lệ."]
@@ -418,8 +510,13 @@ class AdvisorService:
                 log("WARN", "AI_CRITERIA_FAILED", f"Không chấm được bảng tiêu chí ({type(error).__name__})", None)
         llm_confirmed = sum(1 for i in llm_issues if i.get("confirmed", True))
         hints = sum(1 for i in llm_issues if not i.get("confirmed", True))
-        stages.append(StageResult(stage="AI_REVIEW", status="COMPLETE", evaluated_units=result.get("calls", 0), eligible_units=result.get("calls", 0)))
-        finish("AI_REVIEW", f"Hoàn tất đánh giá AI: {result.get('rule_issues', 0)} phát hiện từ code, {llm_confirmed} nhận định LLM xác nhận, {hints} gợi ý.", "COMPLETE")
+        asked, failed = result.get("question_calls", result.get("calls", 0)), result.get("failed_calls", 0)
+        # every question failing (gateway down) is not a review that found nothing
+        ai_status = "FAILED" if asked and failed >= asked else "PARTIAL" if failed else "COMPLETE"
+        ai_reasons = [f"{failed}/{asked} lời gọi LLM lỗi; nhận định AI có thể thiếu."] if failed else []
+        stages.append(StageResult(stage="AI_REVIEW", status=ai_status, evaluated_units=asked - failed, eligible_units=asked, reasons=ai_reasons))
+        finish("AI_REVIEW", f"Hoàn tất đánh giá AI: {result.get('rule_issues', 0)} phát hiện từ code, {llm_confirmed} nhận định LLM xác nhận, {hints} gợi ý."
+               + (" " + ai_reasons[0] if ai_reasons else ""), ai_status)
         return {"status": "COMPLETE", "preset": result.get("preset"), "model": result.get("model"), "decision_hint": opinion["decision"],
                 "reason_codes": opinion["reason_codes"], "summary": opinion["summary"], "uncertainties": opinion["uncertainties"],
                 "counts": {"rule": result.get("rule_issues", 0), "llm_confirmed": llm_confirmed, "hints": hints,

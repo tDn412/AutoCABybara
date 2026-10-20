@@ -104,9 +104,11 @@ WRITE_BLOCK_START_PATTERN = re.compile(
     r")",
     re.I,
 )
+# A bare `exit` only leaves a sub-mode (interface, router, evpn …) and stays in configuration mode, so it does
+# not close the stanza; `end`, `exit all` and `return` leave configuration mode.
 WRITE_BLOCK_END_PATTERN = re.compile(
     r"^(?:"
-    r"end\b|exit(?:\s+all)?\b|return\b|"                           # Cisco, Arista, Nokia, Huawei/HPE, FortiOS, A10
+    r"end\b|exit\s+all\b|return\b|"                                # Cisco, Arista, Nokia, Huawei/HPE, FortiOS, A10
     r"commit(?:\s|$)|"                                               # Junos
     r"(?:admin\s+)?save\b|write\s+memory\b|"                       # Nokia, Huawei/HPE, A10
     r"publish\b|discard\b|"                                         # Check Point
@@ -328,12 +330,43 @@ def mop_code_of(info):
     return ""
 
 
+COMMENT_LINE = re.compile(r"^\s*(?:/\*.*\*/|//.*|#.*|!.*)\s*$", re.S)
+_CELL_REF = re.compile(r"^=\s*(?:(?:'([^']+)'|([A-Za-z0-9_.-]+))!)?\$?([A-Z]{1,3})\$?(\d+)\s*$")
+
+
+def resolve_reference_formulas(book, depth=3):
+    """Replace a formula that is only a reference to another cell (`=D20`, `='Execute'!D20`) by that cell's value.
+
+    Real MOPs fill commands this way (CR 582034: 60 commands `=D20`); without it the parser sees an unevaluated formula
+    and reports an incomplete step. Formulas that compute something stay as they are (state UNEVALUATED_FORMULA)."""
+    for _ in range(depth):  # references to references
+        changed = False
+        for sheet in book:
+            for row in sheet.iter_rows():
+                for cell in row:
+                    if not isinstance(cell.value, str) or not cell.value.startswith("="):
+                        continue
+                    match = _CELL_REF.match(cell.value)
+                    if not match:
+                        continue
+                    name = match.group(1) or match.group(2)
+                    target = book[name] if name and name in book.sheetnames else sheet if not name else None
+                    if target is None:
+                        continue
+                    value = target[f"{match.group(3)}{match.group(4)}"].value
+                    if value is not None and value != cell.value:
+                        cell.value, changed = value, True
+        if not changed:
+            break
+
+
 def parse_mop(path, display_name=None, occurrence_namespace=None):
     path = Path(path)
     safe_office(path)
     file_hash = hashlib.sha256(path.read_bytes()).hexdigest()
     artifact_uid = "artifact-" + stable_uid(occurrence_namespace or "standalone", path.name, file_hash)
     book = load_workbook(path, data_only=False)
+    resolve_reference_formulas(book)
     try:
         sheets = {canonical_sheet_key(s.title): s for s in book}
         if not {"check before change", "execute", "check after change"}.issubset(sheets):
@@ -508,20 +541,29 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
         expected = {"before": {"before", "manual"}, "after": {"after", "manual"}, "change": {"before", "change", "after", "manual"}, "rollback": {"rollback", "manual"}}
         for s in steps:
             incomplete = [key for key in ("command", "expected", "node") if s["field_states"][key] not in {"EXTRACTED", "DECLARED_COMMON"}]
+            if "expected" in incomplete and COMMENT_LINE.match(s["command"] or ""):
+                incomplete.remove("expected")   # a comment line (/* ... */) has nothing to check
             if incomplete:
-                finding("INCOMPLETE_STEP", "HIGH", "Bước còn dữ liệu chưa điền hoặc chưa xác định", ", ".join(incomplete), s)
+                # a missing command or node makes the step unusable; a missing expected result is a documentation gap
+                finding("INCOMPLETE_STEP", "HIGH" if set(incomplete) - {"expected"} else "MEDIUM",
+                        "Bước còn dữ liệu chưa điền hoặc chưa xác định", ", ".join(incomplete), s)
             if s["classification_evidence"] == "MISSING":
                 finding("ACTION_PREFIX_MISSING", "HIGH", "Mô tả hành động chưa có tiền tố bắt buộc", "Bổ sung Healthcheck, Precheck, Aftercheck, Change hoặc Rollback (hoặc cụm tiếng Việt quy định) ở đầu mô tả hành động.", s)
             elif s["classification_evidence"] == "UNRECOGNIZED_DESCRIPTION":
                 finding("ACTION_PREFIX_UNRECOGNIZED", "HIGH", "Mô tả hành động không theo tiền tố chuẩn", "Mô tả có nội dung nhưng không bắt đầu bằng Check trước, Precheck, Tác động, Change, Check sau, Aftercheck hoặc Rollback. Parser giữ trạng thái không xác định.", s)
             elif s["classification_evidence"].startswith("RULE_"):
                 finding("ACTION_RULE_INFERRED", "LOW", "Phân loại bằng rule do thiếu mô tả hành động", "Kết quả suy ra từ sheet, cột rollback hoặc vị trí lệnh trước/sau lệnh ghi; cần chuẩn hoá mô tả ở phiên bản MOP kế tiếp.", s)
-            if s["phase"] not in expected[s["source_phase"]]:
+            # a step whose phase could not be inferred is not a conflict (ACTION_RULE_INFERRED already notes it)
+            if s["phase"] != "unknown" and s["phase"] not in expected[s["source_phase"]]:
                 finding("ACTION_PHASE_CONFLICT", "HIGH", "Tiền tố mô tả không khớp vùng kịch bản", f"Mô tả được phân loại {s['action_class']} nhưng nằm ở vùng {s['source_phase']}. Cần kiểm tra lại MOP.", s)
             if s["phase"] in ("before", "after") and s["kind"] == "WRITE":
                 finding("WRITE_IN_CHECK", "HIGH", "Lệnh ghi nằm trong bước kiểm tra", "Lệnh này bị chặn khỏi bộ giả lập kiểm tra: " + s["command"], s)
-            if re.search(r"@\{[^}]+\}|\$\{[^}]+\}", s["command"] + s["expected"]):
+            if re.search(r"\$\{[^}]+\}", s["command"] + s["expected"]):
                 finding("UNRESOLVED_PARAMETER", "HIGH", "Tham số chưa được thay thế", s["expected"] + " — cần giá trị cụ thể trước khi đánh giá.", s)
+            elif re.search(r"@\{[^}]+\}", s["command"] + s["expected"]):
+                # VIPA variables (@{OldNextHop}) take a value captured by an earlier step at run time; not a template left unfilled
+                finding("RUNTIME_VARIABLE", "INFO", "Biến VIPA lấy giá trị lúc chạy",
+                        s["expected"] + " — xác nhận biến được gán ở bước trước khi so sánh.", s)
             if re.match(r"^[<>]=?\s*\d", s["expected"]):
                 finding("AMBIGUOUS_EXPECTED", "MEDIUM", "Ngưỡng chưa có tên chỉ số hoặc đơn vị", "Điều kiện '" + s["expected"] + "' chưa đủ để tự động kết luận.", s)
             if s["node"] == UNKNOWN_NODE and s["kind"] != "MANUAL":

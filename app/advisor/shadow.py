@@ -27,7 +27,11 @@ def _get(item, key, default=None):
 
 def machine_recommendation(advisory) -> str:
     """REJECT when code found a blocking problem or the AI review (confirmed findings only) recommends it, else NO_BLOCKER.
-    Accepts an AdvisoryResult or its JSON form."""
+    Accepts an AdvisoryResult or its JSON form. Results with the five-step conclusion use it: only a blocking problem found by
+    code on real data counts as REJECT (app/advisor/evaluation.py); "the BO must confirm" is not a machine rejection."""
+    conclusion = ((_get(advisory, "evaluation") or {}).get("conclusion") or {}).get("hint")
+    if conclusion:
+        return "REJECT" if conclusion == "RETURN" else "NO_BLOCKER"
     if any(_get(f, "severity") in BLOCKING and _get(f, "origin") != "AUTOCAB_AI" for f in _get(advisory, "findings", []) or []):
         return "REJECT"
     hint = (_get(advisory, "ai_review") or {}).get("decision_hint")
@@ -42,6 +46,7 @@ def machine_at_decision(advisory: dict | None) -> dict | None:
     return {"advisory_id": advisory.get("advisory_id"), "recommendation": machine_recommendation(advisory),
             "stale": bool(advisory.get("stale")), "blocking_codes": blocking[:20],
             "ai_decision_hint": (advisory.get("ai_review") or {}).get("decision_hint"),
+            "conclusion": ((advisory.get("evaluation") or {}).get("conclusion") or {}).get("hint"),
             "evaluation_versions": advisory.get("evaluation_versions", {})}
 
 

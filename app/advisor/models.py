@@ -55,12 +55,12 @@ class AdvisoryCreateRequest(BaseModel):
     # DCIM/NIMS inventory document (app/connectors/dcim.py); used for impact when no BO topology is given
     inventory: dict[str, Any] | None = None
     evaluation_versions: dict[str, str] = Field(default_factory=dict)
-    stages: list[Literal["LINT", "CAB_RULES", "LLM", "IMPACT", "AI_REVIEW"]] = Field(default_factory=lambda: ["LINT", "CAB_RULES"])
+    stages: list[Literal["DOCS", "LINT", "CAB_RULES", "LLM", "IMPACT", "UNIT_REVIEW", "AI_REVIEW"]] = Field(default_factory=lambda: ["LINT", "CAB_RULES"])
 
 
 class AdvisoryFinding(BaseModel):
     id: str
-    origin: Literal["BO_RULE", "AUTOCAB_LINT", "AUTOCAB_CAB", "AUTOCAB_LLM", "AUTOCAB_AI"]
+    origin: Literal["BO_RULE", "AUTOCAB_DOCS", "AUTOCAB_LINT", "AUTOCAB_CAB", "AUTOCAB_LLM", "AUTOCAB_AI"]
     code: str
     severity: str
     title: str
@@ -97,6 +97,8 @@ class AdvisoryResult(BaseModel):
     blast_radius: dict[str, Any] = Field(default_factory=dict)
     summary: dict[str, Any] = Field(default_factory=dict)
     ai_review: dict[str, Any] = Field(default_factory=dict)
+    # five steps, problems merged by cause and the suggested conclusion (app/advisor/evaluation.py)
+    evaluation: dict[str, Any] = Field(default_factory=dict)
     evaluation_versions: dict[str, str] = Field(default_factory=dict)
     engine_code: str | None = None  # audit: hash of the evaluation code that produced this result (not used for staleness)
     message: str = "Kết quả hỗ trợ thẩm định; không phải quyết định phê duyệt CAB."

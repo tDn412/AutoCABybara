@@ -35,21 +35,21 @@ def _cr(cr_id: str, request: Request) -> dict:
         raise HTTPException(status_code=404, detail="Không tìm thấy CR.") from exc
 
 
-def _mop_nodes(cr: dict) -> list[str]:
+def _mop_nodes(cr: dict, locator) -> list[str]:
     try:
-        return [n.get("name", "") for n in cr_detail.parsed_source(cr, common._locator())["mop"].get("nodes", [])]
+        return [n.get("name", "") for n in cr_detail.parsed_source(cr, locator)["mop"].get("nodes", [])]
     except (ValueError, KeyError, OSError):
         return []  # the brief does not need the MOP; only the node cross-check does
 
 
-def _brief(cr_id: str, request: Request) -> tuple[CRBrief, gi.GeneralInfoStore]:
-    """BO-entered information wins; otherwise the CR's GNOC record is used as is."""
-    cr, store = _cr(cr_id, request), _store(request)
+def brief_for(cr_id: str, repo, locator) -> tuple[CRBrief, gi.GeneralInfoStore]:
+    """BO-entered information wins; otherwise the CR's GNOC record is used as is. Also used by the evaluation job."""
+    cr, store = repo.get_studio_cr(cr_id), gi.GeneralInfoStore(repo.path)
     entry = store.latest(cr_id)
     pulled = None if entry else gnoc_source.general_info(cr_id)
     raw = entry["info"] if entry else pulled
     info = GeneralInfo.model_validate(raw) if raw else None
-    brief = build_brief(cr_id, info, _mop_nodes(cr) if info else [])
+    brief = build_brief(cr_id, info, _mop_nodes(cr, locator) if info else [])
     if entry:
         brief.info_id, brief.entered_by, brief.entered_at = entry["id"], entry["actor"], entry["created_at"]
         brief.source = "BO_ENTERED"
@@ -59,6 +59,11 @@ def _brief(cr_id: str, request: Request) -> tuple[CRBrief, gi.GeneralInfoStore]:
     if info:
         brief = gi.apply(brief, store.llm_state(brief.input_hash, gateway.settings().model))
     return brief, store
+
+
+def _brief(cr_id: str, request: Request) -> tuple[CRBrief, gi.GeneralInfoStore]:
+    _cr(cr_id, request)  # 404 for an unknown CR
+    return brief_for(cr_id, common._cr_repository(request), common._locator())
 
 
 def _start_condense(brief: CRBrief, store: gi.GeneralInfoStore, background: BackgroundTasks, refresh: bool) -> CRBrief:

@@ -138,7 +138,9 @@ async def enqueue_autocab_job(
         coordination=review_state.get("coordination") or schedule.offline_coordination(dcim.inventory()),
         inventory=None if review_state.get("topology") else dcim.document(),
         evaluation_versions=current_versions(),
-        stages=["LINT", "CAB_RULES", "LLM", "IMPACT", "AI_REVIEW"],
+        # "LLM" (per-step phase labels) is not run by default: measured on 7 real CRs it agreed with the parser on
+        # 93.6% of 12,689 steps, the rest were mostly LLM errors, and no check reads its labels.
+        stages=["DOCS", "LINT", "CAB_RULES", "IMPACT", "UNIT_REVIEW", "AI_REVIEW"],
     )
     from app.advisor.service import canonical_hash as ch
     request_hash = ch(advisory_request.model_dump(mode="json"))

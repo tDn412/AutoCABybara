@@ -1,3 +1,4 @@
+import pytest
 """AI review as a pipeline stage: run-log events with structured data, LLM findings that cannot block, graceful degradation."""
 from pathlib import Path
 
@@ -52,7 +53,9 @@ def run(monkeypatch, resolver, ask):
 
 
 def test_ai_review_stage_logs_every_step_and_llm_findings_cannot_block(monkeypatch):
-    def ask(folder, preset, log=None):
+    def ask(folder, preset, log=None, perspectives=None):
+        # the job asks only the CR-wide questions no other step covers (benchmark_layers.py)
+        assert perspectives == ["intent", "tests"]
         log("INFO", "AI_FACTS", "Đã dựng bảng chuẩn", {"findings": {"XCHK-AFTER-VRF": 2}})
         log("INFO", "AI_CALL", 'Câu hỏi "safety" lượt 1/3: 3,1 giây', {"perspective": "safety", "tokens": 7000})
         return canned()
@@ -128,3 +131,14 @@ def test_ai_feedback_endpoint_stores_labels_and_detail_returns_them(tmp_path, mo
     assert FeedbackStore(tmp_path / "a.db").latest("CR_CASE_05_HA_BOTH", "adv-1") == {"ai:abc": "FALSE"}   # the later click wins
     detail = client.get("/api/crs/CR_CASE_05_HA_BOTH").json()
     assert detail["autocab"]["ai_feedback"] == {}   # no advisory yet, so nothing to attach
+
+
+@pytest.mark.parametrize("failed,status", [(4, "FAILED"), (1, "PARTIAL"), (0, "COMPLETE")])
+def test_failed_llm_calls_are_reported_not_hidden(monkeypatch, failed, status):
+    """Gateway down: every question failing is a review that did not run, not one that found nothing."""
+    result, _ = run(monkeypatch, lambda cr_id: Path("."), lambda folder, preset, log=None, perspectives=None:
+                    canned(question_calls=4, failed_calls=failed, opinion={**canned()["opinion"], "issues": []}))
+    stage = next(s for s in result.stages if s.stage == "AI_REVIEW")
+    assert (stage.status, stage.evaluated_units, stage.eligible_units) == (status, 4 - failed, 4)
+    notes = result.evaluation["conclusion"]["notes"]
+    assert bool(notes) == (failed > 0)

@@ -131,12 +131,13 @@ def _build_source(cr: dict, locator: Locator) -> dict:
     if origin in ("LOCAL_FOLDER", "PARSED_FIXTURE"):
         bundle = json.loads(cr["bundle"]) if origin == "PARSED_FIXTURE" else folder_bundle(locator.folder(cr))
         mop = _with_hash(bundle["mop"], bundle["fingerprint"])
-        if origin == "LOCAL_FOLDER":
-            mop["findings"] = mop["findings"] + bundle_findings(bundle)
+        package = bundle_findings(bundle) if origin == "LOCAL_FOLDER" else []
+        mop["findings"] = mop["findings"] + package
         identity.update({key: bundle["metadata"].get(key, "") for key in IDENTITY_FIELDS})
         source = {"mop": mop, "mops": bundle["mops"], "guides": bundle["guides"], "tests": bundle["tests"],
                   "attachments": bundle["attachments"], "gnoc": bundle["metadata"],
-                  "source_revision": bundle["fingerprint"], "gnoc_documents": bundle.get("gnoc_documents", [])}
+                  "source_revision": bundle["fingerprint"], "gnoc_documents": bundle.get("gnoc_documents", []),
+                  "package_findings": package}
     else:
         mop = parse_mop(str(locator.upload(cr)), cr["filename"], occurrence_namespace=cr["id"])
         guides = [read_guide_docx(p) | {"association": "UNCONFIRMED", "notice": "Tài liệu tham khảo trong thư mục."}
@@ -145,7 +146,8 @@ def _build_source(cr: dict, locator: Locator) -> dict:
                   "source_revision": mop["hash"], "gnoc_documents": []}
     source["identity"] = identity
     source["snapshot"] = build_snapshot(identity, source["mops"], source["guides"], source["tests"],
-                                        source["attachments"], source["gnoc"], source_revision=source["source_revision"])
+                                        source["attachments"], source["gnoc"], source_revision=source["source_revision"],
+                                        package_findings=source.get("package_findings"))
     return source
 
 

@@ -1,0 +1,4374 @@
+[
+ {
+  "cr_id": "CR_NORMAL_IP_20025404408",
+  "status": "COMPLETE",
+  "seconds": 5,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 540,
+   "blocking": 6,
+   "severity": {
+    "LOW": 396,
+    "WARNING": 75,
+    "INFO": 33,
+    "MEDIUM": 30,
+    "BLOCKING": 1,
+    "ERROR": 5
+   }
+  },
+  "after": {
+   "findings": 540,
+   "blocking": 6,
+   "severity": {
+    "LOW": 396,
+    "WARNING": 75,
+    "INFO": 33,
+    "MEDIUM": 30,
+    "BLOCKING": 1,
+    "ERROR": 5
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "COMPLETE",
+    8,
+    8,
+    []
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "COMPLETE",
+    10,
+    10,
+    []
+   ],
+   "LINT": [
+    "COMPLETE",
+    396,
+    396,
+    []
+   ],
+   "IMPACT": [
+    "PARTIAL",
+    8,
+    8,
+    [
+     "1 liên kết phụ thuộc chưa xác minh.",
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "COMPLETE",
+    4,
+    4,
+    []
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 6
+    },
+    "problems": 6
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 5,
+     "info": 24,
+     "warn": 78
+    },
+    "problems": 9
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "1 liên kết phụ thuộc chưa xác minh.",
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 2,
+     "warn": 4
+    },
+    "problems": 3
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 1,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 1
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 6,
+     "warn": 17
+    },
+    "problems": 4
+   }
+  ],
+  "problems": [
+   {
+    "key": "XCHK-ROLLBACK-REPEATS-CHANGE",
+    "title": "HLC9106SVI04: rollback chạy lại đúng lệnh thay đổi `no ip route 10.60.170.0/24 Vlan3021 10.29.88.145 name APP_BS`",
+    "level": "BLOCK",
+    "steps": [
+     "MOP"
+    ],
+    "count": 4,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-AFTER-VRF",
+    "title": "HLC9106SVI04: thay đổi ở VRF VRF_APP_BSS_T5_PRI nhưng kiểm tra sau xem VRF khác (nghi gõ nhầm VRF_APP_BSS_T5_PRI ↔ VRF_APP_BSS_T6_PRI)",
+    "level": "BLOCK",
+    "steps": [
+     "MOP"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "HA_PAIR",
+    "title": "Tác động cả hai node của cặp dự phòng",
+    "level": "BLOCK",
+    "steps": [
+     "IMPACT",
+     "RULES"
+    ],
+    "count": 3,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": true
+   },
+   {
+    "key": "AMBIGUOUS_EXPECTED",
+    "title": "Ngưỡng chưa có tên chỉ số hoặc đơn vị",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 24,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "RISK-SERVICE-IMPACT",
+    "title": "Lệnh có thể ảnh hưởng dịch vụ",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 22,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-REMOVE-BEFORE-ADD",
+    "title": "HLC9206BYP01: xoá tuyến cũ trước khi thêm tuyến mới (10.60.170.0/24, VRF_APP_DB_BSS_T6_PRI)",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 12,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-NO-TARGETED-POSTCHECK",
+    "title": "HLC9106.IT.C3172.CSW01: không có lệnh kiểm tra sau xem tuyến 10.60.170.0/24 (VRF_APP_BSS)",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 8,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "SYNTAX_GRAMMAR",
+    "title": "Standalone 'shutdown' or 'no shutdown' command detected without explicit interface context.",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 6,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "WRITE_IN_CHECK",
+    "title": "Lệnh chuyển ngữ cảnh trong bước kiểm tra",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 4,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-ROLLBACK-ASYM",
+    "title": "HLC9106LEF23: lệnh `ip address 10.60.140.1/30` chưa có lệnh hoàn tác tương ứng trong rollback",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 2,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "CHECKLIST_SCOPE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "title": "Chưa đọc được một sheet test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "BRIEF_WHEN_TEXT_VS_CR_WINDOW",
+    "title": "Mô tả ghi 00:00–04:30 nhưng cửa sổ CR là 00:30–04:30.",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "IMPACT_SPOF_DISRUPTIVE",
+    "title": "Ảnh hưởng mạng: HLC9206BYP01 không có node dự phòng mà bị tác động \"Có thể gián đoạn (shutdown/clear)\"",
+    "level": "WARN",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "IMPACT_CRITICAL_SERVICE",
+    "title": "Ảnh hưởng mạng: Dịch vụ \"Gateway các dải IDC\" (mức quan trọng Cao, 140 khách hàng) có thể gián đoạn.",
+    "level": "WARN",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-SYNTAX",
+    "title": "HLC9106PRI01: Trên FortiOS, lệnh 'set device' không tồn tại trong cấu hình router static; đúng phải là 'set device'? Thực tế FortiOS dùng 'set device' cho physical interface,",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 7,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-COMPLETENESS",
+    "title": "Thiếu bước kiểm tra sau (after) cho route 10.60.173.0/24 sau khi thay đổi gateway; chỉ có S29-S32 cho 4 dải nhưng S32 là 10.60.173.0/24, tuy nhiên không có bước",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 5,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-FIT",
+    "title": "HLC9106SVI04: VRF khai báo không khớp với VRF dùng trong các lệnh route (VRF_APP_BSS_T6_PRI), có thể gây lỗi cấu hình hoặc xóa nhầm route.",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 3,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-RISK",
+    "title": "HLC9106.IT.C3172.CSW01: Shutdown interface Eth1/49 ngay sau khi thay route mà không có bước kiểm tra route mới (10.29.88.161) hoạt động, có thể gây mất kết nối dịch vụ nếu route mới ch",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 2,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "HLC9106PRI01 (FIREWALL)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 4,
+    "block": 3,
+    "questions": 0,
+    "warn": 19
+   },
+   "hint": "RETURN",
+   "label": "Đề xuất trả CR",
+   "notes": [
+    "Rà soát AI chỉ chạy được một phần: 4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+   ],
+   "questions": [],
+   "reasons": [
+    "HLC9106SVI04: rollback chạy lại đúng lệnh thay đổi `no ip route 10.60.170.0/24 Vlan3021 10.29.88.145 name APP_BS`",
+    "HLC9106SVI04: thay đổi ở VRF VRF_APP_BSS_T5_PRI nhưng kiểm tra sau xem VRF khác (nghi gõ nhầm VRF_APP_BSS_T5_PRI ↔ VRF_APP_BSS_T6_PRI)"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025531861",
+  "status": "COMPLETE",
+  "seconds": 24,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 12008,
+   "blocking": 0,
+   "severity": {
+    "LOW": 8799,
+    "MEDIUM": 709,
+    "INFO": 2081,
+    "WARNING": 419
+   }
+  },
+  "after": {
+   "findings": 12008,
+   "blocking": 0,
+   "severity": {
+    "LOW": 8799,
+    "MEDIUM": 709,
+    "INFO": 2081,
+    "WARNING": 419
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "COMPLETE",
+    10,
+    10,
+    []
+   ],
+   "LINT": [
+    "COMPLETE",
+    8802,
+    8802,
+    []
+   ],
+   "IMPACT": [
+    "PARTIAL",
+    185,
+    185,
+    [
+     "10 liên kết phụ thuộc chưa xác minh.",
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "PARTIAL",
+    3,
+    13,
+    [
+     "Configure ip address for interface vlan: Không gọi được LLM (HTTPStatusError).",
+     "Configure ip address for interface vlan: Không gọi được LLM (HTTPStatusError)."
+    ]
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "problems": 4
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 2075,
+     "warn": 1108
+    },
+    "problems": 6
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "10 liên kết phụ thuộc chưa xác minh.",
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 4,
+     "warn": 3
+    },
+    "problems": 1
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Configure ip address for interface vlan: Không gọi được LLM (HTTPStatusError).",
+      "Configure ip address for interface vlan: Không gọi được LLM (HTTPStatusError).",
+      "Configure ip address for interface vlan: Không gọi được LLM (HTTPStatusError).",
+      "Configure ip address for interface vlan: Không gọi được LLM (HTTPStatusError).",
+      "Config Subnet via NewNextHop on FW: Không gọi được LLM (HTTPStatusError).",
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 2,
+     "warn": 12
+    },
+    "problems": 3
+   }
+  ],
+  "problems": [
+   {
+    "key": "AMBIGUOUS_EXPECTED",
+    "title": "Ngưỡng chưa có tên chỉ số hoặc đơn vị",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 704,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "SYNTAX_GRAMMAR",
+    "title": "Standalone 'shutdown' or 'no shutdown' command detected without explicit interface context.",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 362,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-ROLLBACK-ASYM",
+    "title": "HLC9106LEF18: lệnh `ip address 10.60.7.1/25 tag 12345` chưa có lệnh hoàn tác tương ứng trong rollback",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 32,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "WRITE_IN_CHECK",
+    "title": "Lệnh chuyển ngữ cảnh trong bước kiểm tra",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 4,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "RISK-SERVICE-IMPACT",
+    "title": "Lệnh có thể ảnh hưởng dịch vụ",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 4,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "IMPACT_SPOF_DISRUPTIVE",
+    "title": "Ảnh hưởng mạng: HLC9102ASW20 không có node dự phòng mà bị tác động \"Có thể gián đoạn (shutdown/clear)\"",
+    "level": "WARN",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 3,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 2,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_FEASIBILITY",
+    "title": "Step 34 shuts down an interface but rollback steps lack 'no shutdown'.",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 2,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "MISSING_TEST",
+    "title": "Thiếu file test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-COMPLETENESS",
+    "title": "Thiếu bước kiểm tra sau rollback (ví dụ display interface Vlanif242 phải UP) để xác nhận phục hồi thành công.",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 7,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-RISK",
+    "title": "HLC9102ASW20: Thiếu điều kiện an toàn: không kiểm tra trước rằng Vlanif242 không phải là gateway mặc định hoặc không có dịch vụ quan trọng chạy qua, có thể gây gián đoạn dịch",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 3,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-FIT",
+    "title": "HLC9102GOM01_OLD: Lệnh xóa route không có tùy chọn 'preference' trong khi route ở S7 có preference 70; nếu route thực tế có preference khác mặc định, lệnh undo có thể không khớp ",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 2,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "HLC9102PRI01_1500D_OLD (FIREWALL)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 3,
+    "block": 0,
+    "questions": 0,
+    "warn": 14
+   },
+   "hint": "APPROVE",
+   "label": "Đề xuất duyệt",
+   "notes": [
+    "Rà soát AI chỉ chạy được một phần: Configure ip address for interface vlan: Không gọi được LLM (HTTPStatusError).; Configure ip address for interface vlan: Không gọi được LLM (HTTPStatusError)."
+   ],
+   "questions": [],
+   "reasons": [
+    "Không có vấn đề chặn từ kiểm tra bằng code."
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025582034",
+  "status": "COMPLETE",
+  "seconds": 5,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 737,
+   "blocking": 0,
+   "severity": {
+    "LOW": 485,
+    "INFO": 172,
+    "MEDIUM": 5,
+    "WARNING": 75
+   }
+  },
+  "after": {
+   "findings": 737,
+   "blocking": 0,
+   "severity": {
+    "LOW": 485,
+    "INFO": 172,
+    "MEDIUM": 5,
+    "WARNING": 75
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    5,
+    5,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "COMPLETE",
+    10,
+    10,
+    []
+   ],
+   "LINT": [
+    "COMPLETE",
+    973,
+    973,
+    []
+   ],
+   "IMPACT": [
+    "COMPLETE",
+    7,
+    7,
+    [
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "PARTIAL",
+    1,
+    2,
+    [
+     "Chuẩn bị khai báo: Không gọi được LLM (HTTPStatusError)."
+    ]
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "problems": 5
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 170,
+     "warn": 71
+    },
+    "problems": 2
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chuẩn bị khai báo: Không gọi được LLM (HTTPStatusError).",
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 4
+    },
+    "problems": 2
+   }
+  ],
+  "problems": [
+   {
+    "key": "SYNTAX_GRAMMAR",
+    "title": "Standalone 'shutdown' or 'no shutdown' command detected without explicit interface context.",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 64,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-NO-CHECKS",
+    "title": "HLC9106.BCCS2.DB.ASW01 thiếu health-check trước và health-check sau",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 7,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "title": "Chưa đọc được một sheet test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "BRIEF_MOP_NODE_NOT_IN_WHERE",
+    "title": "1 node trong MOP không được nêu ở phạm vi.",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-COMPLETENESS",
+    "title": "Thiếu các bước thực hiện cấu hình/đấu nối (B1-B4) và bước báo Tổng trạm; chỉ có các bước kiểm tra sau (S1-S52).",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 3,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-FIT",
+    "title": "HLC9106.BCCS2.DB.ASW01: Các bước kiểm tra sau chỉ dùng lệnh show interface để xác nhận port UP, không kiểm tra được cấu hình VLAN/trunk/access đã đúng chưa.",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 1,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [],
+    "label": "Lãnh đạo Phòng BO chủ trì",
+    "level": "LANH_DAO_PHONG",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "không có node thuộc nhóm phải mời Ban Giám đốc",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 2,
+    "block": 0,
+    "questions": 0,
+    "warn": 9
+   },
+   "hint": "APPROVE",
+   "label": "Đề xuất duyệt",
+   "notes": [
+    "Rà soát AI chỉ chạy được một phần: Chuẩn bị khai báo: Không gọi được LLM (HTTPStatusError).; 4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+   ],
+   "questions": [],
+   "reasons": [
+    "Không có vấn đề chặn từ kiểm tra bằng code."
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025586981",
+  "status": "COMPLETE",
+  "seconds": 5,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 627,
+   "blocking": 0,
+   "severity": {
+    "LOW": 446,
+    "MEDIUM": 6,
+    "WARNING": 130,
+    "INFO": 45
+   }
+  },
+  "after": {
+   "findings": 627,
+   "blocking": 0,
+   "severity": {
+    "LOW": 446,
+    "MEDIUM": 6,
+    "WARNING": 130,
+    "INFO": 45
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    7,
+    7,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "COMPLETE",
+    10,
+    10,
+    []
+   ],
+   "LINT": [
+    "COMPLETE",
+    446,
+    446,
+    []
+   ],
+   "IMPACT": [
+    "COMPLETE",
+    7,
+    7,
+    [
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "COMPLETE",
+    1,
+    1,
+    []
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 6
+    },
+    "problems": 5
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 41,
+     "warn": 127
+    },
+    "problems": 5
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 3,
+     "warn": 3
+    },
+    "problems": 3
+   }
+  ],
+  "problems": [
+   {
+    "key": "XCHK-ROLLBACK-ASYM",
+    "title": "PVN9103INT01: lệnh `ip route 10.224.70.128/25 port-channel13.703 10.224.71.114 n` chưa có lệnh hoàn tác tương ứng trong rollback",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 60,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-NO-TARGETED-PRECHECK",
+    "title": "PVN9103INT01: không có lệnh kiểm tra trạng thái tuyến 10.207.128.0/27 trước khi đổi (VRF_IDC_VCM_INTRANET)",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 50,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "SYNTAX_GRAMMAR",
+    "title": "Standalone 'shutdown' or 'no shutdown' command detected without explicit interface context.",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 14,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "MOP_NODE_SCOPE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 2,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-NO-TARGETED-POSTCHECK",
+    "title": "PVN9103INT01: không có lệnh kiểm tra sau xem tuyến 10.224.70.128/25 (default)",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 2,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "title": "Chưa đọc được một sheet test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-NO-CHECKS",
+    "title": "PVN9103CFW08 thiếu health-check trước và health-check sau",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-FIT",
+    "title": "PVN9105VAS01: Lệnh ip route được thực hiện sau 'vrf context VRF_IDC_VCM_INTRANET' (S2) nhưng cú pháp thiếu từ khóa 'vrf' hoặc ngữ cảnh không rõ ràng - trên NX-OS, lệnh ip rou",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 1,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-SYNTAX",
+    "title": "PVN9105VAS01: Cú pháp lệnh OSPF MD5 key trên NX-OS có thể thiếu tham số '0' hoặc '7' trước chuỗi key - cú pháp chuẩn là 'ip ospf message-digest-key <key-id> md5 <0|7> <key>'.",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 1,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "UNIT-RISK",
+    "title": "PVN9105VAS01: Lệnh 'default-information originate' trong OSPF có thể gây ảnh hưởng lớn đến định tuyến toàn mạng nếu cấu hình sai, đặc biệt khi kết hợp với redistribute static",
+    "level": "WARN",
+    "steps": [
+     "AI"
+    ],
+    "count": 1,
+    "sources": [
+     "AI"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "PVN9103CFW08 (FIREWALL)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 3,
+    "block": 0,
+    "questions": 0,
+    "warn": 13
+   },
+   "hint": "APPROVE",
+   "label": "Đề xuất duyệt",
+   "notes": [
+    "Rà soát AI chỉ chạy được một phần: 4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+   ],
+   "questions": [],
+   "reasons": [
+    "Không có vấn đề chặn từ kiểm tra bằng code."
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025588913",
+  "status": "COMPLETE",
+  "seconds": 10,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 371,
+   "blocking": 0,
+   "severity": {
+    "LOW": 339,
+    "INFO": 23,
+    "MEDIUM": 9
+   }
+  },
+  "after": {
+   "findings": 371,
+   "blocking": 0,
+   "severity": {
+    "LOW": 339,
+    "INFO": 23,
+    "MEDIUM": 9
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    10,
+    10,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "PARTIAL",
+    9,
+    10,
+    [
+     "HA: Đã switchover kiểm tra dự phòng?"
+    ]
+   ],
+   "LINT": [
+    "COMPLETE",
+    339,
+    339,
+    []
+   ],
+   "IMPACT": [
+    "COMPLETE",
+    5,
+    5,
+    [
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "FAILED",
+    0,
+    6,
+    [
+     "3. Config syslog host NAT: Không gọi được LLM (HTTPStatusError).",
+     "3. Config syslog host NAT: Không gọi được LLM (HTTPStatusError)."
+    ]
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 9
+    },
+    "problems": 4
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 22,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "HA: Đã switchover kiểm tra dự phòng?"
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "3. Config syslog host NAT: Không gọi được LLM (HTTPStatusError).",
+      "3. Config syslog host NAT: Không gọi được LLM (HTTPStatusError).",
+      "3. Config syslog host NAT: Không gọi được LLM (HTTPStatusError).",
+      "3. Config syslog host NAT: Không gọi được LLM (HTTPStatusError).",
+      "3. Config syslog host NAT: Không gọi được LLM (HTTPStatusError).",
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "NONE"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   }
+  ],
+  "problems": [
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 6,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "MISSING_TEST",
+    "title": "Thiếu file test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "HLC9105CGT07 (CGNAT)",
+     "HLC9105CGT08 (CGNAT)",
+     "HLC9105CGT17 (CGNAT)",
+     "HLC9105CGT18 (CGNAT)",
+     "PDL9202CGT05 (CGNAT)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 0,
+    "questions": 1,
+    "warn": 4
+   },
+   "hint": "CONFIRM",
+   "label": "Cần BO xác nhận",
+   "notes": [
+    "Rà soát AI không chạy được: 3. Config syslog host NAT: Không gọi được LLM (HTTPStatusError).; 3. Config syslog host NAT: Không gọi được LLM (HTTPStatusError)."
+   ],
+   "questions": [
+    {
+     "step": "RULES",
+     "text": "HA: Đã switchover kiểm tra dự phòng?"
+    }
+   ],
+   "reasons": [
+    "HA: Đã switchover kiểm tra dự phòng?"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025594869",
+  "status": "COMPLETE",
+  "seconds": 5,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 305,
+   "blocking": 7,
+   "severity": {
+    "LOW": 264,
+    "MEDIUM": 7,
+    "HIGH": 1,
+    "BLOCKING": 1,
+    "INFO": 5,
+    "WARNING": 22,
+    "ERROR": 5
+   }
+  },
+  "after": {
+   "findings": 305,
+   "blocking": 7,
+   "severity": {
+    "LOW": 264,
+    "MEDIUM": 7,
+    "HIGH": 1,
+    "BLOCKING": 1,
+    "INFO": 5,
+    "WARNING": 22,
+    "ERROR": 5
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    5,
+    5,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "COMPLETE",
+    10,
+    10,
+    []
+   ],
+   "LINT": [
+    "COMPLETE",
+    274,
+    274,
+    []
+   ],
+   "IMPACT": [
+    "COMPLETE",
+    10,
+    10,
+    [
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "FAILED",
+    0,
+    1,
+    [
+     "ADD NEW PREFIX FOR MYTEL: Không gọi được LLM (HTTPStatusError)."
+    ]
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "problems": 5
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 6,
+     "info": 4,
+     "warn": 20
+    },
+    "problems": 9
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 4
+    },
+    "problems": 2
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 1,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 1
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "ADD NEW PREFIX FOR MYTEL: Không gọi được LLM (HTTPStatusError).",
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "NONE"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   }
+  ],
+  "problems": [
+   {
+    "key": "XCHK-AFTER-VRF",
+    "title": "PDL9103BYP03: thay đổi ở VRF VRF_IPMS_CORE nhưng kiểm tra sau xem VRF khác",
+    "level": "BLOCK",
+    "steps": [
+     "MOP"
+    ],
+    "count": 4,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "NEXT_HOP_MISMATCH",
+    "title": "Next-hop cấu hình và kết quả mong muốn khác nhau",
+    "level": "BLOCK",
+    "steps": [
+     "MOP"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-EXPECTED-NEXTHOP",
+    "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6",
+    "level": "BLOCK",
+    "steps": [
+     "MOP"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "HA_PAIR",
+    "title": "Tác động cả hai node của cặp dự phòng",
+    "level": "BLOCK",
+    "steps": [
+     "IMPACT",
+     "RULES"
+    ],
+    "count": 3,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": true
+   },
+   {
+    "key": "RISK-SERVICE-IMPACT",
+    "title": "Lệnh có thể ảnh hưởng dịch vụ",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 8,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-REMOVE-BEFORE-ADD",
+    "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 6,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "INCOMPLETE_STEP",
+    "title": "Bước còn dữ liệu chưa điền hoặc chưa xác định",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 2,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-NO-CHECKS",
+    "title": "PDL9103IFW09 thiếu health-check trước và health-check sau",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 2,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "IMPACT_CRITICAL_SERVICE",
+    "title": "Ảnh hưởng mạng: Dịch vụ \"Intranet Pháp Vân\" (mức quan trọng Cao, 5.200 khách hàng) có thể gián đoạn.",
+    "level": "WARN",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 2,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "title": "Chưa đọc được một sheet test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "BRIEF_IMPACT_TEXT_VS_LEVEL",
+    "title": "Mô tả ghi không ảnh hưởng dịch vụ nhưng Mức độ ảnh hưởng là \"Trung Bình\"; cần BO xác nhận.",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-MANUAL-STEP",
+    "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-IMPACT-CLAIM",
+    "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "PDL9103FWD03 (FIREWALL)",
+     "PDL9103IFW09 (FIREWALL)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 4,
+    "questions": 0,
+    "warn": 12
+   },
+   "hint": "RETURN",
+   "label": "Đề xuất trả CR",
+   "notes": [
+    "Rà soát AI không chạy được: ADD NEW PREFIX FOR MYTEL: Không gọi được LLM (HTTPStatusError).; 4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+   ],
+   "questions": [],
+   "reasons": [
+    "PDL9103BYP03: thay đổi ở VRF VRF_IPMS_CORE nhưng kiểm tra sau xem VRF khác",
+    "Next-hop cấu hình và kết quả mong muốn khác nhau",
+    "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025603307",
+  "status": "COMPLETE",
+  "seconds": 12,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 2225,
+   "blocking": 2,
+   "severity": {
+    "LOW": 2194,
+    "MEDIUM": 8,
+    "WARNING": 11,
+    "ERROR": 1,
+    "INFO": 10,
+    "HIGH": 1
+   }
+  },
+  "after": {
+   "findings": 2225,
+   "blocking": 1,
+   "severity": {
+    "LOW": 2194,
+    "MEDIUM": 8,
+    "WARNING": 12,
+    "INFO": 10,
+    "HIGH": 1
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "COMPLETE",
+    10,
+    10,
+    []
+   ],
+   "LINT": [
+    "COMPLETE",
+    2143,
+    2143,
+    []
+   ],
+   "IMPACT": [
+    "COMPLETE",
+    1,
+    1,
+    [
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "FAILED",
+    0,
+    15,
+    [
+     "B2: Thu thập thông tin trước khi nâng cấp: Không gọi được LLM (HTTPStatusError).",
+     "B3: Xóa file dung lượng ổ cứng: Không gọi được LLM (HTTPStatusError)."
+    ]
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "problems": 5
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 10,
+     "warn": 15
+    },
+    "problems": 4
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 1,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 1
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "B2: Thu thập thông tin trước khi nâng cấp: Không gọi được LLM (HTTPStatusError).",
+      "B3: Xóa file dung lượng ổ cứng: Không gọi được LLM (HTTPStatusError).",
+      "B4: Copy file version: Không gọi được LLM (HTTPStatusError).",
+      "B5: Checksum md5 File Version: Không gọi được LLM (HTTPStatusError).",
+      "B6: Kiểm tra remove cấu hình thừa: Không gọi được LLM (HTTPStatusError).",
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "NONE"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   }
+  ],
+  "problems": [
+   {
+    "key": "OVERLAP:CR_NORMAL_IP_20025607719",
+    "title": "Chồng chéo với CR_NORMAL_IP_20025607719",
+    "level": "BLOCK",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": true
+   },
+   {
+    "key": "DESTRUCTIVE_GUARDRAIL",
+    "title": "Immediate system reboot or shutdown detected.",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 7,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "RISK-SERVICE-IMPACT",
+    "title": "Lệnh có thể ảnh hưởng dịch vụ",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 4,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "INCOMPLETE_STEP",
+    "title": "Bước còn dữ liệu chưa điền hoặc chưa xác định",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 3,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "GUIDE_FIELD_REVIEW",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "title": "Chưa đọc được một sheet test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "OPERATIONAL_COMPLETENESS",
+    "title": "MOP involves SAN/SFP/Port physical operation but lacks pre-check for redundant path status (e.g., 'multipath -ll' or 'switchshow'). If redundant path is down, disabling port causes immediate outage.",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "HLC9105PED03 (PE)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 1,
+    "questions": 0,
+    "warn": 9
+   },
+   "hint": "CONFIRM",
+   "label": "Cần BO xác nhận",
+   "notes": [
+    "Rà soát AI không chạy được: B2: Thu thập thông tin trước khi nâng cấp: Không gọi được LLM (HTTPStatusError).; B3: Xóa file dung lượng ổ cứng: Không gọi được LLM (HTTPStatusError)."
+   ],
+   "questions": [],
+   "reasons": [
+    "Chồng chéo với CR_NORMAL_IP_20025607719 (dữ liệu giả lập, cần xác minh)"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025607719",
+  "status": "COMPLETE",
+  "seconds": 5,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 189,
+   "blocking": 1,
+   "severity": {
+    "LOW": 123,
+    "MEDIUM": 11,
+    "INFO": 49,
+    "WARNING": 5,
+    "HIGH": 1
+   }
+  },
+  "after": {
+   "findings": 189,
+   "blocking": 1,
+   "severity": {
+    "LOW": 123,
+    "MEDIUM": 11,
+    "INFO": 49,
+    "WARNING": 5,
+    "HIGH": 1
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "PARTIAL",
+    9,
+    10,
+    [
+     "PILOT: Đã có xác nhận thử nghiệm thành công trên LAB?"
+    ]
+   ],
+   "LINT": [
+    "COMPLETE",
+    402,
+    402,
+    []
+   ],
+   "IMPACT": [
+    "COMPLETE",
+    2,
+    2,
+    [
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "FAILED",
+    0,
+    2,
+    [
+     "Tác động trên SGP9102POP02 (MOP chưa chia đầu việc): Không gọi được LLM (HTTPStatusError).",
+     "Tác động trên PVN9103PEC02 (MOP chưa chia đầu việc): Không gọi được LLM (HTTPStatusError)."
+    ]
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "problems": 5
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 49,
+     "warn": 9
+    },
+    "problems": 4
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 1,
+     "info": 0,
+     "warn": 2
+    },
+    "problems": 3
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "PILOT: Đã có xác nhận thử nghiệm thành công trên LAB?"
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Tác động trên SGP9102POP02 (MOP chưa chia đầu việc): Không gọi được LLM (HTTPStatusError).",
+      "Tác động trên PVN9103PEC02 (MOP chưa chia đầu việc): Không gọi được LLM (HTTPStatusError).",
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "NONE"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   }
+  ],
+  "problems": [
+   {
+    "key": "OVERLAP:CR_NORMAL_IP_20025603307",
+    "title": "Chồng chéo với CR_NORMAL_IP_20025603307",
+    "level": "BLOCK",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": true
+   },
+   {
+    "key": "INCOMPLETE_STEP",
+    "title": "Bước còn dữ liệu chưa điền hoặc chưa xác định",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 5,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-NO-CHECKS",
+    "title": "SGP9102POP02 thiếu health-check trước và health-check sau",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 2,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "MISSING_PRECHECK",
+    "title": "Node chưa có lệnh ở sheet check trước",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "MOP_NODE_SCOPE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "MISSING_TEST",
+    "title": "Thiếu file test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "RISK-SERVICE-IMPACT",
+    "title": "Lệnh có thể ảnh hưởng dịch vụ",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "IMPACT_SPOF_DISRUPTIVE",
+    "title": "Ảnh hưởng mạng: SGP9102POP02 không có node dự phòng mà bị tác động \"Có thể gián đoạn (shutdown/clear)\"",
+    "level": "WARN",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "IMPACT_CRITICAL_SERVICE",
+    "title": "Ảnh hưởng mạng: Dịch vụ \"Kết nối quốc tế BICS\" (mức quan trọng Cao, 1 khách hàng) có thể gián đoạn.",
+    "level": "WARN",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "SGP9102POP02 (POP_ROUTER)"
+    ],
+    "label": "Ban Tổng Giám đốc TCT chủ trì",
+    "level": "BAN_TGD",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP core lớp P, IGW, POP, RR",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 1,
+    "questions": 1,
+    "warn": 11
+   },
+   "hint": "CONFIRM",
+   "label": "Cần BO xác nhận",
+   "notes": [
+    "Rà soát AI không chạy được: Tác động trên SGP9102POP02 (MOP chưa chia đầu việc): Không gọi được LLM (HTTPStatusError).; Tác động trên PVN9103PEC02 (MOP chưa chia đầu việc): Không gọi được LLM (HTTPStatusError)."
+   ],
+   "questions": [
+    {
+     "step": "RULES",
+     "text": "PILOT: Đã có xác nhận thử nghiệm thành công trên LAB?"
+    }
+   ],
+   "reasons": [
+    "Chồng chéo với CR_NORMAL_IP_20025603307 (dữ liệu giả lập, cần xác minh)",
+    "PILOT: Đã có xác nhận thử nghiệm thành công trên LAB?"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025638612",
+  "status": "COMPLETE",
+  "seconds": 5,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 505,
+   "blocking": 0,
+   "severity": {
+    "LOW": 389,
+    "MEDIUM": 4,
+    "WARNING": 38,
+    "INFO": 74
+   }
+  },
+  "after": {
+   "findings": 505,
+   "blocking": 0,
+   "severity": {
+    "LOW": 389,
+    "MEDIUM": 4,
+    "WARNING": 38,
+    "INFO": 74
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    5,
+    5,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "COMPLETE",
+    10,
+    10,
+    []
+   ],
+   "LINT": [
+    "COMPLETE",
+    389,
+    389,
+    []
+   ],
+   "IMPACT": [
+    "COMPLETE",
+    3,
+    3,
+    [
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "FAILED",
+    0,
+    1,
+    [
+     "CONFIG CUC_KTTV ON DC: Không gọi được LLM (HTTPStatusError)."
+    ]
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 4
+    },
+    "problems": 4
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 73,
+     "warn": 38
+    },
+    "problems": 4
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "CONFIG CUC_KTTV ON DC: Không gọi được LLM (HTTPStatusError).",
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "NONE"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   }
+  ],
+  "problems": [
+   {
+    "key": "SYNTAX_GRAMMAR",
+    "title": "Standalone 'shutdown' or 'no shutdown' command detected without explicit interface context.",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 12,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-ROLLBACK-ASYM",
+    "title": "HLC9206BGW31: lệnh `ip address 10.237.118.121/30` chưa có lệnh hoàn tác tương ứng trong rollback",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 12,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-NO-TARGETED-PRECHECK",
+    "title": "HLC9206BGW31: không có lệnh kiểm tra trạng thái tuyến 10.237.118.112/29 trước khi đổi (HLC_CLOUD_APP_VAS_INTRANET)",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 10,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-NO-TARGETED-POSTCHECK",
+    "title": "HLC9206BGW31: không có lệnh kiểm tra sau xem tuyến 10.237.118.88/29 (HLC_CLOUD_APP_VAS_INTRANET)",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 4,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "title": "Chưa đọc được một sheet test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "HLC9106FWJ01 (FIREWALL)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 0,
+    "questions": 0,
+    "warn": 8
+   },
+   "hint": "APPROVE",
+   "label": "Đề xuất duyệt",
+   "notes": [
+    "Rà soát AI không chạy được: CONFIG CUC_KTTV ON DC: Không gọi được LLM (HTTPStatusError).; 4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+   ],
+   "questions": [],
+   "reasons": [
+    "Không có vấn đề chặn từ kiểm tra bằng code."
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025640213",
+  "status": "COMPLETE",
+  "seconds": 5,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 264,
+   "blocking": 1,
+   "severity": {
+    "LOW": 233,
+    "MEDIUM": 19,
+    "INFO": 11,
+    "HIGH": 1
+   }
+  },
+  "after": {
+   "findings": 264,
+   "blocking": 1,
+   "severity": {
+    "LOW": 233,
+    "MEDIUM": 19,
+    "INFO": 11,
+    "HIGH": 1
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    4,
+    4,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "COMPLETE",
+    10,
+    10,
+    []
+   ],
+   "LINT": [
+    "COMPLETE",
+    249,
+    249,
+    []
+   ],
+   "IMPACT": [
+    "COMPLETE",
+    4,
+    4,
+    [
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "FAILED",
+    0,
+    6,
+    [
+     "Kiểm tra route global not-exist: Không gọi được LLM (HTTPStatusError).",
+     "Khai báo static - Global - không quảng bá vào prefix-list: Không gọi được LLM (HTTPStatusError)."
+    ]
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 3
+    },
+    "problems": 3
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 9,
+     "warn": 16
+    },
+    "problems": 1
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 1,
+     "info": 2,
+     "warn": 0
+    },
+    "problems": 1
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Kiểm tra route global not-exist: Không gọi được LLM (HTTPStatusError).",
+      "Khai báo static - Global - không quảng bá vào prefix-list: Không gọi được LLM (HTTPStatusError).",
+      "Kiểm tra route global exist: Không gọi được LLM (HTTPStatusError).",
+      "Kiểm tra route - trong VRF - not-exist: Không gọi được LLM (HTTPStatusError).",
+      "Khai báo static - Trong VRF - không quảng bá vào prefix: Không gọi được LLM (HTTPStatusError).",
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "NONE"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   }
+  ],
+  "problems": [
+   {
+    "key": "OVERLAP:CR_NORMAL_IP_20025647046",
+    "title": "Chồng chéo với CR_NORMAL_IP_20025647046",
+    "level": "BLOCK",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": true
+   },
+   {
+    "key": "AMBIGUOUS_EXPECTED",
+    "title": "Ngưỡng chưa có tên chỉ số hoặc đơn vị",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 16,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "title": "Chưa đọc được một sheet test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [],
+    "label": "Lãnh đạo Phòng BO chủ trì",
+    "level": "LANH_DAO_PHONG",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "không có node thuộc nhóm phải mời Ban Giám đốc",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 1,
+    "questions": 0,
+    "warn": 4
+   },
+   "hint": "CONFIRM",
+   "label": "Cần BO xác nhận",
+   "notes": [
+    "Rà soát AI không chạy được: Kiểm tra route global not-exist: Không gọi được LLM (HTTPStatusError).; Khai báo static - Global - không quảng bá vào prefix-list: Không gọi được LLM (HTTPStatusError)."
+   ],
+   "questions": [],
+   "reasons": [
+    "Chồng chéo với CR_NORMAL_IP_20025647046 (dữ liệu giả lập, cần xác minh)"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025646475",
+  "status": "COMPLETE",
+  "seconds": 5,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 143,
+   "blocking": 0,
+   "severity": {
+    "LOW": 107,
+    "MEDIUM": 12,
+    "INFO": 24
+   }
+  },
+  "after": {
+   "findings": 143,
+   "blocking": 0,
+   "severity": {
+    "LOW": 107,
+    "MEDIUM": 12,
+    "INFO": 24
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    5,
+    5,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "PARTIAL",
+    9,
+    10,
+    [
+     "PILOT: Số thuê bao ước tính bị ảnh hưởng"
+    ]
+   ],
+   "LINT": [
+    "COMPLETE",
+    165,
+    165,
+    []
+   ],
+   "IMPACT": [
+    "PARTIAL",
+    1,
+    2,
+    [
+     "1 node chưa xác định được trên DCIM/NIMS.",
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "FAILED",
+    0,
+    5,
+    [
+     "Bổ sung ip prefix-list: Không gọi được LLM (HTTPStatusError).",
+     "Bổ sung extcommunity-list: Không gọi được LLM (HTTPStatusError)."
+    ]
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 4
+    },
+    "problems": 4
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 22,
+     "warn": 8
+    },
+    "problems": 1
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "1 node chưa xác định được trên DCIM/NIMS.",
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 2,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "PILOT: Số thuê bao ước tính bị ảnh hưởng"
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Bổ sung ip prefix-list: Không gọi được LLM (HTTPStatusError).",
+      "Bổ sung extcommunity-list: Không gọi được LLM (HTTPStatusError).",
+      "Khai báo route-map: Không gọi được LLM (HTTPStatusError).",
+      "Khai báo import route leaking multisite: Không gọi được LLM (HTTPStatusError).",
+      "Khai báo import route map: Không gọi được LLM (HTTPStatusError).",
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "NONE"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   }
+  ],
+  "problems": [
+   {
+    "key": "AMBIGUOUS_EXPECTED",
+    "title": "Ngưỡng chưa có tên chỉ số hoặc đơn vị",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 8,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "MISSING_TEST",
+    "title": "Thiếu file test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [],
+    "label": "Lãnh đạo Phòng BO chủ trì",
+    "level": "LANH_DAO_PHONG",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "không có node thuộc nhóm phải mời Ban Giám đốc",
+    "unresolved_nodes": [
+     "HLA9103BGW02P1C02_NEW_OLD"
+    ]
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 0,
+    "questions": 1,
+    "warn": 5
+   },
+   "hint": "CONFIRM",
+   "label": "Cần BO xác nhận",
+   "notes": [
+    "Rà soát AI không chạy được: Bổ sung ip prefix-list: Không gọi được LLM (HTTPStatusError).; Bổ sung extcommunity-list: Không gọi được LLM (HTTPStatusError)."
+   ],
+   "questions": [
+    {
+     "step": "RULES",
+     "text": "PILOT: Số thuê bao ước tính bị ảnh hưởng"
+    }
+   ],
+   "reasons": [
+    "PILOT: Số thuê bao ước tính bị ảnh hưởng"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025647046",
+  "status": "COMPLETE",
+  "seconds": 5,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 67,
+   "blocking": 1,
+   "severity": {
+    "LOW": 51,
+    "MEDIUM": 9,
+    "INFO": 6,
+    "HIGH": 1
+   }
+  },
+  "after": {
+   "findings": 67,
+   "blocking": 1,
+   "severity": {
+    "LOW": 51,
+    "MEDIUM": 9,
+    "INFO": 6,
+    "HIGH": 1
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    5,
+    5,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "COMPLETE",
+    10,
+    10,
+    []
+   ],
+   "LINT": [
+    "COMPLETE",
+    51,
+    51,
+    []
+   ],
+   "IMPACT": [
+    "COMPLETE",
+    2,
+    2,
+    [
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "FAILED",
+    0,
+    1,
+    [
+     "Add route static for Router VPN: Không gọi được LLM (HTTPStatusError)."
+    ]
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "problems": 5
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 4,
+     "warn": 4
+    },
+    "problems": 1
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 1,
+     "info": 2,
+     "warn": 0
+    },
+    "problems": 1
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Add route static for Router VPN: Không gọi được LLM (HTTPStatusError).",
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "NONE"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   }
+  ],
+  "problems": [
+   {
+    "key": "OVERLAP:CR_NORMAL_IP_20025640213",
+    "title": "Chồng chéo với CR_NORMAL_IP_20025640213",
+    "level": "BLOCK",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": true
+   },
+   {
+    "key": "AMBIGUOUS_EXPECTED",
+    "title": "Ngưỡng chưa có tên chỉ số hoặc đơn vị",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 4,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "MISSING_TEST",
+    "title": "Thiếu file test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "BRIEF_WHY_DIRECTIVE_ONLY",
+    "title": "Lý do chỉ nêu chỉ đạo/yêu cầu, chưa có lý do kỹ thuật hay nghiệp vụ.",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [],
+    "label": "Lãnh đạo Phòng BO chủ trì",
+    "level": "LANH_DAO_PHONG",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "không có node thuộc nhóm phải mời Ban Giám đốc",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 1,
+    "questions": 0,
+    "warn": 6
+   },
+   "hint": "CONFIRM",
+   "label": "Cần BO xác nhận",
+   "notes": [
+    "Rà soát AI không chạy được: Add route static for Router VPN: Không gọi được LLM (HTTPStatusError).; 4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+   ],
+   "questions": [],
+   "reasons": [
+    "Chồng chéo với CR_NORMAL_IP_20025640213 (dữ liệu giả lập, cần xác minh)"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ },
+ {
+  "cr_id": "CR_NORMAL_IP_20025647395",
+  "status": "COMPLETE",
+  "seconds": 5,
+  "before": {
+   "engine": "2026.10.20.3",
+   "findings": 1845,
+   "blocking": 0,
+   "severity": {
+    "LOW": 1437,
+    "MEDIUM": 53,
+    "INFO": 309,
+    "WARNING": 46
+   }
+  },
+  "after": {
+   "findings": 1845,
+   "blocking": 0,
+   "severity": {
+    "LOW": 1437,
+    "MEDIUM": 53,
+    "INFO": 309,
+    "WARNING": 46
+   }
+  },
+  "stages": {
+   "DOCS": [
+    "PARTIAL",
+    5,
+    5,
+    [
+     "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+    ]
+   ],
+   "POLICY": [
+    "PARTIAL",
+    6,
+    6,
+    [
+     "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+    ]
+   ],
+   "CAB_RULES": [
+    "COMPLETE",
+    10,
+    10,
+    []
+   ],
+   "LINT": [
+    "COMPLETE",
+    1507,
+    1507,
+    []
+   ],
+   "IMPACT": [
+    "COMPLETE",
+    12,
+    12,
+    [
+     "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+    ]
+   ],
+   "COORDINATION": [
+    "COMPLETE",
+    0,
+    0,
+    []
+   ],
+   "UNIT_REVIEW": [
+    "FAILED",
+    0,
+    10,
+    [
+     "Xóa vlan 602 trùng trên HLC9106LEF17-20: Không gọi được LLM (HTTPStatusError).",
+     "Khai báo vrf HLC_CLOUD3_SYNC_DB_BCCS_OLD (vlan 602 mới) trên HLC9106LEF17-20 và HLC9106LEA39-40: Không gọi được LLM (HTTPStatusError)."
+    ]
+   ],
+   "AI_REVIEW": [
+    "FAILED",
+    0,
+    4,
+    [
+     "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+    ]
+   ]
+  },
+  "steps": [
+   {
+    "id": "DOCS",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "problems": 5
+   },
+   {
+    "id": "MOP",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 308,
+     "warn": 90
+    },
+    "problems": 4
+   },
+   {
+    "id": "IMPACT",
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 4
+    },
+    "problems": 2
+   },
+   {
+    "id": "RULES",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   },
+   {
+    "id": "AI",
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Xóa vlan 602 trùng trên HLC9106LEF17-20: Không gọi được LLM (HTTPStatusError).",
+      "Khai báo vrf HLC_CLOUD3_SYNC_DB_BCCS_OLD (vlan 602 mới) trên HLC9106LEF17-20 và HLC9106LEA39-40: Không gọi được LLM (HTTPStatusError).",
+      "Khai báo vlan 602 mới trên HLC9106LEF17-20 và HLC9106LEA39-40: Không gọi được LLM (HTTPStatusError).",
+      "Xóa vlan 200 trùng trên HLC9106LEF03-04: Không gọi được LLM (HTTPStatusError).",
+      "Khai báo vlan 200 mới trên HLC9106LEF03-04: Không gọi được LLM (HTTPStatusError).",
+      "4/4 lời gọi LLM lỗi; nhận định AI có thể thiếu."
+     ],
+     "status": "NONE"
+    },
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "problems": 0
+   }
+  ],
+  "problems": [
+   {
+    "key": "AMBIGUOUS_EXPECTED",
+    "title": "Ngưỡng chưa có tên chỉ số hoặc đơn vị",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 48,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "SYNTAX_GRAMMAR",
+    "title": "Standalone 'shutdown' or 'no shutdown' command detected without explicit interface context.",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 24,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "XCHK-ROLLBACK-ASYM",
+    "title": "HLC9106LEA39: lệnh `ip address 10.240.150.128/25 tag 12345` chưa có lệnh hoàn tác tương ứng trong rollback",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 12,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "RISK-SERVICE-IMPACT",
+    "title": "Lệnh có thể ảnh hưởng dịch vụ",
+    "level": "WARN",
+    "steps": [
+     "MOP"
+    ],
+    "count": 6,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "HA_PAIR",
+    "title": "Tác động cả hai node của cặp dự phòng",
+    "level": "WARN",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 3,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "title": "Nội dung GUIDE cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "ROLLBACK_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "TEST_COVERAGE_REVIEW",
+    "title": "Đối soát hồ sơ cần xác minh",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "MISSING_TEST",
+    "title": "Thiếu file test",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "BRIEF_WHERE_NODE_NOT_IN_MOP",
+    "title": "1 node trong mô tả không có trong MOP.",
+    "level": "WARN",
+    "steps": [
+     "DOCS"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   },
+   {
+    "key": "IMPACT_CRITICAL_SERVICE",
+    "title": "Ảnh hưởng mạng: Dịch vụ \"Hạ tầng HLC Cloud 3\" (mức quan trọng Cao, 410 khách hàng) có thể gián đoạn.",
+    "level": "WARN",
+    "steps": [
+     "IMPACT"
+    ],
+    "count": 1,
+    "sources": [
+     "CODE"
+    ],
+    "demo_data": false
+   }
+  ],
+  "conclusion": {
+   "chair": {
+    "basis": [],
+    "label": "Lãnh đạo Phòng BO chủ trì",
+    "level": "LANH_DAO_PHONG",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "không có node thuộc nhóm phải mời Ban Giám đốc",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 0,
+    "questions": 0,
+    "warn": 11
+   },
+   "hint": "APPROVE",
+   "label": "Đề xuất duyệt",
+   "notes": [
+    "Rà soát AI không chạy được: Xóa vlan 602 trùng trên HLC9106LEF17-20: Không gọi được LLM (HTTPStatusError).; Khai báo vrf HLC_CLOUD3_SYNC_DB_BCCS_OLD (vlan 602 mới) trên HLC9106LEF17-20 và HLC9106LEA39-40: Không gọi được LLM (HTTPStatusError)."
+   ],
+   "questions": [],
+   "reasons": [
+    "Không có vấn đề chặn từ kiểm tra bằng code."
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  }
+ }
+]

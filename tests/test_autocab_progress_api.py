@@ -106,3 +106,15 @@ def test_portal_review_schema_matches_confirmable_fields(portal):
     assert response.status_code==200
     assert set(response.json()['schema']['properties'])==set(CREvaluationRequest.model_fields)
     assert 'ROLLBACK' in response.json()['groups']
+
+
+def test_default_job_skips_per_step_llm_labels(portal):
+    """Per-step LLM phase labels are not part of the default evaluation; the rule stages still run."""
+    client,store,_=portal
+    client.app.state.advisor_worker.stop()
+    job=create(client)
+    with store._connect() as db:
+        row=db.execute('SELECT request_payload FROM advisory_jobs WHERE job_id=?',(job['job_id'],)).fetchone()
+    stages=json.loads(row['request_payload'])['stages']
+    assert 'LLM' not in stages
+    assert {'LINT','CAB_RULES','IMPACT','AI_REVIEW'} <= set(stages)

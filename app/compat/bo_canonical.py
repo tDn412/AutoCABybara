@@ -15,8 +15,11 @@ def digest(value):
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
 
-def build_snapshot(cr, mops, guides=None, tests=None, attachments=None, gnoc=None, source_revision=None):
-    """Create an immutable payload without adding facts absent from the files."""
+def build_snapshot(cr, mops, guides=None, tests=None, attachments=None, gnoc=None, source_revision=None, package_findings=None):
+    """Create an immutable payload without adding facts absent from the files.
+
+    package_findings: checks across the files of the CR folder (Guide/Formtest/node list, see compat/bo_bundles.bundle_findings),
+    carried so the evaluation job sees them like the per-MOP parser findings."""
     artifact_uids = {
         item.get("filename"): item.get("artifact_uid")
         for item in [*mops, *(guides or []), *(tests or [])]
@@ -44,7 +47,8 @@ def build_snapshot(cr, mops, guides=None, tests=None, attachments=None, gnoc=Non
             {
                 "artifact_uid": mop.get("artifact_uid"), "filename": mop.get("filename"), "mop_code": mop.get("mop_code"),
                 "parser_contract": mop.get("parser_contract", {}), "sheets": mop.get("sheets", []),
-                "nodes": mop.get("nodes", []), "tasks": mop.get("tasks", []), "steps": mop.get("steps", []),
+                "nodes": mop.get("nodes", []), "declared_nodes": mop.get("declared_nodes", []),
+                "tasks": mop.get("tasks", []), "steps": mop.get("steps", []),
                 "findings": mop.get("findings", []), "ignored_rows": mop.get("ignored_rows", []),
                 "coverage": mop.get("coverage", {}),
             }
@@ -52,6 +56,8 @@ def build_snapshot(cr, mops, guides=None, tests=None, attachments=None, gnoc=Non
         ],
         "guides": guides or [], "tests": tests or [], "gnoc": gnoc,
     }
+    if package_findings:
+        parsed["package_findings"] = package_findings
     parse_id = digest({"source_revision": computed_revision, "parsed": parsed})
     snapshot = {
         "schema_version": SCHEMA_VERSION, "source_system": cr.get("origin", "UNKNOWN"),

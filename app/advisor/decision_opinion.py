@@ -418,6 +418,7 @@ def ask_structured(folder: Path, *, runs: int = 2, perspectives: list[str] | Non
         jobs = [(n, i) for n in names for i in range(runs)]
         with ThreadPoolExecutor(min(len(jobs), PARALLEL)) as pool:
             outs = list(pool.map(one, jobs))
+        failed_calls = sum(raw is None for _, raw, _ in outs)
         tokens = sum(u for _, _, u in outs)
         summary, uncertainties, confirmed, candidates = "", [], [], []
         dropped_unverified = dropped_contradicted = dropped_unconfirmed = dropped_refuted = 0
@@ -535,7 +536,8 @@ def ask_structured(folder: Path, *, runs: int = 2, perspectives: list[str] | Non
                                + (f" (lý do: {', '.join(opinion['reason_codes'])})" if opinion["reason_codes"] else ""),
           {"decision": decision, "reason_codes": opinion["reason_codes"], "tokens": tokens})
         return {"status": "COMPLETE", "strategy": "structured", "model": settings().model, "opinion": opinion, "reasons": [], "tokens": tokens,
-                "calls": len(jobs) + sum(len(v) for v in verdicts.values()), "rule_issues": len(rule_issues), "llm_issues": len(confirmed),
+                "calls": len(jobs) + sum(len(v) for v in verdicts.values()), "question_calls": len(jobs), "failed_calls": failed_calls,
+                "rule_issues": len(rule_issues), "llm_issues": len(confirmed),
                 "dropped_contradicted": dropped_contradicted, "dropped_unconfirmed": dropped_unconfirmed, "dropped_refuted": dropped_refuted, "candidates": candidates}
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
         return {"status": "FAILED", "strategy": "structured", "opinion": None, "reasons": [type(error).__name__], "tokens": 0}
