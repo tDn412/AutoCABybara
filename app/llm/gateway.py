@@ -208,6 +208,16 @@ def _stream_post(client: httpx.Client, url: str, headers: dict, payload: dict) -
                           json={"choices": [{"message": message, "finish_reason": finish}], "usage": usage})
 
 
+def _output_tokens(requested: int) -> int:
+    """Reasoning models spend thousands of tokens thinking before the answer; a budget sized for GLM-5.2 returns
+    an empty message. AUTOCAB_LLM_MIN_OUTPUT_TOKENS raises every request to at least that (default 0: unchanged)."""
+    try:
+        floor = int(os.getenv("AUTOCAB_LLM_MIN_OUTPUT_TOKENS", "0"))
+    except ValueError:
+        floor = 0
+    return max(requested, floor)
+
+
 def post_json(client: httpx.Client, url: str, *, headers: dict, payload: dict, progress=None, attempts: int = 3,
               interactive: bool = False) -> httpx.Response:
     """POST with bounded retries for transient errors (429/5xx, timeouts), backing off 5 s, 10 s."""
@@ -250,7 +260,7 @@ def complete(client: httpx.Client, messages: list[dict], tools: list[dict] | Non
 
     Free text, no JSON mode. Retries like post_json; callers execute tool_calls and send the results back."""
     s = settings()
-    payload = {"model": s.model, "temperature": temperature, "max_tokens": max_tokens, "messages": messages}
+    payload = {"model": s.model, "temperature": temperature, "max_tokens": _output_tokens(max_tokens), "messages": messages}
     if tools:
         payload.update(tools=tools, tool_choice="auto")
     response = post_json(client, s.chat_url, headers=s.headers, payload=payload, interactive=interactive)
@@ -275,7 +285,7 @@ def chat(client: httpx.Client, system: str, messages: list[dict], max_tokens: in
         user_messages = list(messages)
         if attempt:
             user_messages[-1] = {**user_messages[-1], "content": user_messages[-1]["content"] + f"\n(attempt {attempt + 1})"}
-        payload = {"model": s.model, "temperature": temperature, "max_tokens": max_tokens, "response_format": {"type": "json_object"},
+        payload = {"model": s.model, "temperature": temperature, "max_tokens": _output_tokens(max_tokens), "response_format": {"type": "json_object"},
                    "messages": [{"role": "system", "content": system}, *user_messages]}
         response, failure = None, None
         try:
