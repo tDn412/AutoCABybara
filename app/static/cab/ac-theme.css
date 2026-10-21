@@ -1260,3 +1260,27 @@ body.chat-open .chat-fab { right: 460px; }
 .chat-input { display: flex; gap: 8px; padding: 10px 14px 4px; border-top: 1px solid var(--ac-border); }
 .chat-input textarea { flex: 1; resize: none; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--ac-border); border-radius: var(--ac-radius); }
 .chat-note { margin: 0; padding: 0 14px 10px; font-size: 10.5px; color: var(--ac-text-3); }
+
+/* Kết luận của chu trình 5 bước (advisory.evaluation.conclusion) */
+.autocab-conclusion { margin: 8px 0 0; border: 1px solid var(--ac-border-strong); border-radius: var(--ac-radius-lg); background: var(--ac-bg-panel); overflow: hidden; }
+.conclusion-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-bottom: 1px solid var(--ac-border-strong); }
+.conclusion-head.failed { background: var(--critical-bg); border-color: var(--critical-bd); }
+.conclusion-head.ask { background: var(--ask-bg); border-color: var(--ask-bd); }
+.conclusion-head.complete { background: var(--safe-bg); border-color: var(--safe-bd); }
+.conclusion-label { font-weight: 700; font-size: 14px; }
+.conclusion-head.failed .conclusion-label { color: var(--critical-fg); }
+.conclusion-head.ask .conclusion-label { color: var(--ask-fg); }
+.conclusion-head.complete .conclusion-label { color: var(--safe-fg); }
+.conclusion-counts { font-size: 12px; color: var(--ac-text-2); margin-left: auto; }
+.conclusion-stale { font-size: 12px; color: var(--warning-fg); }
+.conclusion-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 16px; padding: 8px 12px; font-size: 13px; }
+.conclusion-block h4 { margin: 4px 0; font-size: 12px; font-weight: 600; color: var(--ac-text-3); }
+.conclusion-block ul { margin: 0; padding-left: 16px; }
+.conclusion-block p { margin: 0 0 2px; }
+.conclusion-muted { grid-column: 1 / -1; color: var(--ac-text-3); font-size: 12px; margin: 0; }
+.conclusion-block .conclusion-muted { grid-column: auto; }
+.decision-conclusion { margin: 0 0 6px; padding: 6px 8px; border-radius: var(--ac-radius); background: var(--neutral-bg); }
+.decision-conclusion.return { background: var(--critical-bg); color: var(--critical-fg); }
+.decision-conclusion.confirm { background: var(--ask-bg); color: var(--ask-fg); }
+.decision-conclusion.approve { background: var(--safe-bg); color: var(--safe-fg); }
+.stepper-sub { display: block; font-size: 11px; color: var(--ac-text-3); }

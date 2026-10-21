@@ -196,3 +196,9 @@ def test_chair_is_unknown_when_no_node_is_on_dcim():
     blast = {"source": "test", "nodes": [{"node": "X1", "asset_id": None, "change_steps": 2}]}
     chair = build([], blast=blast, inventory=None)["conclusion"]["chair"]
     assert chair["level"] == "UNKNOWN" and chair["unresolved_nodes"] == ["X1"]
+
+
+def test_unit_review_reply_wrapped_in_text_is_still_read():
+    assert scenario_review.parse_json('Kết quả:\n```json\n{"verdict": "OK", "issues": []}\n```') == {"verdict": "OK", "issues": []}
+    with pytest.raises(ValueError):
+        scenario_review.parse_json("không có JSON")

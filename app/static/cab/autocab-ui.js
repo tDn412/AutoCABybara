@@ -105,6 +105,44 @@ ${ask?`<div class="crit-kb"><p class="crit-kb-title"><strong>Tiêu chí này có
   const STAGE_STATUS={COMPLETE:'pass',PARTIAL:'warn',NOT_EVALUABLE:'unknown',FAILED:'fail',DISABLED:'info'};
   // Stepper colour from the findings: red = blocking finding, amber = warning or a question for the BO,
   // grey = nothing could be evaluated, green = only passes/notes. MOP lists only problems, so a pass ratio would mislead.
+  // Five-step evaluation (advisory.evaluation, app/advisor/evaluation.py): result and coverage are shown separately.
+  const COVERAGE_LABEL={FULL:'đủ dữ liệu',PARTIAL:'chạy một phần',NONE:'không chạy được',NOT_RUN:'không chạy'};
+  const STEP_NAMES={DOCS:'Hồ sơ',MOP:'Kịch bản MOP',IMPACT:'Ảnh hưởng & lịch',RULES:'QĐ 1703',AI:'Rà soát AI'};
+  function evalStepVerdict(step){
+    const c=step.counts||{},cov=step.coverage||{};
+    const sub=(COVERAGE_LABEL[cov.status]||cov.status||'')+(cov.demo_data?' · dữ liệu giả lập':'');
+    if(cov.status==='NONE'||cov.status==='NOT_RUN')return {cls:'neutral',label:sub.charAt(0).toUpperCase()+sub.slice(1),sub:''};
+    const n=(step.problems||[]).length;
+    if(c.block)return {cls:'failed',label:`${n} vấn đề · có lỗi chặn`,sub};
+    if(n)return {cls:'warning',label:`${n} vấn đề cần xem`,sub};
+    return {cls:cov.status==='FULL'?'complete':'ask',label:'Không có vấn đề',sub};
+  }
+  function problemCards(evaluation,stepId){
+    const step=(evaluation?.steps||[]).find(s=>s.id===stepId);if(!step)return [];
+    const keys=new Set(step.problems||[]);
+    return (evaluation.problems||[]).filter(p=>keys.has(p.key)).map(p=>({
+      title:p.title,status:p.level==='BLOCK'?(p.demo_data?'unknown':'fail'):'warn',
+      desc:[p.count>1?`${p.count} phát hiện`:'',(p.nodes||[]).length?`Node: ${p.nodes.slice(0,6).join(', ')}${p.nodes.length>6?'…':''}`:'',
+            p.sources?.includes('AI')&&!p.sources.includes('CODE')?'chỉ AI nêu (tham khảo, không chặn)':'kiểm tra bằng code',
+            p.demo_data?'dựa trên dữ liệu giả lập, cần xác minh':'',p.steps?.length>1?`cùng xuất hiện ở: ${p.steps.map(x=>STEP_NAMES[x]||x).join(', ')}`:''].filter(Boolean).join(' · '),
+      detail:p.detail||'',items:(p.evidence_refs||[]).map(ref=>({label:'Nguồn',text:ref,status:'info'}))}));
+  }
+  function conclusionHtml(evaluation,stale){
+    const c=evaluation?.conclusion;if(!c)return '';
+    const cls={RETURN:'failed',CONFIRM:'ask',APPROVE:'complete'}[c.hint]||'neutral';
+    const chair=c.chair||{};
+    const list=(title,items)=>items.length?`<div class="conclusion-block"><h4>${escape(title)}</h4><ul>${items.map(x=>`<li>${escape(x)}</li>`).join('')}</ul></div>`:'';
+    return `<div class="conclusion-head ${cls}"><span class="conclusion-label">${escape(c.label)}</span>${stale?'<span class="conclusion-stale">Kết quả đã cũ · cần đánh giá lại</span>':''}
+        <span class="conclusion-counts">${c.counts?.block||0} vấn đề chặn · ${c.counts?.warn||0} cần xem · ${c.counts?.questions||0} câu hỏi</span></div>
+      <div class="conclusion-body">
+        ${list('Lý do',c.reasons||[])}
+        ${list('Cần BO trả lời',(c.questions||[]).map(q=>q.text))}
+        ${list('Lưu ý',c.notes||[])}
+        <div class="conclusion-block"><h4>Cấp chủ trì CAB đề xuất</h4><p><strong>${escape(chair.label||'—')}</strong>${chair.basis?.length?` · ${escape(chair.basis.join(', '))}`:''}</p>
+          <p class="conclusion-muted">${escape(chair.scope||'')} (${escape(chair.ref||'')})${chair.unresolved_nodes?.length?` · chưa xác định trên DCIM: ${escape(chair.unresolved_nodes.join(', '))}`:''}</p></div>
+        <p class="conclusion-muted">${escape(c.scope||'')}</p>
+      </div>`;
+  }
   function stageVerdict(stageId,list){
     const n=status=>list.filter(c=>c.status===status).length;
     if(n('fail'))return {cls:'failed',label:`${n('fail')} lỗi chặn`};
@@ -314,6 +352,16 @@ ${ask?`<div class="crit-kb"><p class="crit-kb-title"><strong>Tiêu chí này có
   }
   // One-screen digest for the BO decision: what the machine checked and what still needs a human.
   function decisionSummary(d, job) {
+    const ev=(job?.advisory||d?.autocab?.latest)?.evaluation;
+    if(ev?.steps){
+      // the five steps with problems merged by cause, so the BO sees each problem once
+      const status=s=>s.counts?.block?'fail':(s.problems||[]).length?'warn':s.coverage?.status==='NONE'?'unknown':'pass';
+      const lines=ev.steps.map(s=>{const v=evalStepVerdict(s);return {id:s.id,title:s.title,status:status(s),summary:v.label+(v.sub?` (${v.sub})`:'')};});
+      const attention=(ev.problems||[]).filter(p=>p.level==='BLOCK').map(p=>({stage:(p.steps||[]).map(x=>STEP_NAMES[x]||x).join(', '),
+        status:p.demo_data?'unknown':'fail',title:p.title,detail:p.detail}));
+      (ev.conclusion?.questions||[]).forEach(q=>attention.push({stage:STEP_NAMES[q.step]||q.step,status:'unknown',title:q.text,detail:''}));
+      return {lines,attention,conclusion:ev.conclusion};
+    }
     const titles={mop:'Hồ sơ & MOP',rules:'Tuân thủ QĐ 1703',impact:'Ảnh hưởng & phối hợp',llm:'Tổng hợp'};
     const lines=[],attention=[];
     for(const id of ['mop','rules','impact','llm']){
@@ -360,11 +408,13 @@ ${ask?`<div class="crit-kb"><p class="crit-kb-title"><strong>Tiêu chí này có
       if(!stepper&&!criteriaView)return;
 
       const progress=job?.progress||[];
+      // id = step of advisory.evaluation; crit = detailed criteria builder (getStageCriteria) shown under the problems
       const STAGES=[
-        {id:'mop',title:'1. Kiểm tra MOP',sub:['INTAKE','MOP']},
-        {id:'rules',title:'2. Đối soát Luật',sub:['POLICY','CAB_RULES']},
-        {id:'impact',title:'3. Tô-pô & Tác động',sub:['IMPACT','COORDINATION']},
-        {id:'llm',title:'4. AI & tổng hợp',sub:['AI_REVIEW','SUMMARY']},
+        {id:'DOCS',title:'1. Hồ sơ',sub:['INTAKE'],crit:null},
+        {id:'MOP',title:'2. Kịch bản MOP',sub:['MOP'],crit:'mop'},
+        {id:'IMPACT',title:'3. Ảnh hưởng & lịch',sub:['IMPACT','COORDINATION'],crit:'impact'},
+        {id:'RULES',title:'4. QĐ 1703',sub:['POLICY','CAB_RULES'],crit:'rules'},
+        {id:'AI',title:'5. Rà soát AI',sub:['AI_REVIEW','SUMMARY'],crit:'llm'},
       ];
       const data=context().data;
       const advisory=job?.advisory||data?.autocab?.latest;
@@ -378,7 +428,11 @@ ${ask?`<div class="crit-kb"><p class="crit-kb-title"><strong>Tiêu chí này có
           if(subItems.every(s=>['COMPLETE','SKIPPED'].includes(s.status)))return {cls:'neutral',label:'Đã chạy · chờ kết quả'};
           return {cls:'pending',label:'Chờ chạy'};
         }
-        if(hasResult)return stageVerdict(stage.id,getStageCriteria(stage.id,r,job,data));
+        if(hasResult){
+          const step=(advisory.evaluation?.steps||[]).find(x=>x.id===stage.id);
+          if(step)return evalStepVerdict(step);
+          return stage.crit?stageVerdict(stage.crit,getStageCriteria(stage.crit,r,job,data)):{cls:'neutral',label:'Chưa có trong kết quả này'};
+        }
         if(subItems.some(s=>['FAILED','BLOCKED'].includes(s.status)||s.outcome==='FAILED'))return {cls:'failed',label:'Lỗi / Chặn'};
         return {cls:'pending',label:advisory?.stale?'Kết quả đã cũ':'Chờ chạy'};
       };
@@ -394,7 +448,7 @@ ${ask?`<div class="crit-kb"><p class="crit-kb-title"><strong>Tiêu chí này có
             <span class="stepper-num">${idx+1}</span>
             <div class="stepper-info">
               <span class="stepper-title">${escape(stage.title)}</span>
-              <span class="stepper-status">${escape(st.label)}</span>
+              <span class="stepper-status">${escape(st.label)}</span>${st.sub?`<span class="stepper-sub">${escape(st.sub)}</span>`:''}
             </div>
             <span class="stepper-chevron" aria-hidden="true">${isSelected?'▴':'▾'}</span>
           </div>${arrow}`;
@@ -404,6 +458,15 @@ ${ask?`<div class="crit-kb"><p class="crit-kb-title"><strong>Tiêu chí này có
           item.addEventListener('click',()=>toggleStage(item.dataset.stage));
           item.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();toggleStage(item.dataset.stage);}});
         });
+      }
+
+      const stepperCard=stepper?.closest('.autocab-stepper-card');
+      if(stepperCard){
+        let box=document.querySelector('#autocab-conclusion');
+        // below the opened step, so opening a step shows its problems right under the stepper
+        if(!box){box=document.createElement('section');box.id='autocab-conclusion';box.className='autocab-conclusion';box.setAttribute('aria-label','Kết luận đánh giá');(criteriaBox||stepperCard).after(box);}
+        const html=advisory&&!active(job)?conclusionHtml(advisory.evaluation,advisory.stale):'';
+        box.hidden=!html;box.innerHTML=html;
       }
 
       if(criteriaBox){
@@ -446,7 +509,11 @@ ${ask?`<div class="crit-kb"><p class="crit-kb-title"><strong>Tiêu chí này có
           }catch(err){status.textContent=err.message;}
         };
         if(currStageObj){
-          const criteriaList=getStageCriteria(selectedStageId,r,job,context().data);
+          const detailed=currStageObj.crit?getStageCriteria(currStageObj.crit,r,job,context().data):[];
+          const criteriaList=[...(hasResult?problemCards(advisory.evaluation,currStageObj.id):[]),...detailed];
+          const evStep=hasResult&&(advisory.evaluation?.steps||[]).find(x=>x.id===currStageObj.id);
+          criteriaList.summary=evStep?`${(evStep.problems||[]).length} vấn đề sau khi gộp · ${COVERAGE_LABEL[evStep.coverage?.status]||''}`
+            +((evStep.coverage?.reasons||[]).length?` · ${evStep.coverage.reasons[0]}`:''):detailed.summary;
           const stageState=getStageState(currStageObj);
           const isStageActive=stageState.cls==='running';
           const stageEvents=r.events.filter(ev=>currStageObj.sub.includes(ev.step));

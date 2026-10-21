@@ -13,7 +13,7 @@ from pathlib import Path
 
 from app.llm.gateway import settings
 
-ENGINE_VERSION = "2026.10.20.4"
+ENGINE_VERSION = "2026.10.21.1"
 
 ROOT = Path(__file__).resolve().parents[2]
 CODE_FILES = ('app/advisor/service.py', 'app/advisor/policy.py', 'app/advisor/cab_adapter.py',

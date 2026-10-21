@@ -250,7 +250,7 @@ function render() {
         </div>
       </section>
 
-      <!-- Tầng 1: Stepper 4 bước & Nút Đánh giá AutoCAB (1-Click) -->
+      <!-- Tầng 1: Stepper 5 bước & Nút Đánh giá AutoCAB (1-Click) -->
       <section class="autocab-stepper-card">
         <div class="stepper-track" id="autocab-stepper"></div>
         <button class="button primary autocab-run-btn" id="autocab-run-main">

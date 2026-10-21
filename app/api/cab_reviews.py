@@ -83,6 +83,17 @@ def review_reasons():
     return common.REJECT_REASONS
 
 
+def approval_blocker(advisory: dict) -> str | None:
+    """Why the BO cannot approve on this result, or None. With the five-step result only blocking problems found by
+    code on real data lock approval; one resting on demo DCIM/schedule data is the BO's to confirm (app/advisor/evaluation.py)."""
+    evaluation = advisory.get('evaluation') or {}
+    if evaluation.get('problems') is not None:
+        blocking = [p for p in evaluation['problems'] if p.get('level') == 'BLOCK' and not p.get('demo_data')]
+        return f"Còn {len(blocking)} vấn đề chặn trên dữ liệu thật; không thể duyệt." if blocking else None
+    blocking = [f for f in advisory.get('findings', []) if f.get('severity') in common.BLOCKING_SEVERITIES]
+    return f"Còn {len(blocking)} lỗi mức cao/chặn; không thể duyệt." if blocking else None
+
+
 @router.post("/api/crs/{cr_id}/review", response_model=ReviewSaved)
 async def submit_review(cr_id: str, body: ReviewRequest, request: Request, background: BackgroundTasks):
     common._check_post_origin(request)
@@ -122,9 +133,8 @@ async def submit_review(cr_id: str, body: ReviewRequest, request: Request, backg
     if decision == "APPROVED":
         if not latest_advisory or latest_advisory.get('stale') or advisory_id != latest_advisory.get('advisory_id'):
             raise HTTPException(status_code=409, detail="Chưa có kết quả AutoCAB mới nhất để duyệt. Chạy đánh giá trước.")
-        blocking = [f for f in latest_advisory.get('findings', []) if f.get('severity') in common.BLOCKING_SEVERITIES]
-        if blocking:
-            raise HTTPException(status_code=409, detail=f"Còn {len(blocking)} lỗi mức cao/chặn; không thể duyệt.")
+        if (reason := approval_blocker(latest_advisory)):
+            raise HTTPException(status_code=409, detail=reason)
     try:
         common._cr_repository(request).save_decision(
             cr_id, current['snapshot']['snapshot_id'], file_hash=mop['hash'],

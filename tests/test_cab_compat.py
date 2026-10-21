@@ -291,3 +291,15 @@ def test_approve_does_not_notify(client: TestClient):
     cr_id, detail = _decision_target(client)
     _decide(client, cr_id, detail, decision="APPROVED", note="")
     assert client.get(f"/api/crs/{cr_id}/outbox").json() == []
+
+
+def test_approval_lock_uses_the_five_step_result():
+    from app.api.cab_reviews import approval_blocker
+    demo_ha = {"level": "BLOCK", "demo_data": True}
+    real = {"level": "BLOCK", "demo_data": False}
+    findings = [{"severity": "BLOCKING", "origin": "AUTOCAB_CAB"}]
+    # a blocking finding on demo data: the BO confirms, approval is allowed
+    assert approval_blocker({"findings": findings, "evaluation": {"problems": [demo_ha, {"level": "WARN"}]}}) is None
+    assert "dữ liệu thật" in approval_blocker({"findings": findings, "evaluation": {"problems": [demo_ha, real]}})
+    # results from before the five-step evaluation keep the old rule
+    assert "lỗi mức cao" in approval_blocker({"findings": findings})

@@ -243,12 +243,30 @@ def filter_contradicted(result: dict, unit: dict, shared: dict | None) -> dict:
     return {**result, "issues": kept, "contradicted": result.get("contradicted", 0) + removed} if removed else result
 
 
+def parse_json(content: str) -> dict:
+    """The JSON object of a reply; reasoning models sometimes wrap it in ```json fences or a sentence."""
+    try:
+        return json.loads(content)
+    except ValueError:
+        start, end = content.find("{"), content.rfind("}")
+        if start < 0 or end <= start:
+            raise
+        return json.loads(content[start:end + 1])
+
+
 def run_llm(cache: LLMCache, unit: dict, request: dict, key: str, model: str) -> None:
-    """Background body for one unit; never raises."""
+    """Background body for one unit; never raises. One more call when the reply is not JSON (gpt-oss: 6/67 tasks)."""
     try:
         with httpx.Client(timeout=httpx.Timeout(120, connect=10)) as client:
-            content, tokens = gateway.chat(client, SYSTEM, [{"role": "user", "content": json.dumps(request, ensure_ascii=False)}], 2500, 0.0, 120.0, 3)
-        result, dropped = validate(json.loads(content), unit)
+            messages = [{"role": "user", "content": json.dumps(request, ensure_ascii=False)}]
+            content, tokens = gateway.chat(client, SYSTEM, messages, 2500, 0.0, 120.0, 3)
+            try:
+                raw = parse_json(content)
+            except ValueError:
+                content, more = gateway.chat(client, SYSTEM, [{"role": "user", "content": messages[0]["content"] + "\n(Chỉ trả về JSON hợp lệ.)"}],
+                                             2500, 0.0, 120.0, 3)
+                raw, tokens = parse_json(content), tokens + more
+        result, dropped = validate(raw, unit)
         result = filter_contradicted(result, unit, request.get("SHARED_CHECKS"))
         cache.finish(key, model, "COMPLETE", {**result, "dropped": dropped, "tokens": tokens, "model": model})
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:

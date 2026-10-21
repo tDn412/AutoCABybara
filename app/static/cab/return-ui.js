@@ -37,12 +37,18 @@
     const issues = collectIssues();
     const advisory = state.data?.autocab?.latest;
     const stale = !advisory || advisory.stale;
-    const blocking = (advisory?.findings || []).filter(f => ['HIGH', 'CRITICAL', 'ERROR', 'BLOCKING'].includes(f.severity)).length;
-    const lock = approve && (stale || blocking) ? (stale ? 'Chưa có kết quả AutoCAB mới nhất. Chạy đánh giá trước khi duyệt.' : `Còn ${blocking} lỗi mức cao; không thể duyệt.`) : '';
+    // with the five-step evaluation only blocking problems found by code on real data lock approval; a blocking finding
+    // on demo DCIM/schedule data is the BO's to confirm (app/advisor/evaluation.py)
+    const evaluation = advisory?.evaluation;
+    const blocking = evaluation?.problems
+      ? evaluation.problems.filter(p => p.level === 'BLOCK' && !p.demo_data).length
+      : (advisory?.findings || []).filter(f => ['HIGH', 'CRITICAL', 'ERROR', 'BLOCKING'].includes(f.severity)).length;
+    const lock = approve && (stale || blocking) ? (stale ? 'Chưa có kết quả AutoCAB mới nhất. Chạy đánh giá trước khi duyệt.' : `Còn ${blocking} ${evaluation ? 'vấn đề chặn trên dữ liệu thật' : 'lỗi mức cao'}; không thể duyệt.`) : '';
     const list = approve ? {} : await loadReasons();
     const digest = AutoCABProgress.decisionSummary(state.data, null);
     const icon = {pass: '✓', warn: '!', fail: '✕', unknown: '?', pending: '…'};
-    const digestHtml = `<section class="decision-digest"><h4>Máy đã kiểm tra</h4><ul>${digest.lines.map(l => `<li class="${e(l.status)}"><span>${icon[l.status] || ''}</span> <strong>${e(l.title)}</strong> ${e(l.summary)}</li>`).join('')}</ul>${digest.attention.length ? `<h4>Cần BO xem (${digest.attention.length})</h4><ul>${digest.attention.slice(0, 8).map(a => `<li class="${e(a.status)}"><strong>${e(a.stage)}</strong> · ${e(a.title)}${a.detail ? ' — ' + e(String(a.detail).slice(0, 140)) : ''}</li>`).join('')}</ul>` : ''}</section>`;
+    const verdict = digest.conclusion ? `<p class="decision-conclusion ${e(digest.conclusion.hint.toLowerCase())}"><strong>Gợi ý của máy: ${e(digest.conclusion.label)}</strong> · ${e(digest.conclusion.chair?.label || '')}</p>` : '';
+    const digestHtml = `<section class="decision-digest">${verdict}<h4>Máy đã kiểm tra</h4><ul>${digest.lines.map(l => `<li class="${e(l.status)}"><span>${icon[l.status] || ''}</span> <strong>${e(l.title)}</strong> ${e(l.summary)}</li>`).join('')}</ul>${digest.attention.length ? `<h4>Cần BO xem (${digest.attention.length})</h4><ul>${digest.attention.slice(0, 8).map(a => `<li class="${e(a.status)}"><strong>${e(a.stage)}</strong> · ${e(a.title)}${a.detail ? ' — ' + e(String(a.detail).slice(0, 140)) : ''}</li>`).join('')}</ul>` : ''}</section>`;
     body.innerHTML = `${digestHtml}${lock ? `<p class="form-error" role="alert">${e(lock)}</p>` : ''}
       ${approve ? '' : `<fieldset class="reason-set"><legend>Lý do (chọn ít nhất 1)</legend>${Object.entries(list).map(([k, v]) => `<label class="reason-opt"><input type="checkbox" name="reason" value="${e(k)}"> ${e(v)}</label>`).join('')}</fieldset>`}
       <label class="ac-field">Nhận xét${approve ? ' (không bắt buộc)' : ''}
