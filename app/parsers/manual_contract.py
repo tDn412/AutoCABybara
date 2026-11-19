@@ -11,6 +11,8 @@ from xml.etree import ElementTree as ET
 
 import openpyxl
 
+from app.text import msg, term, terms
+
 VERSION = "manual-cr-v1"
 PARSER_VERSION = "manual-parser/1.0"
 MOP_SHEETS = {"mop", "mop info", "affected nodes", "tools", "change executors", "materials & devices",
@@ -32,7 +34,7 @@ def mop_structure(book):
         headers = [[normalized_label(c.value) for c in row] for row in sheet.iter_rows(max_row=min(50, sheet.max_row))]
         if not any(any("lenh thuc hien" in v or "command" in v for v in row)
                    and any("ket qua mong muon" in v or "expected result" in v for v in row) for row in headers):
-            missing.append(f"{sheet.title}: thiếu tiêu đề lệnh/kết quả mong muốn")
+            missing.append(msg("parsers.manual_contract.missing_command_result_header", sheet=sheet.title))
     return missing
 
 
@@ -46,7 +48,7 @@ def text(value):
 
 
 def normalize(value):
-    value = unicodedata.normalize("NFD", text(value).lower()).replace("đ", "d")
+    value = unicodedata.normalize("NFD", text(value).lower()).replace(term("parsers.manual_contract.dd_char"), "d")
     return " ".join("".join(c for c in value if not unicodedata.combining(c)).split())
 
 
@@ -84,10 +86,10 @@ def office_archive(content):
         archive = zipfile.ZipFile(io.BytesIO(content))
         if len(archive.infolist()) > 5000 or sum(i.file_size for i in archive.infolist()) > 80_000_000:
             archive.close()
-            raise TemplateError("File Office vượt giới hạn giải nén 80 MB.")
+            raise TemplateError(msg("parsers.manual_contract.office_archive_too_large"))
         return archive
     except zipfile.BadZipFile as exc:
-        raise TemplateError("File không phải tài liệu Office hợp lệ.") from exc
+        raise TemplateError(msg("parsers.manual_contract.office_archive_invalid")) from exc
 
 
 def meaningful_bounds(sheet):
@@ -108,50 +110,67 @@ def workbook(content):
     try:
         book = openpyxl.load_workbook(io.BytesIO(content), data_only=False)
     except Exception as exc:
-        raise TemplateError("Không đọc được workbook.") from exc
+        raise TemplateError(msg("parsers.manual_contract.workbook_load_failed")) from exc
     try:
         for sheet in book:
             if sheet.max_row > 5000 or sheet.max_column > 256:
                 rows, cols = meaningful_bounds(sheet)
                 if rows > 5000 or cols > 256:
-                    raise TemplateError(f"{sheet.title}: vượt giới hạn 5.000 dòng / 256 cột.")
+                    raise TemplateError(msg("parsers.manual_contract.sheet_too_large", sheet=sheet.title))
         yield book
     finally:
         book.close()
 
 
 CHECKLIST = {
-    "node": ("Node", "Node mạng"), "step": ("Bước thực hiện",),
-    "action": ("Mô tả hành động",),
-    "command": ("Lệnh", "Lệnh thực hiện"),
-    "expected": ("Kết quả mong muốn",), "actual": ("Kết quả", "Kết quả thực tế"),
-    "duration_seconds": ("Thời gian thực hiện (Giây)",),
+    "node": tuple(terms("parsers.manual_contract.checklist_node")),
+    "step": tuple(terms("parsers.manual_contract.checklist_step")),
+    "action": tuple(terms("parsers.manual_contract.checklist_action")),
+    "command": tuple(terms("parsers.manual_contract.checklist_command")),
+    "expected": tuple(terms("parsers.manual_contract.checklist_expected")),
+    "actual": tuple(terms("parsers.manual_contract.checklist_actual")),
+    "duration_seconds": tuple(terms("parsers.manual_contract.checklist_duration_seconds")),
 }
 FORM_TEST = {
-    "sequence": ("TT", "STT"), "system": ("Hệ thống",), "case": ("Chức năng cần test",),
-    "purpose": ("Mục đích",), "method": ("Cách kiểm tra",), "conditions": ("Điều kiện đảm bảo",),
-    "repeat_count": ("Số lần test",), "interval_minutes": ("Khoảng cách mỗi lần test (phút)",),
-    "expected": ("Kết quả mong muốn",), "actual": ("Kết quả thực tế",),
-    "assessment": ("Đánh giá kết quả (OK/ NOK)", "Đánh giá kết quả (OK/NOK)"),
-    "test_info": ("Thời điểm kiểm tra",), "note": ("Ghi chú",),
+    "sequence": tuple(terms("parsers.manual_contract.formtest_sequence")),
+    "system": tuple(terms("parsers.manual_contract.formtest_system")),
+    "case": tuple(terms("parsers.manual_contract.formtest_case")),
+    "purpose": tuple(terms("parsers.manual_contract.formtest_purpose")),
+    "method": tuple(terms("parsers.manual_contract.formtest_method")),
+    "conditions": tuple(terms("parsers.manual_contract.formtest_conditions")),
+    "repeat_count": tuple(terms("parsers.manual_contract.formtest_repeat_count")),
+    "interval_minutes": tuple(terms("parsers.manual_contract.formtest_interval_minutes")),
+    "expected": tuple(terms("parsers.manual_contract.formtest_expected")),
+    "actual": tuple(terms("parsers.manual_contract.formtest_actual")),
+    "assessment": tuple(terms("parsers.manual_contract.formtest_assessment")),
+    "test_info": tuple(terms("parsers.manual_contract.formtest_test_info")),
+    "note": tuple(terms("parsers.manual_contract.formtest_note")),
 }
 LEGACY_TEST = {
-    "sequence": ("TT", "STT"), "region": ("Khu vực",), "province": ("Tỉnh", "Tỉnh/TP"),
-    "system": ("Hệ thống",), "scale": ("Quy mô",), "service": ("Dịch vụ",),
-    "conditions": ("Điều kiện", "Điều kiện đảm bảo"), "case": ("Case test", "Test case"),
-    "method": ("Cách test",), "expected": ("Kết quả mong muốn",),
-    "actual": ("Kết quả thực tế",), "test_info": ("Thông tin test",), "note": ("Ghi chú",),
+    "sequence": tuple(terms("parsers.manual_contract.legacytest_sequence")),
+    "region": tuple(terms("parsers.manual_contract.legacytest_region")),
+    "province": tuple(terms("parsers.manual_contract.legacytest_province")),
+    "system": tuple(terms("parsers.manual_contract.legacytest_system")),
+    "scale": tuple(terms("parsers.manual_contract.legacytest_scale")),
+    "service": tuple(terms("parsers.manual_contract.legacytest_service")),
+    "conditions": tuple(terms("parsers.manual_contract.legacytest_conditions")),
+    "case": tuple(terms("parsers.manual_contract.legacytest_case")),
+    "method": tuple(terms("parsers.manual_contract.legacytest_method")),
+    "expected": tuple(terms("parsers.manual_contract.legacytest_expected")),
+    "actual": tuple(terms("parsers.manual_contract.legacytest_actual")),
+    "test_info": tuple(terms("parsers.manual_contract.legacytest_test_info")),
+    "note": tuple(terms("parsers.manual_contract.legacytest_note")),
 }
 PARAMETERS = {
-    "parameter": ("Tham số",), "description": ("Description", "Mô tả"),
-    "value": ("Giá trị",), "device": ("Thiết bị",), "basis": ("Cơ sở đầu vào",), "note": ("Note", "Ghi chú"),
+    "parameter": tuple(terms("parsers.manual_contract.parameters_parameter")),
+    "description": tuple(terms("parsers.manual_contract.parameters_description")),
+    "value": tuple(terms("parsers.manual_contract.parameters_value")),
+    "device": tuple(terms("parsers.manual_contract.parameters_device")),
+    "basis": tuple(terms("parsers.manual_contract.parameters_basis")),
+    "note": tuple(terms("parsers.manual_contract.parameters_note")),
 }
-GUIDE_FIELDS = {
-    "Các bước thực hiện": ("Các bước thực hiện",), "Dịch vụ ảnh hưởng": ("Dịch vụ ảnh hưởng",),
-    "KPI kiểm tra": ("KPI kiểm tra",), "Test case": ("Test case",),
-    "Nhân sự cross-check tại đơn vị": ("Nhân sự cross-check tại đơn vị",),
-    "LĐP phê duyệt": ("LĐP phê duyệt",),
-}
+GUIDE_FIELDS = {label: (label,) for label in terms("parsers.manual_contract.guide_field_labels")}
+GUIDE_REQUIRED_LABEL = term("parsers.manual_contract.guide_required_label")
 
 
 def match_header(values, spec, required):
@@ -166,7 +185,7 @@ def match_header(values, spec, required):
     if not required.issubset(columns):
         return None
     if duplicates:
-        raise TemplateError("Tiêu đề cột bị trùng: " + ", ".join(duplicates))
+        raise TemplateError(msg("parsers.manual_contract.duplicate_header", duplicates=", ".join(duplicates)))
     return columns
 
 
@@ -215,7 +234,7 @@ def parse_tables(content):
             contract = table_contract(sheet)
             if not contract:
                 if any(c.value is not None for row in sheet for c in row):
-                    warnings.append(f"{sheet.title}: chưa nhận diện cấu trúc bảng; chưa trích xuất sheet này.")
+                    warnings.append(msg("parsers.manual_contract.sheet_unrecognized", sheet=sheet.title))
                 continue
             purpose, version, (header, columns) = contract
             purposes.add(purpose)
@@ -244,7 +263,7 @@ def parse_tables(content):
                             record["missing_fields"].append(key)
                 records.append(record)
     if len(purposes) > 1:
-        raise TemplateError("Workbook chứa nhiều loại biểu mẫu; cần tách thành các file riêng.")
+        raise TemplateError(msg("parsers.manual_contract.multiple_form_types"))
     return {"records": records, "warnings": warnings, "purpose": next(iter(purposes), "UNKNOWN"),
             "template_version": next(iter(versions)) if len(versions) == 1 else "MIXED"}
 
@@ -255,7 +274,7 @@ def docx_tables(content):
             root = ET.fromstring(archive.read("word/document.xml"))
             images = sum(name.startswith("word/media/") for name in archive.namelist())
     except (KeyError, ET.ParseError) as exc:
-        raise TemplateError("DOCX thiếu hoặc hỏng word/document.xml.") from exc
+        raise TemplateError(msg("parsers.manual_contract.docx_invalid")) from exc
     tables = []
     for table in root.findall(".//w:tbl", NS):
         rows = []
@@ -277,7 +296,7 @@ def parse_guide(content):
     for ti, table in enumerate(tables, 1):
         for ri, row in enumerate(table, 1):
             columns = match_header(row, PARAMETERS, {"parameter", "value", "device", "basis"})
-            guide_columns = match_header(row, GUIDE_FIELDS, {"Các bước thực hiện"})
+            guide_columns = match_header(row, GUIDE_FIELDS, {GUIDE_REQUIRED_LABEL})
             if columns:
                 recognized = True
                 for dri, values in enumerate(table[ri:], ri + 1):

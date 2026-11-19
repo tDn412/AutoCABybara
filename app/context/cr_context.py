@@ -9,9 +9,10 @@ from collections import Counter, OrderedDict
 
 from app.cr import detail as cr_detail
 from app.mop.command_risk import classify
+from app.text import msg, term
 
-PRECHECK, POSTCHECK = "Check trước", "Check sau"
-UNASSIGNED = "Chưa xác định đầu việc"
+PRECHECK, POSTCHECK = term("context.cr_context.precheck_task_name"), term("context.cr_context.postcheck_task_name")
+UNASSIGNED = term("context.cr_context.unassigned_task_name")
 PHASES = ("before", "change", "after", "rollback", "unknown")
 
 
@@ -27,12 +28,12 @@ def split_units(scenarios: list[dict], mops: list[dict]) -> list[dict]:
         for step in mop.get("steps", []):
             name = step.get("task_name") or UNASSIGNED
             if name == PRECHECK:
-                key, kind, label = f"{scenario['index']}:pre", "PRECHECK", "Kiểm tra trước tác động"
+                key, kind, label = f"{scenario['index']}:pre", "PRECHECK", msg("context.cr_context.precheck_unit_label")
             elif name == POSTCHECK:
-                key, kind, label = f"{scenario['index']}:post", "POSTCHECK", "Kiểm tra sau tác động"
+                key, kind, label = f"{scenario['index']}:post", "POSTCHECK", msg("context.cr_context.postcheck_unit_label")
             elif name == UNASSIGNED:
                 node = step.get("node") or "?"
-                key, kind, label = f"{scenario['index']}:node:{node}", "NODE_GROUP", f"Tác động trên {node} (MOP chưa chia đầu việc)"
+                key, kind, label = f"{scenario['index']}:node:{node}", "NODE_GROUP", msg("context.cr_context.node_group_unit_label", node=node)
             else:
                 key, kind, label = f"{scenario['index']}:{step.get('task_uid') or name}", "TASK", name
             unit = units.setdefault(key, _unit(key, label, kind, scenario))

@@ -30,6 +30,7 @@ from app.intake.models import (
 )
 from app.parsers.manual_package import parse_document, command_pairs, kpi_records, reconcile
 from app.parsers.package_llm import annotate_package_steps
+from app.text import msg
 
 
 MAX_FILE_BYTES = 15 * 1024 * 1024
@@ -81,7 +82,7 @@ class CRPackageService:
     def _safe_path(relative_path: str, filename: str) -> PurePosixPath:
         path = PurePosixPath(relative_path.replace("\\", "/"))
         if path.is_absolute() or ".." in path.parts or path.name != filename:
-            raise IntakeValidationError(f"Đường dẫn tệp không an toàn: {relative_path}")
+            raise IntakeValidationError(msg("intake.service.unsafe_path", path=relative_path))
         return path
 
     @staticmethod
@@ -100,24 +101,24 @@ class CRPackageService:
             try:
                 content = base64.b64decode(upload.content_base64, validate=True)
             except (binascii.Error, ValueError) as error:
-                raise IntakeValidationError(f"Base64 không hợp lệ: {upload.relative_path}") from error
+                raise IntakeValidationError(msg("intake.service.invalid_base64", path=upload.relative_path)) from error
             if len(content) != upload.size_bytes:
-                raise IntakeValidationError(f"Kích thước không khớp: {upload.relative_path}")
+                raise IntakeValidationError(msg("intake.service.size_mismatch", path=upload.relative_path))
             if len(content) > MAX_FILE_BYTES:
-                raise IntakeValidationError(f"Tệp vượt giới hạn 15 MB: {upload.relative_path}")
+                raise IntakeValidationError(msg("intake.service.file_too_large", path=upload.relative_path))
             total_size += len(content)
             if total_size > MAX_PACKAGE_BYTES:
-                raise IntakeValidationError("Gói CR vượt giới hạn 100 MB")
+                raise IntakeValidationError(msg("intake.service.package_too_large"))
             digest = hashlib.sha256(content).hexdigest()
             if upload.sha256 and upload.sha256.lower() != digest:
-                raise IntakeValidationError(f"SHA-256 không khớp: {upload.relative_path}")
+                raise IntakeValidationError(msg("intake.service.sha256_mismatch", path=upload.relative_path))
             classification = classify_artifact(str(path), content)
             artifact_id = f"artifact:{uuid4()}"
             reasons = list(classification.reasons)
             support = classification.support
             if digest in seen_hashes and support == ArtifactSupport.READY:
                 support = ArtifactSupport.IGNORED
-                reasons.append(f"Trùng nội dung với {seen_hashes[digest]}")
+                reasons.append(msg("intake.service.duplicate_content", other=seen_hashes[digest]))
             else:
                 seen_hashes[digest] = str(path)
             artifact = FileArtifact(
@@ -145,7 +146,7 @@ class CRPackageService:
         missing = sorted(item.value for item in required - available)
         completeness = round(100 * (len(required) - len(missing)) / len(required))
         counts = Counter(item.support_status.value for item in artifacts)
-        warnings = [f"{counts[ArtifactSupport.UNSUPPORTED.value]} tệp chưa được hỗ trợ"] if counts[ArtifactSupport.UNSUPPORTED.value] else []
+        warnings = [msg("intake.service.unsupported_files", count=counts[ArtifactSupport.UNSUPPORTED.value])] if counts[ArtifactSupport.UNSUPPORTED.value] else []
         package = CRPackage(
             package_id=f"cr-package:{uuid4()}",
             package_name=request.package_name,
@@ -217,7 +218,7 @@ class CRPackageService:
                     extracted = {"parameters": len(document["parameters"]), "guide_fields": sum(f["state"] == "EXTRACTED" for f in document["guide_fields"])}
                 else:
                     extracted = {"checklist_rows" if artifact.purpose == ArtifactPurpose.CHECKLIST else "test_cases": len(document["records"])}
-                warnings = [f"{f['code']} · {f['source']}: {f['detail']}" for f in document["findings"]]
+                warnings = [msg("intake.service.finding_line", code=f['code'], source=f['source'], detail=f['detail']) for f in document["findings"]]
                 results.append(ArtifactProcessResult(artifact_id=artifact.id, filename=artifact.filename,
                                                      status=document["extraction_status"], extracted=extracted, warnings=warnings))
             except Exception as error:
@@ -228,7 +229,7 @@ class CRPackageService:
                 return item.model_dump(mode="json")
             if isinstance(item, dict):
                 return item
-            raise TypeError(f"Kết quả parser không hợp lệ: {type(item).__name__}")
+            raise TypeError(msg("intake.service.invalid_parser_result", type=type(item).__name__))
 
         commands = [as_dict(item) for item in commands]
         kpis = [as_dict(item) for item in kpis]
@@ -239,14 +240,14 @@ class CRPackageService:
         unique_nodes = list({(item.get("name"), item.get("ip")): item for item in nodes}.values())
         blockers: list[str] = []
         if not unique_nodes:
-            blockers.append("Không trích xuất được node đích")
+            blockers.append(msg("intake.service.no_target_nodes"))
         if any(item.status != "PROCESSED" for item in results):
-            blockers.append("Có tài liệu chưa được trích xuất đầy đủ")
+            blockers.append(msg("intake.service.incomplete_extraction"))
         if any(doc["content_status"] == "INCOMPLETE" for doc in documents):
-            blockers.append("Hồ sơ còn dữ liệu thiếu, chưa điền hoặc cần xác minh")
+            blockers.append(msg("intake.service.missing_or_unverified_data"))
         if metadata["cross_checks"]:
-            blockers.append("Có đối soát liên tài liệu cần BO xác minh")
-        blockers.append("Node đích chưa được đối soát với Master Graph")
+            blockers.append(msg("intake.service.cross_document_checks"))
+        blockers.append(msg("intake.service.nodes_not_reconciled"))
         failed = any(item.status == "FAILED" for item in results)
         with self._lock:
             stored.package.status = CRPackageStatus.FAILED if failed else CRPackageStatus.REQUIRES_REVIEW

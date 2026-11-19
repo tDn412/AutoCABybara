@@ -12,6 +12,7 @@ from app.impact.models import (
 )
 from app.impact.propagation import ImpactPropagationEngine
 from app.graph.repository import GraphRepository
+from app.text import msg
 
 
 class NMinusOneContingencyAnalyzer:
@@ -83,7 +84,7 @@ class NMinusOneContingencyAnalyzer:
                 scenarios.append(
                     ContingencyScenario(
                         scenario_id=f"CONTINGENCY-{len(scenarios) + 1:02d}",
-                        description=f"Thi công '{cr.id}' gặp sự cố kép ngẫu nhiên: {candidate['description']}",
+                        description=msg("impact.contingency.scenario_description", cr_id=cr.id, description=candidate["description"]),
                         spontaneous_failure=ContingencyFailure(
                             failed_entity_id=candidate["id"],
                             entity_type=candidate["type"],
@@ -93,10 +94,8 @@ class NMinusOneContingencyAnalyzer:
                         combined_impact_state=combined_state,
                         outage_caused=True,
                         impacted_services=impacted_services,
-                        fragility_details=(
-                            f"Trong lúc bảo dưỡng {cr.target_id}, nếu xảy ra sự cố ngẫu nhiên trên {candidate['id']}, "
-                            f"toàn bộ dự phòng bị triệt tiêu, gây mất dịch vụ diện rộng ({', '.join(impacted_services) or 'Toàn bộ'})."
-                        ),
+                        fragility_details=msg("impact.contingency.fragility_details", target_id=cr.target_id, candidate_id=candidate["id"],
+                                              impacted_services=", ".join(impacted_services) or msg("impact.contingency.fragility_no_services")),
                     )
                 )
             else:
@@ -109,11 +108,11 @@ class NMinusOneContingencyAnalyzer:
 
         mitigations: list[str] = []
         if not is_n_minus_one_safe:
-            mitigations.append("Yêu cầu đo kiểm suy hao quang & CRC của đường truyền dự phòng còn lại trước khi bắt đầu (Pre-flight Gate).")
-            mitigations.append("Khuyến nghị chuyển dịch vụ (Drain/Evacuate) sang các cụm độc lập trước khi can thiệp phần cứng.")
-            mitigations.append("Bố trí kỹ sư ứng cứu trực tại chỗ trong suốt khung giờ thi công để can thiệp trong vòng 3 phút nếu có sự cố kép.")
+            mitigations.append(msg("impact.contingency.mitigation_preflight_gate"))
+            mitigations.append(msg("impact.contingency.mitigation_drain_evacuate"))
+            mitigations.append(msg("impact.contingency.mitigation_standby_engineer"))
         else:
-            mitigations.append("Hệ thống có độ dư thừa cao (N-1 Robust), có khả năng chịu thêm 1 sự cố ngẫu nhiên mà không sập dịch vụ.")
+            mitigations.append(msg("impact.contingency.mitigation_robust"))
 
         return ContingencyAnalysisResult(
             cr_id=cr.id,
@@ -148,7 +147,7 @@ class NMinusOneContingencyAnalyzer:
                                 "action": ChangeAction.DISABLE,
                                 "fabric": other_fabric,
                                 "failure_type": "CABLE_CUT_OR_SFP_BURN",
-                                "description": f"Cổng quang lưu trữ đối ứng Fabric {other_fabric} ({node.name}) bị đứt cáp ngẫu nhiên",
+                                "description": msg("impact.contingency.storage_port_description", fabric=other_fabric, name=node.name),
                             })
 
         # 2. Compute Host Quorum Redundancy
@@ -161,6 +160,6 @@ class NMinusOneContingencyAnalyzer:
                         "target_type": TargetType.HOST,
                         "action": ChangeAction.REBOOT,
                         "failure_type": "KERNEL_PANIC_OR_PSU_FAILURE",
-                        "description": f"Máy chủ cụm Quorum đối ứng {node.name} bị sập nguồn ngẫu nhiên",
+                        "description": msg("impact.contingency.host_description", name=node.name),
                     })
         return candidates

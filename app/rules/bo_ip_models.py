@@ -13,29 +13,32 @@ from app.rules.cab_models import (
     TimeWindow,
     CoreSafeguards,
 )
+from app.text import msg, term
+
+_EXECUTOR_ROLE_DEFAULT = msg("role.executor_default")
 
 
 class StepActionType(str, Enum):
-    CHECK = "CHECK"             # Lệnh show/display kiểm tra chung
-    PRE_CHECK = "PRE_CHECK"     # Lệnh show/display kiểm tra trước thay đổi
-    POST_CHECK = "POST_CHECK"   # Lệnh kiểm tra xác nhận sau thay đổi
-    CONFIG = "CONFIG"           # Lệnh cấu hình/thay đổi tham số
-    ISOLATION = "ISOLATION"     # Lệnh shutdown port/uplink để cô lập
-    RESTORE = "RESTORE"         # Lệnh no shutdown khôi phục kết nối
-    REBOOT = "REBOOT"           # Lệnh reload/reboot node hoặc card
+    CHECK = "CHECK"             # generic show/display check command
+    PRE_CHECK = "PRE_CHECK"     # show/display check before the change
+    POST_CHECK = "POST_CHECK"   # check confirming the change afterwards
+    CONFIG = "CONFIG"           # configuration/parameter change command
+    ISOLATION = "ISOLATION"     # shutdown port/uplink command to isolate
+    RESTORE = "RESTORE"         # no-shutdown command restoring the link
+    REBOOT = "REBOOT"           # reload/reboot command for node or card
     OTHER = "OTHER"
 
 
 class CommandStep(BaseModel):
-    step_index: int = Field(..., description="STT bước thực hiện")
-    node_ip_or_name: str = Field("N/A", description="IP hoặc tên thiết bị tác động")
-    action_desc: str = Field(default="", description="Mô tả hành động của bước")
-    action_type: StepActionType = Field(StepActionType.CONFIG, description="Phân loại hành động")
-    command: str = Field(default="", description="Lệnh CLI thực hiện trên thiết bị")
-    rollback_command: Optional[str] = Field(None, description="Lệnh rollback tương ứng 1:1")
-    is_isolation: bool = Field(False, description="True nếu là bước cô lập uplink/chuyển tải")
-    has_unfilled_placeholder: bool = Field(False, description="True nếu lệnh còn chứa biến chưa fill như <...>, x.x.x.x")
-    unfilled_placeholders: List[str] = Field(default_factory=list, description="Danh sách các biến chưa điền")
+    step_index: int = Field(..., description="Step number")
+    node_ip_or_name: str = Field("N/A", description="IP or device name affected")
+    action_desc: str = Field(default="", description="Description of the step's action")
+    action_type: StepActionType = Field(StepActionType.CONFIG, description="Action category")
+    command: str = Field(default="", description="CLI command run on the device")
+    rollback_command: Optional[str] = Field(None, description="Matching 1:1 rollback command")
+    is_isolation: bool = Field(False, description="True if this step isolates an uplink/shifts load")
+    has_unfilled_placeholder: bool = Field(False, description="True if the command still has an unfilled placeholder like <...>, x.x.x.x")
+    unfilled_placeholders: List[str] = Field(default_factory=list, description="List of unfilled placeholder variables")
 
     @field_validator("action_type", mode="before")
     @classmethod
@@ -67,23 +70,23 @@ class CommandStep(BaseModel):
 
 class AffectedNodeInfo(BaseModel):
     stt: Optional[int] = None
-    node_name: str = Field(..., description="Tên node mạng (Hostname)")
-    ip_address: Optional[str] = Field(None, description="Địa chỉ IP quản trị của node")
-    region: str = Field("KV1", description="Khu vực mạng phục vụ: KV1, KV2, KV3, VNM")
+    node_name: str = Field(..., description="Network node name (hostname)")
+    ip_address: Optional[str] = Field(None, description="Node management IP address")
+    region: str = Field("KV1", description="Service region: KV1, KV2, KV3, VNM")
     related_node: Optional[str] = None
 
 
 class ChangeExecutorInfo(BaseModel):
     stt: Optional[int] = None
-    full_name: str = Field(..., description="Họ và tên nhân sự")
-    specialty: Optional[str] = Field(None, description="Chuyên môn")
-    unit: Optional[str] = Field(None, description="Đơn vị công tác")
-    role: str = Field("Thực hiện", description="Vai trò: Thực hiện, Giám sát, Hỗ trợ, Test")
+    full_name: str = Field(..., description="Full name of the staff member")
+    specialty: Optional[str] = Field(None, description="Specialty")
+    unit: Optional[str] = Field(None, description="Work unit")
+    role: str = Field(_EXECUTOR_ROLE_DEFAULT, description="Role: Executor, Supervisor, Support, Test")
     contact: Optional[str] = None
 
 
 class MaterialInfo(BaseModel):
-    device_name: str = Field(..., description="Tên thiết bị / module / card")
+    device_name: str = Field(..., description="Device / module / card name")
     vendor: Optional[str] = None
     quantity: Optional[str] = None
     purpose: Optional[str] = None
@@ -91,55 +94,56 @@ class MaterialInfo(BaseModel):
 
 class BOIPNormalizedCR(BaseModel):
     """
-    Schema trung gian chuẩn hóa cho một Change Request (CR) Mảng BO IP.
-    Được gia cố toàn diện chống lại 12 Edge Cases:
-      - Hỗ trợ unmerge cells, loại bỏ công thức lỗi Excel.
-      - Chống ảo giác Lãnh đạo duyệt (approver_lead là Optional, cấm hallucinate).
-      - Phát hiện thiếu Pre-check / Post-check và Placeholder chưa điền.
-      - Trích xuất thời gian thực tế để đánh giá Giờ vàng (Gold Window).
+    Intermediate normalized schema for a BO IP domain Change Request (CR).
+    Hardened against 12 edge cases:
+      - Handles unmerged cells, drops broken Excel formulas.
+      - Guards against hallucinated approver names (approver_lead is Optional,
+        hallucination is forbidden).
+      - Detects missing pre-check/post-check steps and unfilled placeholders.
+      - Extracts the real execution time window to evaluate the gold window.
     """
-    mop_name: str = Field(..., description="Tên MOP chuẩn: VNM.BO.<DOMAIN>.<DEVICE>.<VENDOR>.<ACTION>")
-    domain: Optional[str] = Field(None, description="Phân mảng: DCN, INTRANET, IPBN, METRO, IP")
-    device_role: Optional[str] = Field(None, description="Loại thiết bị: SW, FW, LB, PE, GW, CORE")
+    mop_name: str = Field(..., description="Standard MOP name: VNM.BO.<DOMAIN>.<DEVICE>.<VENDOR>.<ACTION>")
+    domain: Optional[str] = Field(None, description="Domain: DCN, INTRANET, IPBN, METRO, IP")
+    device_role: Optional[str] = Field(None, description="Device role: SW, FW, LB, PE, GW, CORE")
     vendor: Optional[str] = Field(None, description="Vendor: CISCO, JUNIPER, HUAWEI, F5, FORTINET")
-    action_type: Optional[str] = Field(None, description="Phân loại tác động: REBOOT, ROUTING, ACL, SWAP...")
+    action_type: Optional[str] = Field(None, description="Action category: REBOOT, ROUTING, ACL, SWAP...")
 
-    # Ngữ nghĩa nghiệp vụ được chuẩn hóa bởi LLM
-    has_service_impact: bool = Field(False, description="Có ảnh hưởng/gián đoạn dịch vụ không")
-    service_impact_detail: str = Field("", description="Mô tả chi tiết ảnh hưởng dịch vụ")
-    approver_lead: Optional[str] = Field(None, description="Username Lãnh đạo phòng duyệt (None nếu tài liệu không có)")
-    cross_check_person: Optional[str] = Field(None, description="Nhân sự cross-check tại đơn vị")
-    test_case_summary: Optional[str] = Field(None, description="Mô tả test case nghiệm thu dịch vụ")
-    kpi_summary: Optional[str] = Field(None, description="Chỉ số KPI cần kiểm tra")
+    # Business semantics normalized by the LLM
+    has_service_impact: bool = Field(False, description="Whether there is service impact/disruption")
+    service_impact_detail: str = Field("", description="Detailed description of the service impact")
+    approver_lead: Optional[str] = Field(None, description="Username of the approving room lead (None if the document has none)")
+    cross_check_person: Optional[str] = Field(None, description="Staff member who cross-checks at the unit")
+    test_case_summary: Optional[str] = Field(None, description="Summary of the acceptance test case")
+    kpi_summary: Optional[str] = Field(None, description="KPI indicators to check")
 
-    # Đánh giá an toàn cho các tác động nhạy cảm
-    has_reboot: bool = Field(False, description="CR có thao tác reboot node mạng hoặc card không")
-    has_isolation_before_reboot: bool = Field(False, description="Đã có bước shutdown uplink/cô lập trước reboot chưa")
+    # Safety assessment for sensitive actions
+    has_reboot: bool = Field(False, description="Whether the CR reboots a network node or card")
+    has_isolation_before_reboot: bool = Field(False, description="Whether there is a shutdown/isolation step before the reboot")
 
-    # Đánh giá quy trình tiền kiểm / hậu kiểm và tính hoàn thiện của template
-    has_pre_check: bool = Field(False, description="Có câu lệnh tiền kiểm (show/display healthcheck) trước khi đổi cấu hình")
-    has_post_check: bool = Field(False, description="Có câu lệnh hậu kiểm xác nhận sau tác động")
-    has_unfilled_placeholders: bool = Field(False, description="True nếu còn placeholder chưa fill biến như <IP_GATEWAY>, x.x.x.x")
-    unfilled_placeholders_list: List[str] = Field(default_factory=list, description="Danh sách các placeholder chưa điền")
+    # Pre-check / post-check process and template completeness
+    has_pre_check: bool = Field(False, description="Has a pre-check command (show/display healthcheck) before the config change")
+    has_post_check: bool = Field(False, description="Has a post-check command confirming the change")
+    has_unfilled_placeholders: bool = Field(False, description="True if a placeholder variable like <IP_GATEWAY>, x.x.x.x is still unfilled")
+    unfilled_placeholders_list: List[str] = Field(default_factory=list, description="List of unfilled placeholders")
 
-    # Khung giờ tác động thực tế
-    planned_start_time: Optional[str] = Field(None, description="Giờ bắt đầu dự kiến (VD: '00:00:00')")
-    planned_end_time: Optional[str] = Field(None, description="Giờ kết thúc dự kiến (VD: '04:30:00')")
-    actual_duration_minutes: Optional[int] = Field(None, description="Thời lượng thực thi dự kiến tính bằng phút")
+    # Actual execution time window
+    planned_start_time: Optional[str] = Field(None, description="Planned start time (e.g. '00:00:00')")
+    planned_end_time: Optional[str] = Field(None, description="Planned end time (e.g. '04:30:00')")
+    actual_duration_minutes: Optional[int] = Field(None, description="Planned execution duration in minutes")
 
-    # Danh sách các bước lệnh CLI (từ LLM)
-    execute_steps: List[CommandStep] = Field(default_factory=list, description="Danh sách các bước thực hiện và rollback")
+    # List of CLI command steps (from the LLM)
+    execute_steps: List[CommandStep] = Field(default_factory=list, description="List of execution and rollback steps")
 
-    # Dữ liệu trích xuất từ các sheet quản trị & hậu cần của MOP (do Python trích xuất)
-    affected_nodes: List[AffectedNodeInfo] = Field(default_factory=list, description="Danh sách node mạng chịu tác động")
-    executors: List[ChangeExecutorInfo] = Field(default_factory=list, description="Danh sách nhân sự thực hiện")
-    tools: List[str] = Field(default_factory=list, description="Công cụ tác động: GatePro, IPMS...")
-    materials: List[MaterialInfo] = Field(default_factory=list, description="Vật tư dự phòng phục vụ tác động")
-    kpi_thresholds: List[str] = Field(default_factory=list, description="Chỉ tiêu đánh giá KPI mạng lưới")
+    # Data extracted from the MOP's management/logistics sheets (by Python)
+    affected_nodes: List[AffectedNodeInfo] = Field(default_factory=list, description="List of network nodes affected")
+    executors: List[ChangeExecutorInfo] = Field(default_factory=list, description="List of staff performing the change")
+    tools: List[str] = Field(default_factory=list, description="Tools used: GatePro, IPMS...")
+    materials: List[MaterialInfo] = Field(default_factory=list, description="Spare materials used for the change")
+    kpi_thresholds: List[str] = Field(default_factory=list, description="Network KPI thresholds to evaluate")
 
-    # Nguồn file gốc
-    raw_mop_path: Optional[str] = Field(None, description="Đường dẫn file MOP Excel")
-    raw_guide_path: Optional[str] = Field(None, description="Đường dẫn file GUIDE Word")
+    # Source file paths
+    raw_mop_path: Optional[str] = Field(None, description="Path to the MOP Excel file")
+    raw_guide_path: Optional[str] = Field(None, description="Path to the GUIDE Word file")
 
     def to_cr_evaluation_request(
         self,
@@ -150,13 +154,13 @@ class BOIPNormalizedCR(BaseModel):
         duration_minutes: Optional[int] = None,
     ) -> CREvaluationRequest:
         """
-        Chuyển đổi đối tượng chuẩn hóa BO IP thành CREvaluationRequest
-        để đưa vào CABDeterministicEngine thẩm định theo Quy định 1703.
-        Sử dụng thời gian thực tế đã bóc tách từ tài liệu thay vì giá trị mặc định.
+        Convert a normalized BO IP object into a CREvaluationRequest for
+        CABDeterministicEngine to evaluate under Decision 1703. Uses the real
+        execution time extracted from the document instead of defaults.
         """
         now = datetime.now()
 
-        # 1. Xác định giờ bắt đầu thực tế (T1)
+        # 1. Determine the actual start time (T1)
         start_h = t1_start_hour if t1_start_hour is not None else 0
         start_m = t1_start_minute if t1_start_minute is not None else 0
         if self.planned_start_time:
@@ -168,14 +172,14 @@ class BOIPNormalizedCR(BaseModel):
         t1_execution_start = now.replace(hour=start_h, minute=start_m, second=0, microsecond=0)
         t0_schedulable = t1_execution_start - timedelta(hours=6)
 
-        # 2. Xác định giờ kết thúc thực tế (T3)
+        # 2. Determine the actual end time (T3)
         if self.planned_end_time:
             end_match = re.search(r"(\d{1,2})[:h](\d{2})", self.planned_end_time)
             if end_match:
                 end_h = int(end_match.group(1))
                 end_m = int(end_match.group(2))
                 t3_work_end = now.replace(hour=end_h, minute=end_m, second=0, microsecond=0)
-                # Xử lý trường hợp tác động xuyên đêm qua ngày hôm sau
+                # Handle a change that spans past midnight into the next day
                 if t3_work_end < t1_execution_start:
                     t3_work_end += timedelta(days=1)
                 dur = int((t3_work_end - t1_execution_start).total_seconds() / 60)
@@ -188,16 +192,16 @@ class BOIPNormalizedCR(BaseModel):
 
         t2_post_check_done = max(t1_execution_start, t3_work_end - timedelta(minutes=15))
 
-        # 3. Đánh giá mức rủi ro mặc định
+        # 3. Default risk level assessment
         if self.has_unfilled_placeholders or not self.has_pre_check:
-            # Nguy cơ kỹ thuật cao do template chưa hoàn thiện hoặc thiếu tiền kiểm
+            # High technical risk: incomplete template or missing pre-check
             risk_level = RiskLevel.R1_VERY_HIGH
         elif self.has_service_impact or (self.has_reboot and not self.has_isolation_before_reboot):
             risk_level = RiskLevel.R2_HIGH
         else:
             risk_level = RiskLevel.R3_MEDIUM
 
-        # 4. Lấy danh sách target nodes và region từ affected_nodes
+        # 4. Pull target nodes and region from affected_nodes
         region = target_region or "KV1"
         nodes: List[str] = []
         if self.affected_nodes:
@@ -206,8 +210,9 @@ class BOIPNormalizedCR(BaseModel):
                 region = self.affected_nodes[0].region
         else:
             found_nodes = set()
+            general_label = term("label.executor_general")
             for s in self.execute_steps:
-                if s.node_ip_or_name and s.node_ip_or_name not in ["Thực hiện chung", "N/A"]:
+                if s.node_ip_or_name and s.node_ip_or_name not in [general_label, "N/A"]:
                     found_nodes.add(s.node_ip_or_name)
             nodes = list(found_nodes) or ["BO_IP_NODE_TARGET"]
 

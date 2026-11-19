@@ -19,6 +19,7 @@ from app.advisor.test_evaluation import (
     evaluate_test,
 )
 from app.parsers.manual_contract import known
+from app.text import msg, terms
 
 
 class CheckBeforeItem(BaseModel):
@@ -108,11 +109,11 @@ def _smart_heuristic_evaluate(
     clean_expected = (expected or "").strip()
     clean_output = (output or "").strip()
 
-    if not clean_expected or clean_expected.upper() in {"CHƯA CÓ", "—", "-"}:
-        return "INCONCLUSIVE", "MOP chưa khai báo kết quả mong muốn cụ thể.", ""
+    if not clean_expected or clean_expected.upper() in set(terms("advisor.check_before_eval.expected_placeholder_values")):
+        return "INCONCLUSIVE", msg("advisor.check_before_eval.expected_missing_reason"), ""
 
     if not clean_output:
-        return "INCONCLUSIVE", f"Chưa có capture thật từ {node} cho lệnh này; không thể kết luận.", ""
+        return "INCONCLUSIVE", msg("advisor.check_before_eval.no_capture_reason", node=node), ""
 
     # Check for CPU / Memory threshold condition: e.g. "CPU <= 80%", "MEM < 90%"
     metric_match = re.search(r"(CPU|MEM|MEMORY)\s*(<=|>=|<|>)\s*(\d+(?:\.\d+)?)\s*%", clean_expected, re.I)
@@ -132,49 +133,49 @@ def _smart_heuristic_evaluate(
                 ">=": val >= limit,
             }.get(op, False)
             if passed:
-                return "PASS", f"{metric_name} thực tế {val:g}% đạt điều kiện mong muốn {op} {limit:g}%.", quote
-            return "FAIL", f"{metric_name} thực tế {val:g}% vượt ngưỡng mong muốn {op} {limit:g}%.", quote
+                return "PASS", msg("advisor.check_before_eval.metric_pass_reason", metric_name=metric_name, val=val, op=op, limit=limit), quote
+            return "FAIL", msg("advisor.check_before_eval.metric_fail_reason", metric_name=metric_name, val=val, op=op, limit=limit), quote
 
     # Check for interface up/up condition
     if re.search(r"\bUP\s*/?\s*UP\b", clean_expected, re.I):
         if re.search(r"\bDOWN\b", clean_output, re.I):
             down_match = re.search(r".*DOWN.*", clean_output, re.I)
             quote = down_match.group(0).strip() if down_match else "DOWN"
-            return "FAIL", f"Cổng trên {node} đang ở trạng thái DOWN, không đạt kỳ vọng UP/UP.", quote
+            return "FAIL", msg("advisor.check_before_eval.port_down_reason", node=node), quote
         if re.search(r"\bUP\b", clean_output, re.I):
             up_match = re.search(r".*UP.*", clean_output, re.I)
             quote = up_match.group(0).strip() if up_match else "UP"
-            return "PASS", f"Cổng trên {node} hoạt động bình thường (UP/UP).", quote
+            return "PASS", msg("advisor.check_before_eval.port_up_reason", node=node), quote
 
     # Check for BGP Established
     if re.search(r"Established", clean_expected, re.I):
         if re.search(r"\bEstablished\b", clean_output, re.I):
             est_match = re.search(r".*Established.*", clean_output, re.I)
             quote = est_match.group(0).strip() if est_match else "Established"
-            return "PASS", f"Phiên BGP trên {node} ở trạng thái Established như mong muốn.", quote
+            return "PASS", msg("advisor.check_before_eval.bgp_established_reason", node=node), quote
         if re.search(r"\b(Active|Idle|Connect)\b", clean_output, re.I):
             st_match = re.search(r"\b(Active|Idle|Connect)\b", clean_output, re.I)
             quote = st_match.group(0) if st_match else ""
-            return "FAIL", f"Phiên BGP trên {node} chưa thiết lập (trạng thái: {quote}).", quote
+            return "FAIL", msg("advisor.check_before_eval.bgp_not_established_reason", node=node, quote=quote), quote
 
     # NOT NULL check
     if clean_expected.upper() == "NOT NULL":
         first_line = clean_output.splitlines()[0] if clean_output else ""
-        return "PASS", f"Output thực tế từ {node} có dữ liệu trả về, không bị rỗng.", first_line[:120]
+        return "PASS", msg("advisor.check_before_eval.not_null_reason", node=node), first_line[:120]
 
     # Substring matching (case-insensitive)
     if clean_expected.lower() in clean_output.lower():
         idx = clean_output.lower().find(clean_expected.lower())
         quote = clean_output[idx : idx + len(clean_expected)]
-        return "PASS", f"Output thực tế khớp với nội dung mong muốn '{clean_expected}'.", quote
+        return "PASS", msg("advisor.check_before_eval.substring_match_reason", clean_expected=clean_expected), quote
 
     # If output indicates error or timeout
     if re.search(r"\b(error|timeout|failed|refused|unreachable)\b", clean_output, re.I):
         err_match = re.search(r".*(error|timeout|failed|refused|unreachable).*", clean_output, re.I)
         quote = err_match.group(0).strip() if err_match else ""
-        return "FAIL", f"Lệnh trên {node} gặp lỗi hoặc không thể kết nối.", quote
+        return "FAIL", msg("advisor.check_before_eval.command_error_reason", node=node), quote
 
-    return "INCONCLUSIVE", f"Output có dữ liệu nhưng cần BO xác nhận ngữ nghĩa so với kỳ vọng '{clean_expected}'.", clean_output[:120]
+    return "INCONCLUSIVE", msg("advisor.check_before_eval.inconclusive_semantic_reason", clean_expected=clean_expected), clean_output[:120]
 
 
 def evaluate_single_step(
@@ -223,7 +224,7 @@ def evaluate_single_step(
             expected=expected,
             node=node,
             phase="before",
-            context=f"Kiểm tra trước thay đổi cho CR {cr_id}",
+            context=msg("advisor.check_before_eval.context_label", cr_id=cr_id),
             captures=[capture],
         )
         try:

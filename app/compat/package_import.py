@@ -17,6 +17,7 @@ from pathlib import Path, PurePosixPath
 from app.compat.bo_bundles import CR_META_FIELDS, CR_META_FILE, bundle_role, load_bundle
 from app.compat.bo_parser import MopError
 from app.parsers.manual_contract import TemplateError
+from app.text import msg
 
 MAX_FILES = 20
 MAX_FILE_BYTES = 8_000_000
@@ -58,9 +59,9 @@ def _top_level_name(path: str) -> tuple[str | None, str]:
     """Return (filename, ignore_reason). Only files directly inside the chosen folder count."""
     parts = [p for p in PurePosixPath(path.replace("\\", "/")).parts if p not in ("", ".")]
     if not parts or any(p == ".." for p in parts):
-        return None, "Đường dẫn không hợp lệ"
+        return None, msg("compat.package_import.invalid_path")
     if len(parts) > 2:
-        return None, "Nằm trong thư mục con; chỉ đọc tệp ở cấp thư mục CR"
+        return None, msg("compat.package_import.nested_path")
     return parts[-1], ""
 
 
@@ -68,7 +69,7 @@ def inspect_package(files: list[tuple[str, bytes]], workdir: Path) -> Inspection
     """Classify uploaded files. `files` is [(relative_path, content)]; `workdir` is a scratch dir."""
     result = Inspection()
     if len(files) > MAX_FILES:
-        result.errors.append(f"Tối đa {MAX_FILES} tệp mỗi lần nhập.")
+        result.errors.append(msg("compat.package_import.too_many_files", max_files=MAX_FILES))
         return result
     seen: set[str] = set()
     total = 0
@@ -82,19 +83,19 @@ def inspect_package(files: list[tuple[str, bytes]], workdir: Path) -> Inspection
             continue
         suffix = PurePosixPath(name).suffix.lower()
         if name.startswith("~$") or name.startswith(".~lock."):
-            result.files.append(FileReport(path, name, size, None, "IGNORED", "Tệp khoá tạm của ứng dụng văn phòng"))
+            result.files.append(FileReport(path, name, size, None, "IGNORED", msg("compat.package_import.office_lock_file")))
             continue
         if suffix not in SUPPORTED:
-            result.files.append(FileReport(path, name, size, None, "IGNORED", "Chỉ hỗ trợ .xlsx và .docx"))
+            result.files.append(FileReport(path, name, size, None, "IGNORED", msg("compat.package_import.unsupported_extension")))
             continue
         if name.lower() in seen:
-            result.files.append(FileReport(path, name, size, None, "REJECTED", "Trùng tên với tệp khác trong gói"))
-            result.errors.append(f"Trùng tên tệp: {name}")
+            result.files.append(FileReport(path, name, size, None, "REJECTED", msg("compat.package_import.duplicate_name")))
+            result.errors.append(msg("compat.package_import.duplicate_name_detail", name=name))
             continue
         seen.add(name.lower())
         if size > MAX_FILE_BYTES:
-            result.files.append(FileReport(path, name, size, None, "REJECTED", "Vượt giới hạn 8 MB"))
-            result.errors.append(f"{name} vượt giới hạn 8 MB.")
+            result.files.append(FileReport(path, name, size, None, "REJECTED", msg("compat.package_import.file_too_large")))
+            result.errors.append(msg("compat.package_import.file_too_large_detail", name=name))
             continue
         total += size
         # Keep the real filename: bundle_role() uses it (e.g. "guide" in the name).
@@ -104,15 +105,15 @@ def inspect_package(files: list[tuple[str, bytes]], workdir: Path) -> Inspection
         try:
             role = bundle_role(scratch)
         except Exception as exc:  # unreadable/corrupt Office file
-            result.files.append(FileReport(path, name, size, None, "REJECTED", f"Không đọc được: {exc}"))
-            result.errors.append(f"Không đọc được {name}.")
+            result.files.append(FileReport(path, name, size, None, "REJECTED", msg("compat.package_import.unreadable_detail", exc=exc)))
+            result.errors.append(msg("compat.package_import.unreadable_file", name=name))
             continue
         mops += role == "mop"
         result.files.append(FileReport(path, name, size, role, "ACCEPTED"))
     if total > MAX_TOTAL_BYTES:
-        result.errors.append("Tổng dung lượng gói vượt 40 MB.")
+        result.errors.append(msg("compat.package_import.total_too_large"))
     if mops == 0:
-        result.errors.append("Gói không có MOP: cần ít nhất một file Excel có đủ sheet Check Before Change, Execute và Check After Change.")
+        result.errors.append(msg("compat.package_import.missing_mop"))
     return result
 
 
@@ -120,7 +121,7 @@ def create_package(files: list[tuple[str, bytes]], meta: dict, code: str, packag
     """Validate, stage, verify with load_bundle, then swap into `packages_dir`. Returns (cr_id, folder)."""
     code = (code or "").strip()
     if code and not CODE_RE.fullmatch(code):
-        raise PackageError("Số CR chỉ gồm chữ, số và dấu gạch dưới (tối đa 40 ký tự).")
+        raise PackageError(msg("compat.package_import.invalid_code"))
     stage_root = staging_dir / uuid.uuid4().hex
     try:
         inspection = inspect_package(files, stage_root / "_scratch")

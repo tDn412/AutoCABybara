@@ -8,6 +8,7 @@ from app.mop.ocs_models import OCSCabChecklistRequest
 
 from app.rules.cab_deterministic_engine import DeterministicCABEngine
 from app.rules.cab_models import CREvaluationRequest, CoreSafeguards, TimeWindow
+from app.text import msg
 
 
 # group -> (engine method, takes recommendations). Inputs are read lazily: a group only
@@ -47,28 +48,28 @@ SOURCE_FIELDS = {'cr_id', 'title', 'domain', 'time_window', 'target_nodes', 'tar
                  'is_first_node_or_pilot', 'has_lab_verification', 'core_safeguards'}
 # What to ask the BO when a rule needs a field nobody has provided.
 QUESTIONS = {
-    'cr_id': 'Mã CR', 'title': 'Tiêu đề CR', 'domain': 'Mảng nghiệp vụ của CR',
-    'target_nodes': 'Danh sách node tác động', 'target_region': 'Khu vực/tỉnh tác động',
-    'risk_level': 'Mức rủi ro tự kê khai (Mức 1–4)',
-    'time_window': 'Thời gian bắt đầu và kết thúc tác động (T1, T3)',
-    'time_window.t0_schedulable': 'T0 – thời điểm có thể sắp lịch tác động',
-    'time_window.t1_execution_start': 'T1 – thời điểm bắt đầu tác động',
-    'time_window.t2_post_check_done': 'T2 – thời điểm hoàn thành post-check',
-    'time_window.t3_work_end': 'T3 – thời điểm kết thúc công việc (gồm rollback)',
-    'is_isolated_no_load': 'Node đã được cô lập hoàn toàn, không mang tải?',
-    'is_core_rehearsal': 'Có phải diễn tập mạng Core?',
-    'is_billing_cutover_service': 'CR có thuộc hệ thống liên quan chặn cắt (AAA, BRAS, Payment, Bankplus)?',
-    'concurrent_nodes_in_region': 'Số node cùng loại bị tác động đồng thời trong khu vực',
-    'total_nodes_in_region': 'Tổng số node cùng loại trong khu vực',
-    'is_active_standby_pair': 'Có tác động vào cặp dự phòng Active/Standby?',
-    'simultaneous_active_standby': 'Có tác động đồng thời cả 2 node Active và Standby?',
-    'switchover_tested': 'Đã switchover kiểm tra dự phòng?',
-    'is_first_node_or_pilot': 'Có phải tác động lần đầu / thử nghiệm?',
-    'has_lab_verification': 'Đã có xác nhận thử nghiệm thành công trên LAB?',
-    'affected_subscribers': 'Số thuê bao ước tính bị ảnh hưởng',
-    'rollback_duration_minutes': 'Thời gian rollback ước tính (phút)',
-    'core_safeguards': 'Kiểm soát cốt lõi Mục 9–13 (WO ỨCTT, biên bản Sizing, OpenStack, đầu mối ECAB)',
-    'ocs_checklist': 'Checklist OCS Mục 6.1',
+    'cr_id': msg('advisor.cab_adapter.question_cr_id'), 'title': msg('advisor.cab_adapter.question_title'), 'domain': msg('advisor.cab_adapter.question_domain'),
+    'target_nodes': msg('advisor.cab_adapter.question_target_nodes'), 'target_region': msg('advisor.cab_adapter.question_target_region'),
+    'risk_level': msg('advisor.cab_adapter.question_risk_level'),
+    'time_window': msg('advisor.cab_adapter.question_time_window'),
+    'time_window.t0_schedulable': msg('advisor.cab_adapter.question_time_window_t0_schedulable'),
+    'time_window.t1_execution_start': msg('advisor.cab_adapter.question_time_window_t1_execution_start'),
+    'time_window.t2_post_check_done': msg('advisor.cab_adapter.question_time_window_t2_post_check_done'),
+    'time_window.t3_work_end': msg('advisor.cab_adapter.question_time_window_t3_work_end'),
+    'is_isolated_no_load': msg('advisor.cab_adapter.question_is_isolated_no_load'),
+    'is_core_rehearsal': msg('advisor.cab_adapter.question_is_core_rehearsal'),
+    'is_billing_cutover_service': msg('advisor.cab_adapter.question_is_billing_cutover_service'),
+    'concurrent_nodes_in_region': msg('advisor.cab_adapter.question_concurrent_nodes_in_region'),
+    'total_nodes_in_region': msg('advisor.cab_adapter.question_total_nodes_in_region'),
+    'is_active_standby_pair': msg('advisor.cab_adapter.question_is_active_standby_pair'),
+    'simultaneous_active_standby': msg('advisor.cab_adapter.question_simultaneous_active_standby'),
+    'switchover_tested': msg('advisor.cab_adapter.question_switchover_tested'),
+    'is_first_node_or_pilot': msg('advisor.cab_adapter.question_is_first_node_or_pilot'),
+    'has_lab_verification': msg('advisor.cab_adapter.question_has_lab_verification'),
+    'affected_subscribers': msg('advisor.cab_adapter.question_affected_subscribers'),
+    'rollback_duration_minutes': msg('advisor.cab_adapter.question_rollback_duration_minutes'),
+    'core_safeguards': msg('advisor.cab_adapter.question_core_safeguards'),
+    'ocs_checklist': msg('advisor.cab_adapter.question_ocs_checklist'),
 }
 
 

@@ -6,6 +6,7 @@ from app.impact.models import (
     NetBoxWebhookPayload,
 )
 from app.graph.repository import GraphRelationship, GraphRepository
+from app.text import msg
 
 
 class NetBoxWebhookSyncEngine:
@@ -36,7 +37,7 @@ class NetBoxWebhookSyncEngine:
                 entity_id=str(data.get("id", "unknown")),
                 graph_updated=False,
                 action_taken="IGNORED_UNTRACKED_MODEL",
-                details=f"Mô hình '{model}' không nằm trong tập theo dõi lan truyền",
+                details=msg("adapters.netbox_webhook.model_not_tracked", model=model),
             )
 
     def _handle_vm_event(self, event: str, data: dict[str, Any]) -> NetBoxSyncResult:
@@ -89,10 +90,7 @@ class NetBoxWebhookSyncEngine:
                     pass
 
             action = "DRIFT_MIGRATION_RESOLVED" if drift_detected else "VM_TOPOLOGY_UPDATED"
-            detail = (
-                f"Phát hiện di trú máy ảo (vMotion/Live Migration): {vm_key} chuyển từ {current_host_id or 'N/A'} "
-                f"sang {new_host_key}. Đồ thị đã cập nhật liên kết RUNS_ON thời gian thực."
-            )
+            detail = msg("adapters.netbox_webhook.vm_migration_detected", vm_key=vm_key, from_host=current_host_id or 'N/A', to_host=new_host_key)
 
             return NetBoxSyncResult(
                 event_type=event,
@@ -113,7 +111,7 @@ class NetBoxWebhookSyncEngine:
                 entity_id=vm_key,
                 graph_updated=True,
                 action_taken="VM_PURGED_FROM_GRAPH",
-                details=f"Máy ảo {vm_key} đã xóa trên NetBox DCIM, đồ thị đã thu hồi node.",
+                details=msg("adapters.netbox_webhook.vm_deleted", vm_key=vm_key),
             )
 
         return NetBoxSyncResult(
@@ -122,7 +120,7 @@ class NetBoxWebhookSyncEngine:
             entity_id=vm_key,
             graph_updated=False,
             action_taken="NOOP",
-            details="Dữ liệu webhook không đủ thông tin host",
+            details=msg("adapters.netbox_webhook.insufficient_host_data"),
         )
 
     def _handle_connectivity_event(self, event: str, data: dict[str, Any]) -> NetBoxSyncResult:
@@ -135,7 +133,7 @@ class NetBoxWebhookSyncEngine:
             entity_id=cable_id,
             graph_updated=True,
             action_taken="PORT_STATE_SYNCHRONIZED",
-            details=f"Trạng thái kết nối cáp {cable_id}: enabled={enabled}. Đã đồng bộ với topology.",
+            details=msg("adapters.netbox_webhook.cable_status", cable_id=cable_id, enabled=enabled),
         )
 
     def _handle_device_event(self, event: str, data: dict[str, Any]) -> NetBoxSyncResult:
@@ -149,5 +147,5 @@ class NetBoxWebhookSyncEngine:
             entity_id=device_key,
             graph_updated=True,
             action_taken="DEVICE_STATUS_SYNCHRONIZED",
-            details=f"Thiết bị {device_key} cập nhật trạng thái: {status}",
+            details=msg("adapters.netbox_webhook.device_status", device_key=device_key, status=status),
         )

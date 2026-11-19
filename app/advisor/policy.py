@@ -8,18 +8,20 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
+from app.text import msg, term
+
 POLICY_PATH = Path(__file__).resolve().parents[2] / 'docs' / 'standards' / 'QUY_DINH_CAB_1703_VTNET.md'
 
 
 def tokens(text):
-    text = unicodedata.normalize('NFD', str(text).lower()).replace('đ', 'd')
+    text = unicodedata.normalize('NFD', str(text).lower()).replace(term('advisor.policy.dd_char'), 'd')
     text = ''.join(c for c in text if unicodedata.category(c) != 'Mn')
     return re.findall(r'[a-z0-9]{2,}', text)
 
 
 def retrieve_policy(snapshot, fields, path=POLICY_PATH):
     if not path.is_file():
-        return {'status': 'NOT_EVALUABLE', 'reasons': ['Không tìm thấy tài liệu quy định có nguồn.'], 'clauses': []}
+        return {'status': 'NOT_EVALUABLE', 'reasons': [msg('advisor.policy.doc_not_found_reason')], 'clauses': []}
     raw = path.read_bytes()
     lines = raw.decode('utf-8').splitlines()
     digest = hashlib.sha256(raw).hexdigest()
@@ -44,14 +46,14 @@ def retrieve_policy(snapshot, fields, path=POLICY_PATH):
         length=sum(count.values()) or 1
         score=sum(math.log(1+(len(chunks)-df[t]+.5)/(df[t]+.5))*count[t]/(count[t]+1.2*(.25+.75*length/100)) for t in query_terms if count[t])
         # The core safeguards are explicitly common to all CRs in the source.
-        common='Phần Kiểm Soát Cốt Lõi' in chunk['heading']
+        common=term('advisor.policy.core_safeguards_heading') in chunk['heading']
         if score or common:
             ranked.append((score+ (100 if common else 0),chunk))
     ranked.sort(key=lambda x:x[0],reverse=True)
     clauses=[{**chunk,'source':path.name,'source_hash':digest,
               'evidence_ref':f'{path.name}:L{chunk["start"]}-L{chunk["end"]}',
-              'applicability':'COMMON' if 'Phần Kiểm Soát Cốt Lõi' in chunk['heading'] else 'CANDIDATE'} for _,chunk in ranked[:6]]
+              'applicability':'COMMON' if term('advisor.policy.core_safeguards_heading') in chunk['heading'] else 'CANDIDATE'} for _,chunk in ranked[:6]]
     return {'status':'PARTIAL' if clauses else 'NOT_EVALUABLE', 'source':path.name,
             'source_hash':digest,'retrieval_method':'BM25_LEXICAL', 'confirmed_domain':domain,
-            'clauses':clauses,'reasons':['Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng.'],
-            'coverage':'Một tài liệu QĐ 1703 trong repository; chưa bao phủ các quy chuẩn/LLD khác.'}
+            'clauses':clauses,'reasons':[msg('advisor.policy.candidate_basis_reason')],
+            'coverage':msg('advisor.policy.coverage_note')}

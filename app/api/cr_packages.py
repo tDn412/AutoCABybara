@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.intake.models import CRPackage, CRPackageCreateRequest, CRPackageProcessResponse
 from app.intake.service import IntakeValidationError, package_service
+from app.text import msg
 
 
 router = APIRouter(prefix="/api/v1/cr-packages", tags=["cr-packages"])
@@ -24,7 +25,7 @@ def list_packages() -> list[CRPackage]:
 def get_package(package_id: str) -> CRPackage:
     package = package_service.get(package_id)
     if package is None:
-        raise HTTPException(status_code=404, detail="Không tìm thấy gói CR")
+        raise HTTPException(status_code=404, detail=msg("api.cr_packages.package_not_found"))
     return package
 
 
@@ -32,5 +33,5 @@ def get_package(package_id: str) -> CRPackage:
 def process_package(package_id: str) -> CRPackageProcessResponse:
     result = package_service.process(package_id)
     if result is None:
-        raise HTTPException(status_code=404, detail="Không tìm thấy gói CR")
+        raise HTTPException(status_code=404, detail=msg("api.cr_packages.package_not_found"))
     return result

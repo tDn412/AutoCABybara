@@ -27,6 +27,7 @@ from app.mop.models import (
 )
 from app.mop.linter import MOPLinter
 from app.mop.parser import MOPParser
+from app.text import msg
 
 router = APIRouter(prefix="/api", tags=["review-queue"])
 
@@ -151,7 +152,7 @@ def standardize_cr(payload: StandardizeCRRequest) -> CRStandardizeResponse:
     linter = MOPLinter()
 
     cr_id = payload.cr_id or "CR-NEW-01"
-    title = payload.title or "Kịch bản thay đổi hạ tầng"
+    title = payload.title or msg("api.review_queue.default_title")
     domain = "IP"
     action = payload.action or "REBOOT"
     target_id = payload.target_id or "host:compute-17"
@@ -219,13 +220,13 @@ def standardize_cr(payload: StandardizeCRRequest) -> CRStandardizeResponse:
 
     elif payload.preset_key == "PRESET_OCS_61_PASS":
         cr_id = "CR-001"
-        title = "[Mục 6.1 - TH1 OCS] Khai báo cấu hình rating gói cước 5G FastData Ultra trên cụm OCS Shard 01"
+        title = msg("api.review_queue.preset_ocs_pass_title")
         action = "REBOOT"
         target_id = "host:compute-17"
         domain = "OCS"
         risk_level = "LOW"
         rollback_minutes = 8
-        target_nodes = [{"name": "compute-17", "ip": "10.60.17.10", "area": "DC Hòa Lạc"}]
+        target_nodes = [{"name": "compute-17", "ip": "10.60.17.10", "area": msg("api.review_queue.area_hoa_lac")}]
         paired_commands = [
             PairedCommand(step_no=1, phase="PRE_CHECK", node="compute-17", description="Kiem tra cluster OCS", command="crm status", expected_output="cluster healthy"),
             PairedCommand(step_no=2, phase="PRE_CHECK", node="compute-17", description="Kiem tra ket noi Diameter", command="dia_peer_status", expected_output="PEER_CONNECTED"),
@@ -237,7 +238,7 @@ def standardize_cr(payload: StandardizeCRRequest) -> CRStandardizeResponse:
 
     elif payload.preset_key == "PRESET_OCS_61_CONFLICT":
         cr_id = "CR-002"
-        title = "[Mục 6.1 - TH1 OCS] Sửa đổi ma trận rating giờ cao điểm Data 4G/5G trên cụm OCS Shard 02"
+        title = msg("api.review_queue.preset_ocs_conflict_title")
         action = "REBOOT"
         target_id = "host:compute-22"
         domain = "OCS"
@@ -245,7 +246,7 @@ def standardize_cr(payload: StandardizeCRRequest) -> CRStandardizeResponse:
         rollback_minutes = 18
         start_time = "2026-08-27T02:00:00Z"
         end_time = "2026-08-27T02:45:00Z"
-        target_nodes = [{"name": "compute-22", "ip": "10.60.22.10", "area": "DC Hòa Lạc"}]
+        target_nodes = [{"name": "compute-22", "ip": "10.60.22.10", "area": msg("api.review_queue.area_hoa_lac")}]
         paired_commands = [
             PairedCommand(step_no=1, phase="EXECUTE", node="compute-22", description="Cap nhat ma tran gio cao diem", command="ocs-matrix-tool --apply-matrix TARIFF_PEAK_DATA_V90", expected_output="SUCCESS"),
             PairedCommand(step_no=2, phase="EXECUTE", node="compute-22", description="Restart routing daemon", command="systemctl restart ocs-rating-shard02", expected_output="running"),
@@ -254,11 +255,11 @@ def standardize_cr(payload: StandardizeCRRequest) -> CRStandardizeResponse:
 
     elif payload.preset_key == "PRESET_BAD_MOP":
         cr_id = "CR-BAD-MOP"
-        title = "MOP sửa cấu hình switch dính lỗi Typography & SQL Injection"
-        raw = "1. Kiem tra –-port eth1/0/1\n2. DROP TABLE billing_subscribers;\n3. rm -rf /etc/network/config"
+        title = msg("api.review_queue.preset_bad_mop_title")
+        raw = "1. Kiem tra \u2013-port eth1/0/1\n2. DROP TABLE billing_subscribers;\n3. rm -rf /etc/network/config"
         bundle = parser.parse_text(raw, mop_id=cr_id, title=title)
         paired_commands = [
-            PairedCommand(step_no=1, phase="EXECUTE", node="switch-01", description="Check port", command="show interface –-port eth1/0/1", is_symmetric=False),
+            PairedCommand(step_no=1, phase="EXECUTE", node="switch-01", description="Check port", command="show interface \u2013-port eth1/0/1", is_symmetric=False),
             PairedCommand(step_no=2, phase="EXECUTE", node="switch-01", description="Drop table", command="DROP TABLE billing_subscribers;", is_symmetric=False),
         ]
         target_nodes = [{"name": "switch-01", "ip": "10.60.99.1", "area": "KV1"}]
@@ -303,7 +304,7 @@ def standardize_cr(payload: StandardizeCRRequest) -> CRStandardizeResponse:
         ]
 
     if bundle is None:
-        bundle = parser.parse_text("Kịch bản mặc định", mop_id=cr_id, title=title)
+        bundle = parser.parse_text(msg("api.review_queue.default_scenario_text"), mop_id=cr_id, title=title)
 
     # Lint bundle for findings
     lint_res = linter.lint_bundle(bundle)
@@ -314,35 +315,35 @@ def standardize_cr(payload: StandardizeCRRequest) -> CRStandardizeResponse:
     symmetry_ratio = (symmetric_count / exec_count) if exec_count > 0 else 1.0
 
     # Build 4 Stages
-    node_names_str = ", ".join([n["name"] for n in target_nodes[:3]]) if target_nodes else "Node chính"
+    node_names_str = ", ".join([n["name"] for n in target_nodes[:3]]) if target_nodes else msg("api.review_queue.main_node_label")
     stages = [
         CRStandardizeStage(
             stage_no=1,
-            name="Trích xuất Metadata & Kiểm tra Schema (File Schema & Metadata Ingestion)",
+            name=msg("api.review_queue.stage1_name"),
             status="SUCCESS",
             duration_ms=12.4,
-            details=f"Đã trích xuất thông tin CR '{title}', phân loại mảng '{domain}', phát hiện {len(target_nodes)} node mạng tác động ({node_names_str}).",
+            details=msg("api.review_queue.stage1_details", title=title, domain=domain, nodes_count=len(target_nodes), node_names=node_names_str),
         ),
         CRStandardizeStage(
             stage_no=2,
-            name="Phân tích Cú pháp & Tách 4 Khối Lệnh (5-Layer Semantic Slicing & Typography Lint)",
+            name=msg("api.review_queue.stage2_name"),
             status="WARNING" if lint_res.warning_count > 0 or lint_res.error_count > 0 else "SUCCESS",
             duration_ms=28.1,
-            details=f"Bóc tách thành công: {len(bundle.pre_checks)} lệnh Pre-check, {len(bundle.execution_steps)} lệnh Tác động, {len(bundle.rollback_steps)} lệnh Rollback, {len(bundle.post_checks)} lệnh Post-check. Phát hiện {lint_res.error_count} lỗi cú pháp, {lint_res.warning_count} cảnh báo.",
+            details=msg("api.review_queue.stage2_details", pre_checks=len(bundle.pre_checks), execution=len(bundle.execution_steps), rollback=len(bundle.rollback_steps), post_checks=len(bundle.post_checks), errors=lint_res.error_count, warnings=lint_res.warning_count),
         ),
         CRStandardizeStage(
             stage_no=3,
-            name="Đối soát Tính Đối xứng Rollback (Rollback Symmetry & Blast Radius Gate)",
+            name=msg("api.review_queue.stage3_name"),
             status="SUCCESS" if symmetry_ratio >= 0.8 and rollback_minutes <= 10 else "WARNING",
             duration_ms=18.7,
-            details=f"Đạt tỷ lệ đối xứng {int(symmetry_ratio*100)}% ({symmetric_count}/{exec_count} lệnh tác động có lệnh rollback đảo ngược 1-1). Thời gian Rollback ước tính: {rollback_minutes} phút ({'Thỏa mãn <= 10m theo QĐ 1703' if rollback_minutes <= 10 else 'Cảnh báo vượt ngưỡng 10m'}).",
+            details=msg("api.review_queue.stage3_details", ratio=int(symmetry_ratio*100), symmetric=symmetric_count, executed=exec_count, minutes=rollback_minutes, verdict=(msg('api.review_queue.rollback_within_limit') if rollback_minutes <= 10 else msg('api.review_queue.rollback_over_limit')))
         ),
         CRStandardizeStage(
             stage_no=4,
-            name="Đóng gói Chuẩn Hóa Đầu Ra (Canonical CR Normalization)",
+            name=msg("api.review_queue.stage4_name"),
             status="SUCCESS",
             duration_ms=14.3,
-            details=f"Đã đóng gói thành công schema chuẩn ProductionChangeRequest ({cr_id}). Sẵn sàng nạp vào Neo4j và đánh giá CAB.",
+            details=msg("api.review_queue.stage4_details", cr_id=cr_id),
         ),
     ]
 
@@ -491,7 +492,7 @@ def submit_cr(
     return {
         "success": True,
         "cr_id": cr_id,
-        "message": f"CR {cr_id} đã được nạp thành công vào hệ thống thẩm định!",
+        "message": msg("api.review_queue.ingested_message", cr_id=cr_id),
         "queue_summary": {
             "total": queue.total_count,
             "green": queue.green_count,

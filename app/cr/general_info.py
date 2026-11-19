@@ -16,6 +16,7 @@ import httpx
 from app.cr.brief import KEYS, CRBrief, GeneralInfo, fold, node_names
 from app.llm import gateway
 from app.storage.sqlite import sqlite_transaction
+from app.text import msg
 
 PROMPT_VERSION = "cr-brief/1"
 PENDING_TIMEOUT = timedelta(minutes=5)
@@ -91,7 +92,7 @@ class GeneralInfoStore:
         state = {"status": row["status"], "updated_at": row["updated_at"], **json.loads(row["payload"])}
         if state["status"] == "PENDING" and datetime.fromisoformat(row["updated_at"]) < datetime.now(timezone.utc) - PENDING_TIMEOUT:
             state["status"] = "FAILED"
-            state["reason"] = "Tóm tắt AI bị gián đoạn; có thể chạy lại."
+            state["reason"] = msg("cr.general_info.condense_interrupted")
         return state
 
     def claim(self, input_hash: str, model: str, refresh: bool = False) -> bool:
@@ -115,7 +116,7 @@ class GeneralInfoStore:
 
 
 def _request(brief: CRBrief) -> dict:
-    """Sections worth shortening. A device list stays rule-based: 'LEAF_{15…24} (10 node)' is already shorter than prose."""
+    """Sections worth shortening. A device list stays rule-based: 'LEAF_{15...24} (10 node)' is already shorter than prose."""
     return {s.key: {"label": s.label, "source": s.sources, "facts": s.facts} for s in brief.sections
             if s.state != "MISSING" and not (s.key == "where" and node_names(s.sources))}
 
@@ -146,23 +147,23 @@ def validate(raw: dict, brief: CRBrief) -> tuple[dict[str, list[dict]], int]:
 
 
 def condense(brief: CRBrief, *, client: httpx.Client | None = None) -> dict:
-    """Ask the LLM for the short version. Never raises on provider errors; returns {status, sections, dropped, …}."""
+    """Ask the LLM for the short version. Never raises on provider errors; returns {status, sections, dropped, ...}."""
     llm = gateway.settings()
     if not llm.configured:
-        return {"status": "UNAVAILABLE", "reason": "Chưa cấu hình LLM; dùng bản tóm tắt theo quy tắc."}
+        return {"status": "UNAVAILABLE", "reason": msg("cr.general_info.llm_not_configured")}
     request = _request(brief)
     if not request:
-        return {"status": "UNAVAILABLE", "reason": "Không có nội dung để tóm tắt."}
+        return {"status": "UNAVAILABLE", "reason": msg("cr.general_info.no_content")}
     owned = client is None
     client = client or httpx.Client(timeout=httpx.Timeout(120, connect=10))
     try:
         content, tokens = gateway.chat(client, SYSTEM, [{"role": "user", "content": json.dumps(request, ensure_ascii=False)}], 1800, 0.0, 90.0, 3)
         accepted, dropped = validate(json.loads(content), brief)
         if not accepted:
-            return {"status": "FAILED", "reason": "Không có câu tóm tắt nào có dẫn chứng hợp lệ; giữ bản theo quy tắc.", "dropped": dropped, "tokens": tokens}
+            return {"status": "FAILED", "reason": msg("cr.general_info.no_valid_sentences"), "dropped": dropped, "tokens": tokens}
         return {"status": "COMPLETE", "sections": accepted, "dropped": dropped, "tokens": tokens, "model": llm.model}
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
-        return {"status": "FAILED", "reason": f"Không gọi được LLM ({type(error).__name__}); giữ bản theo quy tắc."}
+        return {"status": "FAILED", "reason": msg("cr.general_info.llm_call_failed", error_type=type(error).__name__)}
     finally:
         if owned:
             client.close()

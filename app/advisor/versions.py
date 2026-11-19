@@ -2,8 +2,8 @@
 
 An advisory is stale when any of these differ from the ones it was computed with:
 - ENGINE_VERSION: bumped by hand when a change alters findings, severities, verdicts, prompts or parsing
-  (see AGENTS.md §4.6). Refactors, comments and logging do not bump it, so a hotfix during the pilot does not
-  invalidate every review and block "Duyệt" until a rerun.
+  (see AGENTS.md section 4.6). Refactors, comments and logging do not bump it, so a hotfix during the pilot does
+  not invalidate every review and block "Approve" until a rerun.
 - rules / policy: content hashes of the rule data and the CAB policy text (data changes always count).
 - llm_model / llm_endpoint: the model that wrote the LLM parts.
 The hash of the evaluation code is still recorded on each advisory (`engine_code`) for audit, but not compared.

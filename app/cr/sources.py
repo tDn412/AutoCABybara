@@ -5,6 +5,7 @@ from pathlib import Path
 
 from app.cr.repository import CRRepository
 from app.storage.artifact_store import ArtifactStore
+from app.text import msg
 
 
 def register_file(repo: CRRepository, artifacts: ArtifactStore, cr_id: str,
@@ -36,7 +37,7 @@ def upsert_folder_cr(cr_id: str, folder: Path, repo: CRRepository,
     fields = {key: metadata.get(key, '') for key in ('title', 'creator', 'cab_user', 'unit',
               'start_at', 'end_at')}
     fields.update(scope=metadata.get('scope', 'IP'), cr_type=metadata.get('cr_type', 'Normal'),
-                  status=metadata.get('status', 'Chưa xác minh'), origin='LOCAL_FOLDER',
+                  status=metadata.get('status', msg("cr.repository.status_unverified")), origin='LOCAL_FOLDER',
                   filename=bundle['mop']['filename'], path=str(folder.resolve()),
                   sync_error='',
                   synced_at=repo._now(), source_revision=bundle['fingerprint'])

@@ -3,6 +3,8 @@ import hashlib
 import json
 from datetime import datetime, timedelta, timezone
 
+from app.text import term
+
 
 SCHEMA_VERSION = "cab-document-snapshot/1.0"
 
@@ -70,7 +72,7 @@ def build_snapshot(cr, mops, guides=None, tests=None, attachments=None, gnoc=Non
     return snapshot
 
 
-# GNOC "Mảng" value -> CAB domain. Only exact, unambiguous labels; anything else stays unknown.
+# GNOC "Mang" (domain/category) field value -> CAB domain. Only exact, unambiguous labels; anything else stays unknown.
 SCOPE_DOMAIN = {"IP": "IP_BROADBAND"}
 # GNOC shows local time without an offset; every CR in this workspace is scheduled in Vietnam time.
 GNOC_TZ = timezone(timedelta(hours=7))
@@ -107,7 +109,7 @@ def source_fields(snapshot):
     if window:
         fields["time_window"] = {"state": "EXTRACTED", "value": window,
                                  "evidence_refs": [f"{gnoc_ref}:{source}" for key, source in marks if key in window]}
-    # Facts the GNOC CR form records (first run / LAB report / core safeguards Mục 9–13); absent means unknown.
+    # Facts the GNOC CR form records (first run / LAB report / core safeguards Section 9-13); absent means unknown.
     if isinstance(gnoc.get("first_time"), bool):
         fields["is_first_node_or_pilot"] = {"state": "EXTRACTED", "value": gnoc["first_time"], "evidence_refs": [f"{gnoc_ref}:first_time"]}
     if isinstance(gnoc.get("lab_verified"), bool):
@@ -122,7 +124,7 @@ def source_fields(snapshot):
         artifact_uid = script.get("artifact_uid") or script.get("filename") or "MOP"
         for step in script.get("steps", []):
             node = str(step.get("node") or "").strip()
-            if not node or node == "Chung / chưa xác định" or node in seen:
+            if not node or node == term("compat.bo_parser.unknown_node") or node in seen:
                 continue
             seen.add(node)
             nodes.append(node)

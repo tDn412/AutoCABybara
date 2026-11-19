@@ -19,6 +19,7 @@ from app.compat.bo_parser import parse_mop
 from app.cr.sources import register_file, upsert_folder_cr as _upsert_folder_cr
 from app.api import cab_common as common
 from app.api.cab_schemas import ImportMopRequest, SimulateRequest
+from app.text import msg
 
 router = APIRouter(tags=["cab-studio-crs"])
 
@@ -89,7 +90,7 @@ def get_review_export(cr_id: str, request: Request, export_id: str | None = None
     if export_id:
         row = common._cr_repository(request).get_frozen_export(export_id, cr_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Không tìm thấy bản export của CR này.")
+            raise HTTPException(status_code=404, detail=msg("api.cab_crs.export_not_found"))
         payload = row["payload"]
     else:
         try:
@@ -102,7 +103,7 @@ def get_review_export(cr_id: str, request: Request, export_id: str | None = None
             "export_id": export_id, "created_at": common._now(),
             "snapshot": current["snapshot"], "review": current["autocab"]["review"],
             "advisory": advisory if advisory and not advisory["stale"] else None,
-            "notice": "Kết quả advisor cũ không được ghép vào bản review mới.",
+            "notice": msg("api.cab_crs.export_notice"),
         }
         payload = json.dumps(bundle, ensure_ascii=False, sort_keys=True, indent=2)
         common._cr_repository(request).put_frozen_export(
@@ -144,16 +145,16 @@ async def import_mop(body: ImportMopRequest, request: Request):
     common._check_post_origin(request)
     name = body.filename
     if not name.lower().endswith(".xlsx") or len(name) > 220 or any(c in name for c in "/\\\r\n"):
-        raise HTTPException(status_code=400, detail="Chỉ hỗ trợ tên file .xlsx hợp lệ.")
+        raise HTTPException(status_code=400, detail=msg("api.cab_crs.only_xlsx"))
     title = body.title.strip()
     if not title or len(title) > 180:
-        raise HTTPException(status_code=400, detail="Tên CR cần có 1–180 ký tự.")
+        raise HTTPException(status_code=400, detail=msg("api.cab_crs.title_length"))
     try:
         content = base64.b64decode(body.content, validate=True)
     except (binascii.Error, ValueError, TypeError) as exc:
-        raise HTTPException(status_code=400, detail='Nội dung tệp không hợp lệ.') from exc
+        raise HTTPException(status_code=400, detail=msg("api.cab_crs.invalid_file_content")) from exc
     if len(content) > common.MAX_UPLOAD:
-        raise HTTPException(status_code=400, detail="File tối đa 8 MB.")
+        raise HTTPException(status_code=400, detail=msg("api.cab_crs.file_too_large"))
     data_dir = common._get_data_dir()
     with tempfile.TemporaryDirectory() as td:
         temp = Path(td) / "upload.xlsx"
@@ -161,7 +162,7 @@ async def import_mop(body: ImportMopRequest, request: Request):
         try:
             parse_mop(temp, name)
         except Exception as exc:
-            raise HTTPException(status_code=400, detail="Không nhập được MOP: " + str(exc))
+            raise HTTPException(status_code=400, detail=msg("api.cab_crs.mop_import_failed", error=str(exc)))
     cr_id = "CR-LOCAL-" + uuid.uuid4().hex[:10].upper()
     target = data_dir / "uploads" / (cr_id + ".xlsx")
     target.write_bytes(content)
@@ -169,7 +170,7 @@ async def import_mop(body: ImportMopRequest, request: Request):
     digest = hashlib.sha256(content).hexdigest()
     repo = common._cr_repository(request)
     repo.upsert_cr(cr_id, 'LOCAL_UPLOAD', cr_id, title=title, filename=name,
-                   path=str(target), origin='LOCAL_UPLOAD', status='Đang CAB',
+                   path=str(target), origin='LOCAL_UPLOAD', status=msg("api.cab_crs.status_in_cab"),
                    source_revision=digest, **fields)
     register_file(repo, request.app.state.artifact_store, cr_id, target, name, 'MOP', digest)
     return Response(
@@ -186,16 +187,16 @@ async def simulate_cr(cr_id: str, body: SimulateRequest, request: Request):
     try:
         cr = common._cr_repository(request).get_studio_cr(cr_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail='Không tìm thấy CR.') from exc
+        raise HTTPException(status_code=404, detail=msg("api.common.cr_not_found")) from exc
     try:
         mop = common._current_mop(cr)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if body.file_hash != mop["hash"]:
-        raise HTTPException(status_code=409, detail="File nguồn đã thay đổi. Tải lại hồ sơ trước khi tiếp tục.")
+        raise HTTPException(status_code=409, detail=msg("api.common.source_file_changed"))
     scenario = body.scenario
     if scenario not in SCENARIOS:
-        raise HTTPException(status_code=400, detail="Tình huống không hợp lệ.")
+        raise HTTPException(status_code=400, detail=msg("api.cab_crs.invalid_scenario"))
     result = simulate(mop, scenario)
     run_id = uuid.uuid4().hex
     common._cr_repository(request).save_run(cr_id, run_id, result)

@@ -1,0 +1,400 @@
+{
+ "evaluation": {
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "HLC9106FWJ01 (FIREWALL)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 0,
+    "questions": 0,
+    "warn": 8
+   },
+   "hint": "APPROVE",
+   "label": "Đề xuất duyệt",
+   "notes": [],
+   "questions": [],
+   "reasons": [
+    "Không có vấn đề chặn từ kiểm tra bằng code."
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  },
+  "problems": [
+   {
+    "codes": [
+     "SYNTAX_GRAMMAR"
+    ],
+    "count": 12,
+    "demo_data": false,
+    "detail": "Verify that interface is explicitly configured before issuing shutdown.",
+    "evidence_refs": [
+     "step-0dd13fd691bcb555bb46fa7b",
+     "step-2dd17148657e82e41819fb02",
+     "step-1fb3a76ca1eaa8559f2a22f6",
+     "step-df5e3be18aa5e6fc3cc3e9e3",
+     "step-43fe8f5c798018bd37e5aa60",
+     "step-f7fe4b5c205cd1aabd723b4e",
+     "step-99ad6e63d18194e06c188142",
+     "step-2c02b7579c1ee94f252d6094"
+    ],
+    "finding_ids": [
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-33",
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-81",
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-90",
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-98",
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-107",
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-115",
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-161",
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-209",
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-218",
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-226",
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-235",
+     "lint:artifact-47616d6c83b8986494192202:SYNTAX-CLI-NET-243"
+    ],
+    "key": "SYNTAX_GRAMMAR",
+    "level": "WARN",
+    "node": "HLC9206BGW31",
+    "nodes": [
+     "HLC9206BGW31",
+     "HLC9206BGW32"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Standalone 'shutdown' or 'no shutdown' command detected without explicit interface context."
+   },
+   {
+    "codes": [
+     "XCHK-ROLLBACK-ASYM"
+    ],
+    "count": 12,
+    "demo_data": false,
+    "detail": "Không tìm thấy lệnh đảo ngược của `ip address 10.237.118.121/30` trong cột rollback của HLC9206BGW31.",
+    "evidence_refs": [
+     "Execute!E73",
+     "Execute!E88",
+     "Execute!E107",
+     "Execute!E135",
+     "Execute!E136",
+     "Execute!E137",
+     "Execute!E221",
+     "Execute!E236"
+    ],
+    "finding_ids": [
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-40c7385f49e97e6ed3276761",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-f9ef4ce8d0d4e146cf357660",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-b7b63a88943ce885e65c7609",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-c99817eb4b0243a5e8325860",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-2cfe9605dee9cf28111fb186",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-37d9e71ab075c77741893f15",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-6339e26552e42523f565b9fe",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-330931df796a4581f53e56a3",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-77b9f422671a90040c02eec8",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-c224566420ba239b4b0d7f39",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-98190c27f7bdce7a766fb02c",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-ROLLBACK-ASYM:step-6a8ebd6b015c4529be402e01"
+    ],
+    "key": "XCHK-ROLLBACK-ASYM",
+    "level": "WARN",
+    "node": "HLC9206BGW31",
+    "nodes": [
+     "HLC9206BGW31",
+     "HLC9206BGW32"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "HLC9206BGW31: lệnh `ip address 10.237.118.121/30` chưa có lệnh hoàn tác tương ứng trong rollback"
+   },
+   {
+    "codes": [
+     "XCHK-NO-TARGETED-PRECHECK"
+    ],
+    "count": 10,
+    "demo_data": false,
+    "detail": "CR đổi tuyến 10.237.118.112/29 (VRF HLC_CLOUD_APP_VAS_INTRANET) nhưng không có lệnh show nào xem tuyến này trước khi thay đổi, nên không có đường cơ sở để so sánh hay rollback.",
+    "evidence_refs": [
+     "Execute!E143",
+     "Execute!E142",
+     "Execute!E137",
+     "Execute!E136",
+     "Execute!E135",
+     "Execute!E291",
+     "Execute!E290",
+     "Execute!E285"
+    ],
+    "finding_ids": [
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-PRECHECK:step-3286e39704df7757422856ef",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-PRECHECK:step-2610391e72531f47644285f7",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-PRECHECK:step-37d9e71ab075c77741893f15",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-PRECHECK:step-2cfe9605dee9cf28111fb186",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-PRECHECK:step-c99817eb4b0243a5e8325860",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-PRECHECK:step-b31d059434d2c4080202c780",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-PRECHECK:step-51835602b795627a191064bb",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-PRECHECK:step-6a8ebd6b015c4529be402e01",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-PRECHECK:step-98190c27f7bdce7a766fb02c",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-PRECHECK:step-c224566420ba239b4b0d7f39"
+    ],
+    "key": "XCHK-NO-TARGETED-PRECHECK",
+    "level": "WARN",
+    "node": "HLC9206BGW31",
+    "nodes": [
+     "HLC9206BGW31",
+     "HLC9206BGW32"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "HLC9206BGW31: không có lệnh kiểm tra trạng thái tuyến 10.237.118.112/29 trước khi đổi (HLC_CLOUD_APP_VAS_INTRANET)"
+   },
+   {
+    "codes": [
+     "XCHK-NO-TARGETED-POSTCHECK"
+    ],
+    "count": 4,
+    "demo_data": false,
+    "detail": "CR đổi tuyến 10.237.118.88/29 trong VRF HLC_CLOUD_APP_VAS_INTRANET nhưng kiểm tra sau chỉ có các lệnh chung, không lệnh nào xem tuyến này hoặc bảng định tuyến đó.",
+    "evidence_refs": [
+     "Execute!E142",
+     "Execute!E143",
+     "Execute!E290",
+     "Execute!E291"
+    ],
+    "finding_ids": [
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-POSTCHECK:step-2610391e72531f47644285f7",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-POSTCHECK:step-3286e39704df7757422856ef",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-POSTCHECK:step-51835602b795627a191064bb",
+     "xchk:artifact-47616d6c83b8986494192202:XCHK-NO-TARGETED-POSTCHECK:step-b31d059434d2c4080202c780"
+    ],
+    "key": "XCHK-NO-TARGETED-POSTCHECK",
+    "level": "WARN",
+    "node": "HLC9206BGW31",
+    "nodes": [
+     "HLC9206BGW31",
+     "HLC9206BGW32"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "HLC9206BGW31: không có lệnh kiểm tra sau xem tuyến 10.237.118.88/29 (HLC_CLOUD_APP_VAS_INTRANET)"
+   },
+   {
+    "codes": [
+     "PARAMETERS_NOT_PROVIDED"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Không có bảng tham số đầu vào; BO cần xác minh tính áp dụng.",
+    "evidence_refs": [
+     "83947787_VNM.BO.DCN.SW_FW.CIS_JUN.CONFIG CUC_KTTV ON DC.GUIDE.docx::83947787_VNM.BO.DCN.SW_FW.CIS_JUN.CONFIG CUC_KTTV ON DC.GUIDE.docx"
+    ],
+    "finding_ids": [
+     "docs:PARAMETERS_NOT_PROVIDED:649c1a17b9a4"
+    ],
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Nội dung GUIDE cần xác minh"
+   },
+   {
+    "codes": [
+     "ROLLBACK_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "206 lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở Execute!E33); BO cần xác minh phương án chung hoặc ngoại lệ.",
+    "evidence_refs": [
+     "83947711_VNM.BO.DCN.SW_FW.CIS_JUN.CONFIG CUC_KTTV ON DC.xlsx::Execute!E33"
+    ],
+    "finding_ids": [
+     "docs:ROLLBACK_REVIEW:4ed048ef2917"
+    ],
+    "key": "ROLLBACK_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_COVERAGE_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa liên kết chính xác yêu cầu test trong GUIDE với Formtest; cần BO xác minh, chưa kết luận thiếu test.",
+    "evidence_refs": [
+     "83947787_VNM.BO.DCN.SW_FW.CIS_JUN.CONFIG CUC_KTTV ON DC.GUIDE.docx::Table 1!R2C6"
+    ],
+    "finding_ids": [
+     "docs:TEST_COVERAGE_REVIEW:12c4d7487e8d"
+    ],
+    "key": "TEST_COVERAGE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_SCHEMA_UNKNOWN"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa khớp cấu trúc bảng được hỗ trợ",
+    "evidence_refs": [
+     "83947474_VNM.BO.DCN.SW_FW.CIS_JUN.CONFIG CUC_KTTV ON DC.Formtest.xlsx"
+    ],
+    "finding_ids": [
+     "docs:TEST_SCHEMA_UNKNOWN:295d59a765c4"
+    ],
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Chưa đọc được một sheet test"
+   }
+  ],
+  "steps": [
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 4
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "DOCS",
+    "kind": "code",
+    "problems": [
+     "PARAMETERS_NOT_PROVIDED",
+     "ROLLBACK_REVIEW",
+     "TEST_COVERAGE_REVIEW",
+     "TEST_SCHEMA_UNKNOWN"
+    ],
+    "title": "Hồ sơ"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 73,
+     "warn": 38
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "MOP",
+    "kind": "code",
+    "problems": [
+     "SYNTAX_GRAMMAR",
+     "XCHK-ROLLBACK-ASYM",
+     "XCHK-NO-TARGETED-PRECHECK",
+     "XCHK-NO-TARGETED-POSTCHECK"
+    ],
+    "title": "Kịch bản MOP"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "id": "IMPACT",
+    "kind": "code",
+    "problems": [],
+    "title": "Ảnh hưởng & lịch"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "RULES",
+    "kind": "code",
+    "problems": [],
+    "title": "QĐ 1703"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "NOT_RUN"
+    },
+    "id": "AI",
+    "kind": "llm",
+    "problems": [],
+    "title": "Rà soát AI"
+   }
+  ],
+  "version": 1
+ },
+ "parse_id": "0567acd7626a6524d6460532c12536d2a3498c5cd68643e781637d21b8353965"
+}

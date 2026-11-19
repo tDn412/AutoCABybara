@@ -15,6 +15,7 @@ from pathlib import Path
 import httpx
 
 from app.storage.sqlite import sqlite_transaction
+from app.text import msg
 
 GNOC_RETURN = "GNOC_RETURN"
 NETCHAT_NOTIFY = "NETCHAT_NOTIFY"
@@ -76,7 +77,7 @@ class Outbox:
         if row is None or row["status"] == "SENT":
             return row["status"] if row else "MISSING"
         url = os.getenv(URL_ENV[row["kind"]], "").strip()
-        status, error = "NOT_CONFIGURED", f"Chưa cấu hình {URL_ENV[row['kind']]}"
+        status, error = "NOT_CONFIGURED", msg("notify.outbox.not_configured", env=URL_ENV[row['kind']])
         if url:
             try:
                 code = _post(url, json.loads(row["payload"]), os.getenv("AUTOCAB_NOTIFY_TOKEN", "").strip())

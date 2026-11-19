@@ -26,6 +26,7 @@ from app.chat import service as chat_service
 from app.chat import workspace as workspace_chat
 from app.connectors import dcim, dcim_live, netchat, vipa
 from app.llm import gateway
+from app.text import msg
 
 router = APIRouter(tags=["cab-studio-capabilities"])
 
@@ -35,7 +36,7 @@ def _runtime(cr_id: str, request: Request) -> CRRuntime:
     try:
         cr = repo.get_studio_cr(cr_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Không tìm thấy CR.") from exc
+        raise HTTPException(status_code=404, detail=msg("api.common.cr_not_found")) from exc
     return CRRuntime(cr, common._locator(), repo, repo.path)
 
 
@@ -65,7 +66,7 @@ def get_blast_radius(cr_id: str, request: Request):
     rt = _runtime(cr_id, request)
     blast = _guard(lambda: rt.blast)
     if blast is None:
-        raise HTTPException(status_code=409, detail="Chưa có nguồn inventory DCIM/NIMS (AUTOCAB_DCIM_SOURCE=off).")
+        raise HTTPException(status_code=409, detail=msg("api.cab_capabilities.no_dcim_source"))
     return blast
 
 
@@ -87,7 +88,7 @@ def start_scenario_review(cr_id: str, body: ScenarioReviewStart, request: Reques
     """Start the AI review of the given units (all task units when empty); poll GET for results."""
     common._check_post_origin(request)
     if not gateway.settings().configured:
-        raise HTTPException(status_code=503, detail="Chưa cấu hình LLM; kết quả kiểm tra bằng code vẫn dùng được.")
+        raise HTTPException(status_code=503, detail=msg("api.cab_capabilities.llm_not_configured"))
     rt = _runtime(cr_id, request)
     jobs = _guard(scenario_review.start_llm, rt.ctx, rt.inventory, rt.review_cache, body.unit_ids, body.refresh)
     if jobs:
@@ -99,7 +100,7 @@ def start_scenario_review(cr_id: str, body: ScenarioReviewStart, request: Reques
 def chat(cr_id: str, body: ChatRequest, request: Request):
     common._check_post_origin(request)
     if body.messages[-1].role != "user":
-        raise HTTPException(status_code=422, detail="Tin nhắn cuối phải là câu hỏi của người dùng.")
+        raise HTTPException(status_code=422, detail=msg("api.cab_capabilities.last_message_must_be_user"))
     rt = _runtime(cr_id, request)
     _guard(lambda: rt.ctx)
     return chat_service.answer(rt, [m.model_dump() for m in body.messages])
@@ -108,14 +109,14 @@ def chat(cr_id: str, body: ChatRequest, request: Request):
 def _workspace_turn(body: ChatRequest, request: Request):
     common._check_post_origin(request)
     if body.messages[-1].role != "user":
-        raise HTTPException(status_code=422, detail="Tin nhắn cuối phải là câu hỏi của người dùng.")
+        raise HTTPException(status_code=422, detail=msg("api.cab_capabilities.last_message_must_be_user"))
     ws = workspace_chat.Workspace(common._cr_repository(request), common._locator())
     return workspace_chat.stream(ws, [m.model_dump() for m in body.messages], date.today().isoformat())
 
 
 @router.post("/api/chat", response_model=ChatAnswer)
 def workspace_chat_answer(body: ChatRequest, request: Request):
-    """Chat over all CRs, DCIM and QĐ 1703 (trang Tổng quan)."""
+    """Chat over all CRs, DCIM and QD 1703 (Overview page)."""
     return chat_service.final(_workspace_turn(body, request))
 
 
@@ -136,7 +137,7 @@ def mcp_vipa(message: dict[str, Any], request: Request):
     """VIPA demo as an MCP server (JSON-RPC 2.0 over HTTP POST)."""
     common._check_origin(request)
     if not vipa.enabled():
-        raise HTTPException(status_code=503, detail="VIPA demo đang tắt (AUTOCAB_VIPA_SOURCE=off).")
+        raise HTTPException(status_code=503, detail=msg("api.cab_capabilities.vipa_disabled"))
     return mcp.handle(message, "vipa-demo", vipa.TOOLS, vipa.VipaMock(dcim.inventory()).call) or {}
 
 
@@ -162,26 +163,26 @@ COMMAND = re.compile(r"^/autocab\s+(CR_[A-Za-z0-9_]+)\s*(.*)$", re.S)
 
 @router.post("/api/channels/netchat/webhook", response_model=NetChatReply)
 def netchat_webhook(body: NetChatMessage, request: Request, x_netchat_token: str = Header(default="")):
-    """NetChat bot entry point. Disabled (501) until AUTOCAB_NETCHAT_BOT_TOKEN is set; then '/autocab <CR> [câu hỏi]'
+    """NetChat bot entry point. Disabled (501) until AUTOCAB_NETCHAT_BOT_TOKEN is set; then '/autocab <CR> [question]'
     answers with the overview, or with the chat when a question follows."""
     if not netchat.enabled():
-        raise HTTPException(status_code=501, detail="Kênh NetChat chưa được cấu hình (AUTOCAB_NETCHAT_BOT_TOKEN).")
+        raise HTTPException(status_code=501, detail=msg("api.cab_capabilities.netchat_not_configured"))
     if x_netchat_token != os.getenv("AUTOCAB_NETCHAT_BOT_TOKEN", ""):
         raise HTTPException(status_code=401, detail="Sai token bot.")
     match = COMMAND.match(body.text.strip())
     if not match:
-        return {"text": "Cú pháp: /autocab <MÃ_CR> [câu hỏi]"}
+        return {"text": msg("api.cab_capabilities.netchat_syntax")}
     cr_id, question = match.group(1), match.group(2).strip()
     rt = _runtime(cr_id, request)
     if question:
         return {"text": _guard(chat_service.answer, rt, [{"role": "user", "content": question}])["answer"], "cr_id": cr_id}
     o = _guard(rt.overview)
     q = o["qd1703"]["summary"]
-    lines = [f"{cr_id}: {o['title']}", f"Thời gian: {o['facts']['window']}",
-             f"{o['counts']['scenarios']} kịch bản · {o['counts']['units']} đầu việc · {o['counts']['steps']} bước · {o['counts']['nodes']} node",
-             f"QĐ 1703: {q['pass']} đạt · {q['fail']} vi phạm · {q['ask']} cần BO trả lời"]
+    lines = [msg("api.cab_capabilities.overview_title_line", cr_id=cr_id, title=o['title']), msg("api.cab_capabilities.overview_time_line", window=o['facts']['window']),
+             msg("api.cab_capabilities.overview_counts_line", scenarios=o['counts']['scenarios'], units=o['counts']['units'], steps=o['counts']['steps'], nodes=o['counts']['nodes']),
+             msg("api.cab_capabilities.overview_qd1703_line", passed=q['pass'], failed=q['fail'], ask=q['ask'])]
     if o["impact"]:
-        lines += ["Ảnh hưởng: " + w["message"] for w in o["impact"]["warnings"][:3]]
+        lines += [msg("api.cab_capabilities.impact_line_prefix_placeholder", message=w["message"]) for w in o["impact"]["warnings"][:3]]
     return {"text": "\n".join(lines), "cr_id": cr_id}
 
 

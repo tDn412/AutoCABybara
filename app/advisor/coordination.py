@@ -4,6 +4,8 @@ from __future__ import annotations
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
+from app.text import msg
+
 
 class ScheduledCR(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -42,10 +44,10 @@ class OfflineCoordination(BaseModel):
 
 def evaluate_coordination(cr_id, schedule, topology=None):
     if schedule is None:
-        return {'status':'NOT_EVALUABLE','conflicts':[], 'reasons':['Chưa cung cấp lịch và CR liên quan có nguồn.']}
+        return {'status':'NOT_EVALUABLE','conflicts':[], 'reasons':[msg('advisor.coordination.no_schedule_reason')]}
     own=next((r for r in schedule.records if r.cr_id==cr_id),None)
     if own is None:
-        return {'status':'NOT_EVALUABLE','conflicts':[],'reasons':['Lịch chưa có CR đang đánh giá.']}
+        return {'status':'NOT_EVALUABLE','conflicts':[],'reasons':[msg('advisor.coordination.cr_not_in_schedule_reason')]}
     def downstream(record):
         if topology is None:return {}, []
         from app.advisor.topology import analyze_target
@@ -77,5 +79,5 @@ def evaluate_coordination(cr_id, schedule, topology=None):
     return {'status':'COMPLETE' if schedule.coverage_complete else 'PARTIAL',
             'source':schedule.source,'version':schedule.version,'scope':schedule.scope,
             'evaluated_records':len(schedule.records),'conflicts':conflicts,
-            'reasons':[] if schedule.coverage_complete else ['Nguồn lịch chưa xác nhận bao phủ đầy đủ phạm vi.'],
-            'limitations':(['Đối chiếu phụ thuộc có bằng chứng; chồng chéo là nguy cơ cần BO rà soát, không khẳng định gián đoạn.'] if topology else ['Chưa có topology để đối chiếu phụ thuộc dịch vụ.']) + ([] if topology and topology.coverage_complete else ['Chưa xác nhận đầy đủ phạm vi quan hệ topology.'])}
+            'reasons':[] if schedule.coverage_complete else [msg('advisor.coordination.coverage_incomplete_reason')],
+            'limitations':([msg('advisor.coordination.limitation_evidence_bound')] if topology else [msg('advisor.coordination.limitation_no_topology')]) + ([] if topology and topology.coverage_complete else [msg('advisor.coordination.limitation_topology_coverage_incomplete')])}

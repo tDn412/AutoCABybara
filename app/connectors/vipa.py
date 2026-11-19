@@ -1,5 +1,5 @@
 """VIPA (network automation platform) as MCP-style tools. Demo implementation: read-only, outputs are simulated
-from the DCIM inventory and marked MÔ PHỎNG. A real VIPA MCP server can replace it behind the same tool names.
+from the DCIM inventory and marked SIMULATED. A real VIPA MCP server can replace it behind the same tool names.
 
 Only read commands are accepted (show/display/get/ping/traceroute); anything that could change a device is refused
 here, before any connector is involved.
@@ -15,19 +15,20 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.connectors.dcim import Inventory
+from app.text import msg
 
 READ_ONLY = re.compile(r"^(show|display|get|ping|traceroute|tracert)\b", re.I)
-MARK = "[MÔ PHỎNG – VIPA demo, không phải dữ liệu thiết bị thật]"
+MARK = msg("connectors.vipa.simulated_mark")
 
 TOOLS = [
-    {"name": "vipa_get_node_info", "description": "Thông tin node trên VIPA/DCIM: hãng, vai trò, IP quản lý, site, cặp dự phòng, trạng thái kết nối VIPA.",
-     "inputSchema": {"type": "object", "properties": {"node": {"type": "string", "description": "Tên node, ví dụ PDL9103DCS01"}}, "required": ["node"]}},
-    {"name": "vipa_run_show", "description": "Chạy MỘT lệnh đọc (show/display/get/ping) trên node qua VIPA và trả kết quả. Lệnh thay đổi cấu hình bị từ chối.",
-     "inputSchema": {"type": "object", "properties": {"node": {"type": "string"}, "command": {"type": "string", "description": "Lệnh đọc, ví dụ 'show ip route summary'"}},
+    {"name": "vipa_get_node_info", "description": msg("connectors.vipa.tool_node_info_description"),
+     "inputSchema": {"type": "object", "properties": {"node": {"type": "string", "description": msg("connectors.vipa.tool_node_info_node_description")}}, "required": ["node"]}},
+    {"name": "vipa_run_show", "description": msg("connectors.vipa.tool_run_show_description"),
+     "inputSchema": {"type": "object", "properties": {"node": {"type": "string"}, "command": {"type": "string", "description": msg("connectors.vipa.tool_run_show_command_description")}},
                      "required": ["node", "command"]}},
-    {"name": "vipa_get_running_config", "description": "Cấu hình đang chạy của node (có thể lọc theo từ khoá, ví dụ 'route' hoặc 'vlan').",
+    {"name": "vipa_get_running_config", "description": msg("connectors.vipa.tool_running_config_description"),
      "inputSchema": {"type": "object", "properties": {"node": {"type": "string"}, "section": {"type": "string"}}, "required": ["node"]}},
-    {"name": "vipa_get_last_backup", "description": "Thời điểm và kích thước bản backup cấu hình gần nhất của node trên VIPA.",
+    {"name": "vipa_get_last_backup", "description": msg("connectors.vipa.tool_last_backup_description"),
      "inputSchema": {"type": "object", "properties": {"node": {"type": "string"}}, "required": ["node"]}},
 ]
 
@@ -67,11 +68,11 @@ class VipaMock:
         handler = {"vipa_get_node_info": self.node_info, "vipa_run_show": self.run_show,
                    "vipa_get_running_config": self.running_config, "vipa_get_last_backup": self.last_backup}.get(name)
         if handler is None:
-            return {"error": f"Công cụ {name} không tồn tại."}
+            return {"error": msg("connectors.vipa.error_tool_not_found", name=name)}
         node = str(args.get("node", "")).strip()
         device = self._device(node)
         if device is None:
-            return {"error": f"VIPA không quản lý node \"{node}\" (không có trên DCIM/NIMS)."}
+            return {"error": msg("connectors.vipa.error_node_not_managed", node=node)}
         return handler(device, args)
 
     def node_info(self, device: dict, _args: dict) -> dict:
@@ -91,13 +92,13 @@ class VipaMock:
         lines = _config(device, self.inv)
         section = str(args.get("section", "")).strip().lower()
         if section:
-            lines = [line for line in lines if section in line.lower()] or [f"! không có dòng nào chứa '{section}'"]
+            lines = [line for line in lines if section in line.lower()] or [msg("connectors.vipa.no_lines_for_section", section=section)]
         return {"note": MARK, "node": device["name"], "config": "\n".join(lines[:200])}
 
     def run_show(self, device: dict, args: dict) -> dict:
         command = str(args.get("command", "")).strip()
         if not command or "\n" in command or ";" in command or not READ_ONLY.match(command):
-            return {"error": "VIPA demo chỉ cho phép một lệnh đọc (show/display/get/ping/traceroute); lệnh thay đổi cấu hình bị từ chối."}
+            return {"error": msg("connectors.vipa.error_not_read_only")}
         return {"note": MARK, "node": device["name"], "command": command, "output": _show(device, command, self.inv)}
 
 
@@ -154,4 +155,4 @@ def _show(device: dict, command: str, inv: Inventory | None) -> str:
         return "\n".join(_config(device, inv)[:60])
     if c.startswith(("ping", "traceroute", "tracert")):
         return "Success rate is 100 percent (5/5), round-trip min/avg/max = 1/1/2 ms"
-    return f"% Lệnh đọc hợp lệ nhưng VIPA demo chưa có dữ liệu mô phỏng cho \"{command}\"."
+    return msg("connectors.vipa.show_not_simulated", command=command)

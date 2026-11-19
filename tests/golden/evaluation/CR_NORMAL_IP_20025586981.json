@@ -1,0 +1,475 @@
+{
+ "evaluation": {
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "PVN9103CFW08 (FIREWALL)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 0,
+    "questions": 0,
+    "warn": 10
+   },
+   "hint": "APPROVE",
+   "label": "Đề xuất duyệt",
+   "notes": [],
+   "questions": [],
+   "reasons": [
+    "Không có vấn đề chặn từ kiểm tra bằng code."
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  },
+  "problems": [
+   {
+    "codes": [
+     "XCHK-ROLLBACK-ASYM"
+    ],
+    "count": 60,
+    "demo_data": false,
+    "detail": "Không tìm thấy lệnh đảo ngược của `ip route 10.224.70.128/25 port-channel13.703 10.224.71.114 name ERP` trong cột rollback của PVN9103INT01.",
+    "evidence_refs": [
+     "Execute!E161",
+     "Execute!E163",
+     "Execute!E164",
+     "Execute!E165",
+     "Execute!E166",
+     "Execute!E167",
+     "Execute!E168",
+     "Execute!E169"
+    ],
+    "finding_ids": [
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-0f37b0d618c8c83590fabfb9",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-e41f3ed8916873fde7690547",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-e03c77865902a03f8e1c08eb",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-474101fd25aa7f09553c9ae3",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-2b237c1f7e2394123ff3a284",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-f2a09081291984d4651aef92",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-c199b282de3c09c24bedebb8",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-efa5b560764c17303c13f659",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-efb8288c374c8d265ce6191b",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-b72b1939aef6f427274c913b",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-51eebaa36654d809138061dd",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-2f8717e24da62040c5ca8314",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-3d6af7b1e83a13d470f69740",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-aebd5823eb6ee584f775bcdb",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-3987ba1b271918ce8f5298da",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-aa9d786a74a9bb4d17fe8101",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-fbb66d7cbe2bedef91d3058c",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-9bd2d860e65e2ae1c9aff7d7",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-e843feafea15cef9c2416e56",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-ROLLBACK-ASYM:step-cc745070db0d0606c3bb6b6a"
+    ],
+    "key": "XCHK-ROLLBACK-ASYM",
+    "level": "WARN",
+    "node": "PVN9103INT01",
+    "nodes": [
+     "PVN9103INT01",
+     "PVN9103INT02",
+     "PVN9105VAS01",
+     "PVN9105VAS02"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "PVN9103INT01: lệnh `ip route 10.224.70.128/25 port-channel13.703 10.224.71.114 n` chưa có lệnh hoàn tác tương ứng trong rollback"
+   },
+   {
+    "codes": [
+     "XCHK-NO-TARGETED-PRECHECK"
+    ],
+    "count": 50,
+    "demo_data": false,
+    "detail": "CR đổi tuyến 10.207.128.0/27 (VRF VRF_IDC_VCM_INTRANET) nhưng không có lệnh show nào xem tuyến này trước khi thay đổi, nên không có đường cơ sở để so sánh hay rollback.",
+    "evidence_refs": [
+     "Execute!E170",
+     "Execute!E167",
+     "Execute!E168",
+     "Execute!E169",
+     "Execute!E166",
+     "Execute!E172",
+     "Execute!E171",
+     "Execute!E173"
+    ],
+    "finding_ids": [
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-efb8288c374c8d265ce6191b",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-f2a09081291984d4651aef92",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-c199b282de3c09c24bedebb8",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-efa5b560764c17303c13f659",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-2b237c1f7e2394123ff3a284",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-51eebaa36654d809138061dd",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-b72b1939aef6f427274c913b",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-2f8717e24da62040c5ca8314",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-0f37b0d618c8c83590fabfb9",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-e03c77865902a03f8e1c08eb",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-474101fd25aa7f09553c9ae3",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-e41f3ed8916873fde7690547",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-2c38f29c4591f6fe6167eee9",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-de6e263a5138c49f4e69ef38",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-738b35345d15d675806546a0",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-114ab4387ed6fb9b4c485499",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-2a7fa8b417b8390578ad0c7e",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-cc745070db0d0606c3bb6b6a",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-e889cb1323aa646354ed5862",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-PRECHECK:step-bd2568b977d73e775450c014"
+    ],
+    "key": "XCHK-NO-TARGETED-PRECHECK",
+    "level": "WARN",
+    "node": "PVN9103INT01",
+    "nodes": [
+     "PVN9103INT01",
+     "PVN9103INT02",
+     "PVN9105VAS01",
+     "PVN9105VAS02"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "PVN9103INT01: không có lệnh kiểm tra trạng thái tuyến 10.207.128.0/27 trước khi đổi (VRF_IDC_VCM_INTRANET)"
+   },
+   {
+    "codes": [
+     "SYNTAX_GRAMMAR"
+    ],
+    "count": 14,
+    "demo_data": false,
+    "detail": "Verify that interface is explicitly configured before issuing shutdown.",
+    "evidence_refs": [
+     "step-72ea99e066d249a1d49ad069",
+     "step-6ac6deba4219ffd4f2e59ae5",
+     "step-abee28f613098ccb0d92c0e7",
+     "step-d9431e645482a6ee6029ac26",
+     "step-e46ca076f189660f3b8507e4",
+     "step-719c20368aaf9ed55e248bed",
+     "step-1f4b01b556e83317927c62e1",
+     "step-e892434570bcd93479f09140"
+    ],
+    "finding_ids": [
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-62",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-72",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-81",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-120",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-130",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-139",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-180",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-190",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-196",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-203",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-247",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-257",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-263",
+     "lint:artifact-0c240eb954e196d22fea47d4:SYNTAX-CLI-NET-270"
+    ],
+    "key": "SYNTAX_GRAMMAR",
+    "level": "WARN",
+    "node": "PVN9105VAS01",
+    "nodes": [
+     "PVN9103INT01",
+     "PVN9103INT02",
+     "PVN9105VAS01",
+     "PVN9105VAS02"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Standalone 'shutdown' or 'no shutdown' command detected without explicit interface context."
+   },
+   {
+    "codes": [
+     "MOP_NODE_SCOPE_REVIEW"
+    ],
+    "count": 2,
+    "demo_data": false,
+    "detail": "PDL9103DCS01: node có 26 bước lệnh nhưng không có trong danh sách node khai báo (Affected Nodes).",
+    "evidence_refs": [
+     "174329739_VNM.BO.INTRANET.SW_FW.CIS_FTG.CONFIG TENANT IDC_VCM.xlsx::Check Before Change!E9"
+    ],
+    "finding_ids": [
+     "docs:MOP_NODE_SCOPE_REVIEW:68672a0869c5",
+     "docs:MOP_NODE_SCOPE_REVIEW:ca9e7e4d006d"
+    ],
+    "key": "MOP_NODE_SCOPE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "XCHK-NO-TARGETED-POSTCHECK"
+    ],
+    "count": 2,
+    "demo_data": false,
+    "detail": "CR đổi tuyến 10.224.70.128/25 trong bảng định tuyến mặc định nhưng kiểm tra sau chỉ có các lệnh chung, không lệnh nào xem tuyến này hoặc bảng định tuyến đó.",
+    "evidence_refs": [
+     "Execute!E157",
+     "Execute!E240"
+    ],
+    "finding_ids": [
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-POSTCHECK:step-2c38f29c4591f6fe6167eee9",
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-TARGETED-POSTCHECK:step-cc9720f5cd417768bb6a09c7"
+    ],
+    "key": "XCHK-NO-TARGETED-POSTCHECK",
+    "level": "WARN",
+    "node": "PVN9103INT01",
+    "nodes": [
+     "PVN9103INT01",
+     "PVN9103INT02"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "PVN9103INT01: không có lệnh kiểm tra sau xem tuyến 10.224.70.128/25 (default)"
+   },
+   {
+    "codes": [
+     "PARAMETERS_NOT_PROVIDED"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Không có bảng tham số đầu vào; BO cần xác minh tính áp dụng.",
+    "evidence_refs": [
+     "174329827_VNM.BO.INTRANET.SW_FW.CIS_FTG.CONFIG TENANT IDC_VCM.GUIDE.docx::174329827_VNM.BO.INTRANET.SW_FW.CIS_FTG.CONFIG TENANT IDC_VCM.GUIDE.docx"
+    ],
+    "finding_ids": [
+     "docs:PARAMETERS_NOT_PROVIDED:4ce2c56b7c86"
+    ],
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Nội dung GUIDE cần xác minh"
+   },
+   {
+    "codes": [
+     "ROLLBACK_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "198 lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở Execute!E14); BO cần xác minh phương án chung hoặc ngoại lệ.",
+    "evidence_refs": [
+     "174329739_VNM.BO.INTRANET.SW_FW.CIS_FTG.CONFIG TENANT IDC_VCM.xlsx::Execute!E14"
+    ],
+    "finding_ids": [
+     "docs:ROLLBACK_REVIEW:7ebd3f995899"
+    ],
+    "key": "ROLLBACK_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_COVERAGE_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa liên kết chính xác yêu cầu test trong GUIDE với Formtest; cần BO xác minh, chưa kết luận thiếu test.",
+    "evidence_refs": [
+     "174329827_VNM.BO.INTRANET.SW_FW.CIS_FTG.CONFIG TENANT IDC_VCM.GUIDE.docx::Table 1!R2C6"
+    ],
+    "finding_ids": [
+     "docs:TEST_COVERAGE_REVIEW:ab65f04069ba"
+    ],
+    "key": "TEST_COVERAGE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_SCHEMA_UNKNOWN"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa khớp cấu trúc bảng được hỗ trợ",
+    "evidence_refs": [
+     "174329562_VNM.BO.INTRANET.SW_FW.CIS_FTG.CONFIG TENANT IDC_VCM.Formtest.xlsx"
+    ],
+    "finding_ids": [
+     "docs:TEST_SCHEMA_UNKNOWN:ad1fe87d5515"
+    ],
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Chưa đọc được một sheet test"
+   },
+   {
+    "codes": [
+     "XCHK-NO-CHECKS"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Node PVN9103CFW08 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+    "evidence_refs": [
+     "PVN9103CFW08"
+    ],
+    "finding_ids": [
+     "xchk:artifact-0c240eb954e196d22fea47d4:XCHK-NO-CHECKS:b2770b006e"
+    ],
+    "key": "XCHK-NO-CHECKS",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "PVN9103CFW08 thiếu health-check trước và health-check sau"
+   }
+  ],
+  "steps": [
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 6
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "DOCS",
+    "kind": "code",
+    "problems": [
+     "MOP_NODE_SCOPE_REVIEW",
+     "PARAMETERS_NOT_PROVIDED",
+     "ROLLBACK_REVIEW",
+     "TEST_COVERAGE_REVIEW",
+     "TEST_SCHEMA_UNKNOWN"
+    ],
+    "title": "Hồ sơ"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 41,
+     "warn": 127
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "MOP",
+    "kind": "code",
+    "problems": [
+     "XCHK-ROLLBACK-ASYM",
+     "XCHK-NO-TARGETED-PRECHECK",
+     "SYNTAX_GRAMMAR",
+     "XCHK-NO-TARGETED-POSTCHECK",
+     "XCHK-NO-CHECKS"
+    ],
+    "title": "Kịch bản MOP"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "id": "IMPACT",
+    "kind": "code",
+    "problems": [],
+    "title": "Ảnh hưởng & lịch"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "RULES",
+    "kind": "code",
+    "problems": [],
+    "title": "QĐ 1703"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "NOT_RUN"
+    },
+    "id": "AI",
+    "kind": "llm",
+    "problems": [],
+    "title": "Rà soát AI"
+   }
+  ],
+  "version": 1
+ },
+ "parse_id": "bad7ae75afe3a57a7b4062badb73610ab7009c63221e1238200d02cf343d753f"
+}

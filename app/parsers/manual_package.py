@@ -8,6 +8,7 @@ from app.parsers.manual_contract import (
     VERSION, PARSER_VERSION, TemplateError, known, normalize, parse_guide,
     parse_tables, text, value_state, workbook, mop_version,
 )
+from app.text import msg
 
 
 def issue(code, source, detail, severity="MEDIUM"):
@@ -80,12 +81,12 @@ def parse_document(path, purpose, occurrence_namespace=None):
         findings.extend({"code": f["code"], "source": f.get("source", ""), "detail": f["detail"], "severity": f["severity"]} for f in mop["findings"])
         for step in mop["steps"]:
             if step["phase"] == "unknown":
-                findings.append(issue("UNKNOWN_PHASE", step["source"], "Chưa xác định giai đoạn của bước lệnh."))
+                findings.append(issue("UNKNOWN_PHASE", step["source"], msg("parsers.manual_package.unknown_phase")))
         if not mop["steps"]:
-            findings.append(issue("EMPTY_MOP", path.name, "MOP không có bước lệnh."))
+            findings.append(issue("EMPTY_MOP", path.name, msg("parsers.manual_package.empty_mop")))
             document["extraction_status"] = "PARTIAL"
         if not mop["nodes"]:
-            findings.append(issue("MISSING_NODES", path.name, "Chưa có node đích cụ thể."))
+            findings.append(issue("MISSING_NODES", path.name, msg("parsers.manual_package.missing_nodes")))
         # Completeness is separate from being able to decode every worksheet.
         for section in document["sections"]:
             if normalize(section["sheet"]) not in {"mop info", "change executors"}:
@@ -94,15 +95,15 @@ def parse_document(path, purpose, occurrence_namespace=None):
             for record in section["records"]:
                 for field in record:
                     if normalize(field["field"]) in required_labels and not known(field["value"]):
-                        findings.append(issue("INCOMPLETE_MOP_FIELD", field["source"], field["field"] + ": chưa có giá trị cụ thể."))
+                        findings.append(issue("INCOMPLETE_MOP_FIELD", field["source"], msg("parsers.manual_package.incomplete_mop_field", field=field["field"])))
     elif purpose == "GUIDE":
         guide = parse_guide(content)
         if not guide.pop("recognized"):
-            raise TemplateError("Chưa nhận diện cấu trúc GUIDE.")
+            raise TemplateError(msg("parsers.manual_package.guide_unrecognized"))
         document.update(guide)
         if not document["parameters"] and not any(f["value"] for f in document["guide_fields"]):
             document["extraction_status"] = "PARTIAL"
-            findings.append(issue("EMPTY_GUIDE", path.name, "GUIDE chỉ có tiêu đề, chưa có dữ liệu."))
+            findings.append(issue("EMPTY_GUIDE", path.name, msg("parsers.manual_package.empty_guide")))
         for record in document["parameters"]:
             if record["missing_fields"]:
                 findings.append(issue("INCOMPLETE_PARAMETER", record["source_refs"].get("parameter", path.name), ", ".join(record["missing_fields"])))
@@ -110,25 +111,25 @@ def parse_document(path, purpose, occurrence_namespace=None):
             if field["state"] != "EXTRACTED":
                 findings.append(issue("GUIDE_FIELD_REVIEW", "; ".join(field["source_refs"]) or path.name, field["label"] + ": " + field["state"]))
         if not document["parameters"]:
-            findings.append(issue("PARAMETERS_NOT_PROVIDED", path.name, "Không có bảng tham số đầu vào; BO cần xác minh tính áp dụng."))
+            findings.append(issue("PARAMETERS_NOT_PROVIDED", path.name, msg("parsers.manual_package.parameters_not_provided")))
     elif purpose in {"CHECKLIST", "FORM_TEST"}:
         parsed = parse_tables(content)
         if parsed["purpose"] != purpose:
-            raise TemplateError("Loại tài liệu không khớp cấu trúc bảng.")
+            raise TemplateError(msg("parsers.manual_package.purpose_mismatch"))
         document.update(parsed)
         for record in document["records"]:
             record.update(uid="test-" + stable_uid(uid, record["source"]), artifact_uid=uid, origin="FILE")
             if record["missing_fields"]:
                 findings.append(issue("INCOMPLETE_RECORD", record["source"], ", ".join(record["missing_fields"])))
             if record["status"] == "NOT_RUN":
-                findings.append(issue("TEST_NOT_RUN", record["actual_source"], "Chưa có kết quả thực tế; đây là kế hoạch kiểm tra.", "INFO"))
+                findings.append(issue("TEST_NOT_RUN", record["actual_source"], msg("parsers.manual_package.test_not_run"), "INFO"))
         if not document["records"] or document["warnings"]:
             document["extraction_status"] = "PARTIAL"
         if not document["records"]:
-            findings.append(issue("EMPTY_TABLE", path.name, "Bảng không có dòng dữ liệu."))
+            findings.append(issue("EMPTY_TABLE", path.name, msg("parsers.manual_package.empty_table")))
         findings.extend(issue("SHEET_NOT_PARSED", path.name, warning) for warning in document["warnings"])
     else:
-        raise TemplateError("Chưa có parser cho loại tài liệu này.")
+        raise TemplateError(msg("parsers.manual_package.no_parser_for_purpose"))
     document["content_status"] = "INCOMPLETE" if any(f["severity"] != "INFO" and f["code"] != "ACTION_RULE_INFERRED" for f in findings) else "REQUIRES_REVIEW"
     return document
 
@@ -183,19 +184,19 @@ def reconcile(documents):
                 if known(device):
                     for token in device.splitlines():
                         if normalize(token) not in node_keys:
-                            add("DEVICE_SCOPE_REVIEW", parameter["source_refs"].get("device", ""), f"Thiết bị {token} chưa khớp node MOP; cần BO xác minh tên/IP.")
+                            add("DEVICE_SCOPE_REVIEW", parameter["source_refs"].get("device", ""), msg("parsers.manual_package.device_scope_review", token=token))
                 if not known(parameter.get("value")):
-                    add("UNRESOLVED_PARAMETER", parameter["source_refs"].get("value", ""), "Tham số chưa có giá trị cụ thể.")
+                    add("UNRESOLVED_PARAMETER", parameter["source_refs"].get("value", ""), msg("parsers.manual_package.unresolved_parameter_value"))
             tests = [r for other in documents if other["purpose"] == "FORM_TEST" for r in other.get("records", [])]
             for field in doc["guide_fields"]:
                 if field["label"] == "Test case" and field["state"] == "EXTRACTED":
                     labels = {normalize(r.get(key)) for r in tests for key in ("case", "system", "service") if known(r.get(key))}
                     if normalize(field["value"]) not in labels:
-                        add("TEST_COVERAGE_REVIEW", "; ".join(field["source_refs"]), "Chưa liên kết chính xác yêu cầu test trong GUIDE với Formtest; cần BO xác minh, chưa kết luận thiếu test.")
+                        add("TEST_COVERAGE_REVIEW", "; ".join(field["source_refs"]), msg("parsers.manual_package.test_coverage_review"))
         if doc["purpose"] == "CHECKLIST":
             for row in doc["records"]:
                 if known(row.get("node")) and normalize(row["node"]) not in node_keys:
-                    add("CHECKLIST_SCOPE_REVIEW", row["source_refs"]["node"], f"{row['node']}: chưa khớp node MOP; có thể là máy kiểm tra ngoài phạm vi tác động.")
+                    add("CHECKLIST_SCOPE_REVIEW", row["source_refs"]["node"], msg("parsers.manual_package.checklist_scope_review", node=row["node"]))
         if "mop" in doc:
             declared = {normalize(value) for node in doc["mop"]["declared_nodes"] for value in (node["name"], node.get("ip", "")) if value}
             # one finding per undeclared node (named, first cell, step count) instead of one per step
@@ -204,14 +205,14 @@ def reconcile(documents):
                 if step["field_states"]["node"] == "EXTRACTED" and normalize(step["node"]) not in declared and normalize(step.get("ip")) not in declared:
                     undeclared.setdefault(step["node"], []).append(step["source"])
                 if value_state(step["command"]) == "PLACEHOLDER":
-                    add("UNRESOLVED_PARAMETER", step["source"], "Lệnh còn tham số hoặc nội dung mẫu chưa điền.")
+                    add("UNRESOLVED_PARAMETER", step["source"], msg("parsers.manual_package.unresolved_parameter_command"))
             for node, sources in undeclared.items():
                 add("MOP_NODE_SCOPE_REVIEW", sources[0],
-                    f"{node}: node có {len(sources)} bước lệnh nhưng không có trong danh sách node khai báo (Affected Nodes).")
+                    msg("parsers.manual_package.mop_node_scope_review", node=node, count=len(sources)))
             # one finding per MOP: the per-node rollback check (crosscheck XCHK-ROLLBACK-*) says which change is not undone
             missing = [pair["source_ref"] for pair in command_pairs(doc["mop"])
                        if pair["phase"] == "EXECUTE" and known(pair["command"]) and not known(pair.get("rollback_command"))]
             if missing:
                 add("ROLLBACK_REVIEW", missing[0],
-                    f"{len(missing)} lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở {missing[0]}); BO cần xác minh phương án chung hoặc ngoại lệ.")
+                    msg("parsers.manual_package.rollback_review", count=len(missing), first=missing[0]))
     return findings

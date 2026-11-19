@@ -1,7 +1,7 @@
-"""Unified CAB workflow router — M4 deliverable.
+"""Unified CAB workflow router - M4 deliverable.
 
 This router exposes the merged BO + AutoCAB pipeline as a cohesive API:
-  intake/upload → snapshot → advisory job → results
+  intake/upload -> snapshot -> advisory job -> results
 
 It replaces:
   - CAB Studio's self-HTTP calls to the Advisor via autocab_adapter.py

@@ -17,31 +17,33 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.storage.sqlite import sqlite_transaction
+from app.text import msg
 
 CHOICES = ("REQUIRED", "NOT_APPLICABLE", "CONTEXTUAL")
-CHOICE_LABEL = {"REQUIRED": "Bắt buộc", "NOT_APPLICABLE": "Không áp dụng", "CONTEXTUAL": "Tùy trường hợp"}
+CHOICE_LABEL = {"REQUIRED": msg("advisor.criteria.choice_required"), "NOT_APPLICABLE": msg("advisor.criteria.choice_not_applicable"),
+                "CONTEXTUAL": msg("advisor.criteria.choice_contextual")}
 MIN_VOTES = int(os.getenv("AUTOCAB_CRITERIA_MIN_VOTES", "5"))       # distinct CRs behind the leading answer
 MIN_CONFIDENCE = float(os.getenv("AUTOCAB_CRITERIA_MIN_CONFIDENCE", "0.6"))
 AUDIT_EVERY = 10                                                      # a settled NOT_APPLICABLE resurfaces for ~1 in N CRs as a drift check
 
-# (id, category, canonical statement) — the controlled vocabulary. New criteria proposed by the model join it as PROPOSED.
+# (id, category, canonical statement) - the controlled vocabulary. New criteria proposed by the model join it as PROPOSED.
 SEED = [
-    ("crit-rollback-post-check", "MISSING_ROLLBACK", "Rollback phải có bước kiểm tra sau để xác nhận trạng thái cũ đã được khôi phục."),
-    ("crit-rollback-symmetric", "MISSING_ROLLBACK", "Mỗi lệnh thay đổi phải có lệnh hoàn tác tương ứng trong rollback, đủ và đúng giá trị."),
-    ("crit-rollback-order", "MISSING_ROLLBACK", "Thứ tự rollback giữa các node phải được nêu rõ để rollback một phần không gây lặp đường hay đứt dịch vụ."),
-    ("crit-check-measurable", "INCOMPLETE_DOCS", "Kết quả mong muốn của bước kiểm tra phải đo được (giá trị/ngưỡng cụ thể), không chỉ ghi chung chung như 'thành công'."),
-    ("crit-kpi-per-node", "INCOMPLETE_DOCS", "Kiểm tra KPI (CPU/MEM/băng thông/delay/lỗi gói) phải gắn với node chịu tác động, có ngưỡng và người thực hiện."),
-    ("crit-blast-radius", "UNCLEAR_IMPACT", "Hồ sơ phải mô tả bán kính ảnh hưởng và luồng lưu lượng trong lúc CR đang thực hiện dở dang."),
-    ("crit-pair-sequence", "UNCLEAR_IMPACT", "Với node thuộc cặp dự phòng, phải thay đổi tuần tự từng node và có kiểm tra giữa hai node."),
-    ("crit-test-proves-change", "INCOMPLETE_DOCS", "Ca test dịch vụ phải chứng minh đối tượng đã thay đổi hoạt động đúng (ping/traceroute/test dịch vụ tới đích đã đổi)."),
-    ("crit-pre-check-baseline", "INCOMPLETE_DOCS", "Trước khi thay đổi phải đọc trạng thái hiện tại của đối tượng sẽ đổi để có đường cơ sở."),
-    ("crit-post-check-targeted", "INCOMPLETE_DOCS", "Kiểm tra sau phải xem đúng đối tượng, bảng định tuyến/VRF đã thay đổi."),
-    ("crit-health-check-all-nodes", "INCOMPLETE_DOCS", "Mỗi node bị tác động phải có health-check trước và sau trong sheet Check."),
-    ("crit-personnel-filled", "INCOMPLETE_DOCS", "Danh sách nhân sự thực hiện và kiểm tra chéo phải được điền đầy đủ."),
-    ("crit-no-manual-in-config", "INCOMPLETE_DOCS", "Bước thủ công hoặc vật lý phải có mô tả, kết quả kiểm chứng và rollback; không chen ghi chú vào MOP cấu hình."),
-    ("crit-title-matches-action", "UNCLEAR_IMPACT", "Tiêu đề và mô tả CR phải phản ánh đúng hành động thực tế (thêm/xoá/thay thế tuyến) và mức ảnh hưởng dịch vụ."),
-    ("crit-make-before-break", "UNCLEAR_IMPACT", "Khi thay thế tuyến phải thêm tuyến mới trước rồi mới xoá tuyến cũ để không có khoảnh khắc mất đường."),
-    ("crit-service-impact-commands", "DANGEROUS_COMMAND", "Lệnh có thể làm gián đoạn dịch vụ phải thực hiện đúng khung giờ, có cô lập và có phương án dự phòng."),
+    ("crit-rollback-post-check", "MISSING_ROLLBACK", msg("advisor.criteria.seed_rollback_post_check")),
+    ("crit-rollback-symmetric", "MISSING_ROLLBACK", msg("advisor.criteria.seed_rollback_symmetric")),
+    ("crit-rollback-order", "MISSING_ROLLBACK", msg("advisor.criteria.seed_rollback_order")),
+    ("crit-check-measurable", "INCOMPLETE_DOCS", msg("advisor.criteria.seed_check_measurable")),
+    ("crit-kpi-per-node", "INCOMPLETE_DOCS", msg("advisor.criteria.seed_kpi_per_node")),
+    ("crit-blast-radius", "UNCLEAR_IMPACT", msg("advisor.criteria.seed_blast_radius")),
+    ("crit-pair-sequence", "UNCLEAR_IMPACT", msg("advisor.criteria.seed_pair_sequence")),
+    ("crit-test-proves-change", "INCOMPLETE_DOCS", msg("advisor.criteria.seed_test_proves_change")),
+    ("crit-pre-check-baseline", "INCOMPLETE_DOCS", msg("advisor.criteria.seed_pre_check_baseline")),
+    ("crit-post-check-targeted", "INCOMPLETE_DOCS", msg("advisor.criteria.seed_post_check_targeted")),
+    ("crit-health-check-all-nodes", "INCOMPLETE_DOCS", msg("advisor.criteria.seed_health_check_all_nodes")),
+    ("crit-personnel-filled", "INCOMPLETE_DOCS", msg("advisor.criteria.seed_personnel_filled")),
+    ("crit-no-manual-in-config", "INCOMPLETE_DOCS", msg("advisor.criteria.seed_no_manual_in_config")),
+    ("crit-title-matches-action", "UNCLEAR_IMPACT", msg("advisor.criteria.seed_title_matches_action")),
+    ("crit-make-before-break", "UNCLEAR_IMPACT", msg("advisor.criteria.seed_make_before_break")),
+    ("crit-service-impact-commands", "DANGEROUS_COMMAND", msg("advisor.criteria.seed_service_impact_commands")),
 ]
 
 # Deterministic findings that BO can also vote on (non-blocking ones only; blocking rules can never be settled away).
@@ -186,7 +188,7 @@ def canonicalize(issues: list[dict], store: CriteriaStore, *, chat=None, log=Non
 
     if chat and issues:
         listing = "\n".join(f"- {c['id']}: {c['statement']}" for c in catalog)
-        findings = "\n".join(f"{i}. {x['title']} — {x.get('detail', '')[:220]}" for i, x in enumerate(issues))
+        findings = "\n".join(f"{i}. {x['title']} \u2014 {x.get('detail', '')[:220]}" for i, x in enumerate(issues))
         try:
             raw = json.loads(chat(CANON_SYSTEM, f"CATALOG:\n{listing}\n\nFINDINGS:\n{findings}"))
             for item in raw.get("mapping", []):
@@ -203,7 +205,7 @@ def canonicalize(issues: list[dict], store: CriteriaStore, *, chat=None, log=Non
                     result[i] = store.propose(str(item["new_statement"]), str(item.get("category", "OTHER")))
         except Exception as error:  # noqa: BLE001 - the lexical fallback keeps the review going
             if log:
-                log("WARN", "AI_CRITERIA_FALLBACK", f"Không ép được về tiêu chí chuẩn bằng LLM ({type(error).__name__}); dùng so khớp từ khoá", None)
+                log("WARN", "AI_CRITERIA_FALLBACK", msg("advisor.criteria.canonicalize_fallback_log", error_type=type(error).__name__), None)
     for i, issue in enumerate(issues):
         if result[i] is None:
             result[i] = lexical(issue) or store.propose(re.sub(r"\b\w*\d\w*\b", "", issue["title"]).strip() or issue["title"], issue.get("category", "OTHER"))

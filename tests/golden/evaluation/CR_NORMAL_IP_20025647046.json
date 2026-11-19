@@ -1,0 +1,319 @@
+{
+ "evaluation": {
+  "conclusion": {
+   "chair": {
+    "basis": [],
+    "label": "Lãnh đạo Phòng BO chủ trì",
+    "level": "LANH_DAO_PHONG",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "không có node thuộc nhóm phải mời Ban Giám đốc",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 1,
+    "questions": 0,
+    "warn": 6
+   },
+   "hint": "CONFIRM",
+   "label": "Cần BO xác nhận",
+   "notes": [],
+   "questions": [],
+   "reasons": [
+    "Chồng chéo với CR_NORMAL_IP_20025640213 (dữ liệu giả lập, cần xác minh)"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  },
+  "problems": [
+   {
+    "codes": [
+     "SCHEDULE_OVERLAP"
+    ],
+    "count": 1,
+    "demo_data": true,
+    "detail": "Trùng thời gian và thiết bị/dịch vụ: Kết nối MYTEL – Intranet, SMPP Viettel SMSC ↔ Natcom",
+    "evidence_refs": [
+     "GNOC:CR_NORMAL_IP_20025647046:start_at",
+     "GNOC:CR_NORMAL_IP_20025647046:end_at",
+     "GNOC:CR_NORMAL_IP_20025647046:nodes",
+     "GNOC:CR_NORMAL_IP_20025640213:start_at",
+     "GNOC:CR_NORMAL_IP_20025640213:end_at",
+     "GNOC:CR_NORMAL_IP_20025640213:nodes",
+     "DCIM:PDL9103VRT01",
+     "DCIM:link:PDL9103VRT01->svc_vpn_partner"
+    ],
+    "finding_ids": [
+     "coordination:CR_NORMAL_IP_20025640213"
+    ],
+    "key": "OVERLAP:CR_NORMAL_IP_20025640213",
+    "level": "BLOCK",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "IMPACT"
+    ],
+    "title": "Chồng chéo với CR_NORMAL_IP_20025640213"
+   },
+   {
+    "codes": [
+     "AMBIGUOUS_EXPECTED"
+    ],
+    "count": 4,
+    "demo_data": false,
+    "detail": "Điều kiện '> 1200000000' chưa đủ để tự động kết luận.",
+    "evidence_refs": [
+     "Check Before Change!E11",
+     "Check After Change!E11",
+     "Check Before Change!E15",
+     "Check After Change!E15"
+    ],
+    "finding_ids": [
+     "bo:artifact-ec00def7c4afd7fb1fbb4990:AMBIGUOUS_EXPECTED-7",
+     "bo:artifact-ec00def7c4afd7fb1fbb4990:AMBIGUOUS_EXPECTED-42",
+     "bo:artifact-ec00def7c4afd7fb1fbb4990:AMBIGUOUS_EXPECTED-12",
+     "bo:artifact-ec00def7c4afd7fb1fbb4990:AMBIGUOUS_EXPECTED-47"
+    ],
+    "key": "AMBIGUOUS_EXPECTED",
+    "level": "WARN",
+    "node": "PDL9103VRT01_ASR1001_OLD",
+    "nodes": [
+     "PDL9103VRT01_ASR1001_OLD",
+     "PDL9103VRT02_ASR1001_OLD"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Ngưỡng chưa có tên chỉ số hoặc đơn vị"
+   },
+   {
+    "codes": [
+     "PARAMETERS_NOT_PROVIDED"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Không có bảng tham số đầu vào; BO cần xác minh tính áp dụng.",
+    "evidence_refs": [
+     "94414956_VNM.BO.DCN_Intranet.CSW_ASW.CIS.Add route static for Router VPN_GUIDE.DOCX::94414956_VNM.BO.DCN_Intranet.CSW_ASW.CIS.Add route static for Router VPN_GUIDE.DOCX"
+    ],
+    "finding_ids": [
+     "docs:PARAMETERS_NOT_PROVIDED:b81a0c4b2187"
+    ],
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Nội dung GUIDE cần xác minh"
+   },
+   {
+    "codes": [
+     "ROLLBACK_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "8 lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở Execute!E16); BO cần xác minh phương án chung hoặc ngoại lệ.",
+    "evidence_refs": [
+     "94414285_0_3799086_Add route to SMPP.xlsx::Execute!E16"
+    ],
+    "finding_ids": [
+     "docs:ROLLBACK_REVIEW:cd3f6a5df05d"
+    ],
+    "key": "ROLLBACK_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_COVERAGE_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa liên kết chính xác yêu cầu test trong GUIDE với Formtest; cần BO xác minh, chưa kết luận thiếu test.",
+    "evidence_refs": [
+     "94414956_VNM.BO.DCN_Intranet.CSW_ASW.CIS.Add route static for Router VPN_GUIDE.DOCX::Table 2!R2C6"
+    ],
+    "finding_ids": [
+     "docs:TEST_COVERAGE_REVIEW:e515bc1abe4e"
+    ],
+    "key": "TEST_COVERAGE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "MISSING_TEST"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa có file test trong thư mục CR.",
+    "evidence_refs": [
+     "Hồ sơ CR"
+    ],
+    "finding_ids": [
+     "docs:MISSING_TEST:ab72c5aaca9d"
+    ],
+    "key": "MISSING_TEST",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Thiếu file test"
+   },
+   {
+    "codes": [
+     "BRIEF_WHY_DIRECTIVE_ONLY"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Theo chỉ đạo của lãnh đạo phòng",
+    "evidence_refs": [
+     "GNOC:mô tả/why"
+    ],
+    "finding_ids": [
+     "docs:BRIEF_WHY_DIRECTIVE_ONLY:2508caa8d6a8"
+    ],
+    "key": "BRIEF_WHY_DIRECTIVE_ONLY",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Lý do chỉ nêu chỉ đạo/yêu cầu, chưa có lý do kỹ thuật hay nghiệp vụ."
+   }
+  ],
+  "steps": [
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "DOCS",
+    "kind": "code",
+    "problems": [
+     "PARAMETERS_NOT_PROVIDED",
+     "ROLLBACK_REVIEW",
+     "TEST_COVERAGE_REVIEW",
+     "MISSING_TEST",
+     "BRIEF_WHY_DIRECTIVE_ONLY"
+    ],
+    "title": "Hồ sơ"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 4,
+     "warn": 4
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "MOP",
+    "kind": "code",
+    "problems": [
+     "AMBIGUOUS_EXPECTED"
+    ],
+    "title": "Kịch bản MOP"
+   },
+   {
+    "counts": {
+     "block": 1,
+     "info": 2,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "id": "IMPACT",
+    "kind": "code",
+    "problems": [
+     "OVERLAP:CR_NORMAL_IP_20025640213"
+    ],
+    "title": "Ảnh hưởng & lịch"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "RULES",
+    "kind": "code",
+    "problems": [],
+    "title": "QĐ 1703"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "NOT_RUN"
+    },
+    "id": "AI",
+    "kind": "llm",
+    "problems": [],
+    "title": "Rà soát AI"
+   }
+  ],
+  "version": 1
+ },
+ "parse_id": "ad22ca3f7c29ef9b1f241aeb5f3633fd6311e7bb6611d4922609b714043b56ca"
+}

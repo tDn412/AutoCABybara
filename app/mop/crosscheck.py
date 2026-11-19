@@ -10,11 +10,12 @@ import re
 from dataclasses import dataclass
 
 from app.mop.command_risk import CONTEXT, READ_ONLY, classify as risk_class
+from app.text import msg, term
 
 IPV4 = r"\d{1,3}(?:\.\d{1,3}){3}"
 _STANZA = re.compile(r"^(configure|conf\b|config\b|end$|exit$|quit$|copy\b|write\b|save\b|set\b|next$|system-view|return$|vrf context|terminal)", re.I)
 _ROUTE = re.compile(rf"^(no\s+)?ip\s+route\s+(?:vrf\s+(\S+)\s+)?({IPV4})(?:/(\d+)|\s+({IPV4}))?(.*)$", re.I)
-_MANUAL = re.compile(r"^#|\b(FT|đấu nối|đấu dây|cắm|rút)\b", re.I)
+_MANUAL = re.compile(term("mop.crosscheck.manual_step_pattern"), re.I)
 _PLACEHOLDER = re.compile(r"<[A-Za-z][A-Za-z0-9_\- ]*>|\[[A-Za-z][A-Za-z0-9_\-]*\]|\b(?:x\.x\.x\.x|TODO|CHANGEME)\b|\bx/y/z\b", re.I)
 
 
@@ -55,9 +56,14 @@ def build_table(steps: list[dict], rotate: int = 0) -> str:
         items = items[k:] + items[:k]
     for node, phases in items:
         lines.append(f"### NODE {node}")
-        for key, label in (("before", "KIỂM TRA TRƯỚC"), ("change", "THAY ĐỔI (theo thứ tự)"), ("rollback", "ROLLBACK (theo thứ tự)"), ("after", "KIỂM TRA SAU")):
+        for key, label in (
+            ("before", msg("mop.crosscheck.label_before")),
+            ("change", msg("mop.crosscheck.label_change")),
+            ("rollback", msg("mop.crosscheck.label_rollback")),
+            ("after", msg("mop.crosscheck.label_after")),
+        ):
             items = phases.get(key, [])
-            lines.append(f"{label}: " + ("(không có)" if not items else ""))
+            lines.append(f"{label}: " + (msg("mop.crosscheck.label_empty") if not items else ""))
             for s in items:
                 exp = f"  => {s['expected']}" if s.get("expected") and key in ("before", "after") else ""
                 lines.append(f"  [{s.get('source','')}] {s.get('command','')}{exp}")
@@ -165,7 +171,7 @@ def verified_ok(steps: list[dict], declared_nodes: list[dict] | None = None, tes
         if not tag("XCHK-ROLLBACK-ASYM") and not tag("XCHK-ROLLBACK-REPEATS-CHANGE") and phases["rollback"]:
             lines.append(f"{short}: every changed command has its inverse in the rollback (verified).")
         if not tag("XCHK-ROLLBACK-ORDER") and phases["rollback"]:
-            lines.append(f"{short}: rollback order is safe — the old route is restored before the new route is removed (verified).")
+            lines.append(f"{short}: rollback order is safe \u2014 the old route is restored before the new route is removed (verified).")
         if not tag("XCHK-REMOVE-BEFORE-ADD"):
             lines.append(f"{short}: the new route is added before the old route is removed (verified).")
         if not tag("XCHK-AFTER-VRF") and phases["after"]:
@@ -198,11 +204,12 @@ def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: 
         phases = table.get(node, {"before": [], "change": [], "after": []})
         if not phases["change"] and node not in declared:
             continue
-        missing = [label for key, label, sheet in (("before", "health-check trước", "Check Before Change"), ("after", "health-check sau", "Check After Change"))
+        missing = [label for key, label, sheet in (("before", msg("mop.crosscheck.healthcheck_before_label"), "Check Before Change"), ("after", msg("mop.crosscheck.healthcheck_after_label"), "Check After Change"))
                    if not has_read(phases.get(key, []), sheet)]
         if missing:
-            findings.append(Finding("XCHK-NO-CHECKS", "WARNING", f"{node} thiếu {' và '.join(missing)}",
-                                    f"Node {node} có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này ({' và '.join(missing)}).", None, (node,)))
+            missing_str = msg("mop.crosscheck.and_connector").join(missing)
+            findings.append(Finding("XCHK-NO-CHECKS", "WARNING", msg("mop.crosscheck.no_checks_title", node=node, missing=missing_str),
+                                    msg("mop.crosscheck.no_checks_detail", node=node, missing=missing_str), None, (node,)))
 
     for node, phases in table.items():
         changes = _effective_changes(phases["change"])
@@ -240,7 +247,7 @@ def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: 
                         seen_vrfs.add(written.group(1) if written and written.group(1).lower() == check_vrf else check_vrf)
                 if not verified:
                     (wrong if wrong_table else unchecked).append(prefix)
-            where = f"VRF {vrf}" if vrf != "default" else "bảng định tuyến mặc định"
+            where = ("VRF " + vrf) if vrf != "default" else msg("mop.crosscheck.label_default_table")
             if wrong:
                 octet_set = {".".join(p.split("/")[0].split(".")[:2]) for p in wrong}
                 refs = tuple(dict.fromkeys(x.get("source", "") for x in after_cmds if any(o in _n(x.get("command", "")) for o in octet_set)))
@@ -252,20 +259,29 @@ def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: 
                 anchor = context or routes[0]["step"]
                 cells = ", ".join(r["step"].get("source", "") for r in routes if r["route"]["prefix"] in wrong)
                 if typo:
-                    fix = f"VRF dùng khi thay đổi ({vrf}) chỉ khác một ký tự so với VRF ở các bước kiểm tra ({typo}): nhiều khả năng gõ nhầm. "
-                    fix += f"Sửa `{anchor.get('command', '')}` ({anchor.get('source', '')}) cho khớp, hoặc sửa các lệnh kiểm tra nếu {vrf} mới là đúng."
+                    fix = msg("mop.crosscheck.after_vrf_fix_typo", vrf=vrf, typo=typo)
+                    fix += msg("mop.crosscheck.after_vrf_fix_typo_cont", command=anchor.get('command', ''), source=anchor.get('source', ''), vrf=vrf)
                 else:
-                    fix = f"Các lệnh kiểm tra sau xem {', '.join(sorted(original)) or 'bảng mặc định'}. Kiểm tra lại VRF của lệnh thay đổi hoặc của lệnh kiểm tra."
-                detail = (f"Thay đổi {len(wrong)} tuyến ({', '.join(wrong)}) trong {where} tại {cells}"
-                          + (f", ngữ cảnh do `{anchor.get('command')}` ({anchor.get('source')}) đặt" if context else "")
-                          + f"; kiểm tra sau ({', '.join(refs[:6])}) lại xem bảng/VRF khác. {fix}")
-                findings.append(Finding("XCHK-AFTER-VRF", "ERROR", f"{node}: thay đổi ở {where} nhưng kiểm tra sau xem VRF khác"
-                                        + (f" (nghi gõ nhầm {vrf} ↔ {typo})" if typo else ""), detail, anchor.get("uid"), (anchor.get("source", ""), *refs)))
+                    fix = msg("mop.crosscheck.after_vrf_fix_other", seen=", ".join(sorted(original)) or msg("mop.crosscheck.label_default_table_short"))
+                context_note = msg("mop.crosscheck.after_vrf_context_note", command=anchor.get('command'), source=anchor.get('source')) if context else ""
+                detail = msg(
+                    "mop.crosscheck.after_vrf_detail",
+                    count=len(wrong), wrong=", ".join(wrong), where=where, cells=cells, context_note=context_note,
+                    refs=", ".join(refs[:6]), fix=fix,
+                )
+                title = msg("mop.crosscheck.after_vrf_title", node=node, where=where)
+                if typo:
+                    title += msg("mop.crosscheck.after_vrf_typo_suffix", vrf=vrf, typo=typo)
+                findings.append(Finding("XCHK-AFTER-VRF", "ERROR", title, detail, anchor.get("uid"), (anchor.get("source", ""), *refs)))
             for prefix in unchecked:
                 # anchored at the change of this route: that is the cell the reader has to look at, not the last health-check
                 at = next(r["step"] for r in routes if r["route"]["prefix"] == prefix)
-                findings.append(Finding("XCHK-NO-TARGETED-POSTCHECK", "WARNING", f"{node}: không có lệnh kiểm tra sau xem tuyến {prefix} ({vrf})",
-                                        f"CR đổi tuyến {prefix} trong {where} nhưng kiểm tra sau chỉ có các lệnh chung, không lệnh nào xem tuyến này hoặc bảng định tuyến đó.", at.get("uid"), (at.get("source", ""),)))
+                findings.append(Finding(
+                    "XCHK-NO-TARGETED-POSTCHECK", "WARNING",
+                    msg("mop.crosscheck.no_targeted_postcheck_title", node=node, prefix=prefix, vrf=vrf),
+                    msg("mop.crosscheck.no_targeted_postcheck_detail", prefix=prefix, where=where),
+                    at.get("uid"), (at.get("source", ""),),
+                ))
 
         # 3. Expected next-hop in a check must match the next-hop the node was configured with.
         added_hops = {h for c in changes if c["route"] and not c["route"]["remove"] for h in c["route"]["next_hops"]}
@@ -273,14 +289,21 @@ def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: 
         for s in phases["after"]:
             m = re.search(rf"next-?hop\s+({IPV4})", s.get("expected", ""), re.I)
             if m and added_hops and m.group(1) not in added_hops:
-                findings.append(Finding("XCHK-EXPECTED-NEXTHOP", "ERROR", f"{node}: kỳ vọng next-hop {m.group(1)} nhưng lệnh thêm route dùng {', '.join(sorted(added_hops))}",
-                                        f"Kết quả mong muốn của bước kiểm tra sau ({s.get('source')}) là \"{s.get('expected')}\", trong khi node này được cấu hình next-hop {', '.join(sorted(added_hops))}; "
-                                        "có thể sao chép nhầm từ node anh em.", s.get("uid"), (s.get("source", ""),)))
+                findings.append(Finding(
+                    "XCHK-EXPECTED-NEXTHOP", "ERROR",
+                    msg("mop.crosscheck.expected_nexthop_after_title", node=node, hop=m.group(1), hops=", ".join(sorted(added_hops))),
+                    msg("mop.crosscheck.expected_nexthop_after_detail", source=s.get('source'), expected=s.get('expected'), hops=", ".join(sorted(added_hops))),
+                    s.get("uid"), (s.get("source", ""),),
+                ))
         for s in phases["before"]:
             m = re.search(rf"next-?hop\s+({IPV4})", s.get("expected", ""), re.I)
             if m and removed_hops and m.group(1) not in removed_hops | added_hops:
-                findings.append(Finding("XCHK-EXPECTED-NEXTHOP", "WARNING", f"{node}: kiểm tra trước kỳ vọng next-hop {m.group(1)} không nằm trong tuyến bị xoá",
-                                        f"Kỳ vọng \"{s.get('expected')}\" không khớp các next-hop bị xoá ({', '.join(sorted(removed_hops))}).", s.get("uid"), (s.get("source", ""),)))
+                findings.append(Finding(
+                    "XCHK-EXPECTED-NEXTHOP", "WARNING",
+                    msg("mop.crosscheck.expected_nexthop_before_title", node=node, hop=m.group(1)),
+                    msg("mop.crosscheck.expected_nexthop_before_detail", expected=s.get('expected'), hops=", ".join(sorted(removed_hops))),
+                    s.get("uid"), (s.get("source", ""),),
+                ))
 
         # 4. Rollback must mirror the change.
         rb_norm = {_n(c["command"]) for c in rollbacks}
@@ -294,14 +317,24 @@ def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: 
             # Running the change again is not a rollback: the failure leaves the node changed with no way back.
             if _n(c["command"]) in rb_norm and not ((_inverse_forms(c["command"]) & rb_norm) or any(_is_inverse(c["command"], r["command"]) for r in rollbacks)):
                 same = next(r for r in rollbacks if _n(r["command"]) == _n(c["command"]))
-                findings.append(Finding("XCHK-ROLLBACK-REPEATS-CHANGE", "ERROR", f"{node}: rollback chạy lại đúng lệnh thay đổi `{c['command'][:60]}`",
-                                        f"{same['step'].get('source', '')} lặp lại `{c['command']}` của {c['step'].get('source', '')} thay vì đảo ngược nó; "
-                                        f"nếu tác động lỗi, rollback không khôi phục được trạng thái cũ. Lệnh hoàn tác đúng: `{sorted(_inverse_forms(c['command']))[0]}`.",
-                                        c["step"].get("uid"), (c["step"].get("source", ""), same["step"].get("source", ""))))
+                findings.append(Finding(
+                    "XCHK-ROLLBACK-REPEATS-CHANGE", "ERROR",
+                    msg("mop.crosscheck.rollback_repeats_title", node=node, command=c['command'][:60]),
+                    msg(
+                        "mop.crosscheck.rollback_repeats_detail",
+                        same_source=same['step'].get('source', ''), command=c['command'], change_source=c['step'].get('source', ''),
+                        inverse=sorted(_inverse_forms(c['command']))[0],
+                    ),
+                    c["step"].get("uid"), (c["step"].get("source", ""), same["step"].get("source", "")),
+                ))
                 continue
             if not ((_inverse_forms(c["command"]) & rb_norm) or any(_is_inverse(c["command"], r["command"]) for r in rollbacks)):
-                findings.append(Finding("XCHK-ROLLBACK-ASYM", "WARNING", f"{node}: lệnh `{c['command'][:60]}` chưa có lệnh hoàn tác tương ứng trong rollback",
-                                        f"Không tìm thấy lệnh đảo ngược của `{c['command']}` trong cột rollback của {node}.", c["step"].get("uid"), (c["step"].get("source", ""),)))
+                findings.append(Finding(
+                    "XCHK-ROLLBACK-ASYM", "WARNING",
+                    msg("mop.crosscheck.rollback_asym_title", node=node, command=c['command'][:60]),
+                    msg("mop.crosscheck.rollback_asym_detail", command=c['command'], node=node),
+                    c["step"].get("uid"), (c["step"].get("source", ""),),
+                ))
 
         # 5. Make-before-break: removing the old route before adding the new one leaves a gap.
         seen_add: set[tuple] = set()
@@ -316,9 +349,12 @@ def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: 
             elif not r["remove"]:
                 if any((x["route"]["vrf"], x["route"]["prefix"]) == key for x in removed_first):
                     first = next(x for x in removed_first if (x["route"]["vrf"], x["route"]["prefix"]) == key)
-                    findings.append(Finding("XCHK-REMOVE-BEFORE-ADD", "WARNING", f"{node}: xoá tuyến cũ trước khi thêm tuyến mới ({r['prefix']}, {r['vrf']})",
-                                            f"`{first['command'][:70]}` chạy trước `{c['command'][:70]}`: giữa hai lệnh prefix {r['prefix']} có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
-                                            first["step"].get("uid"), (first["step"].get("source", ""), c["step"].get("source", ""))))
+                    findings.append(Finding(
+                        "XCHK-REMOVE-BEFORE-ADD", "WARNING",
+                        msg("mop.crosscheck.remove_before_add_title", node=node, prefix=r['prefix'], vrf=r['vrf']),
+                        msg("mop.crosscheck.remove_before_add_detail", first=first['command'][:70], second=c['command'][:70], prefix=r['prefix']),
+                        first["step"].get("uid"), (first["step"].get("source", ""), c["step"].get("source", "")),
+                    ))
                     removed_first = [x for x in removed_first if (x["route"]["vrf"], x["route"]["prefix"]) != key]
                 seen_add.add(key)
 
@@ -334,9 +370,12 @@ def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: 
                 rb_removed.append(c)
             elif not r["remove"]:
                 if any((x["route"]["vrf"], x["route"]["prefix"]) == key for x in rb_removed):
-                    findings.append(Finding("XCHK-ROLLBACK-ORDER", "WARNING", f"{node}: rollback xoá tuyến trước khi khôi phục tuyến cũ ({r['prefix']}, {r['vrf']})",
-                                            f"Trong cột rollback, `{rb_removed[0]['command'][:70]}` chạy trước `{c['command'][:70]}`; nên khôi phục tuyến cũ trước rồi mới xoá tuyến mới.",
-                                            rb_removed[0]["step"].get("uid"), (rb_removed[0]["step"].get("source", ""), c["step"].get("source", ""))))
+                    findings.append(Finding(
+                        "XCHK-ROLLBACK-ORDER", "WARNING",
+                        msg("mop.crosscheck.rollback_order_title", node=node, prefix=r['prefix'], vrf=r['vrf']),
+                        msg("mop.crosscheck.rollback_order_detail", first=rb_removed[0]['command'][:70], second=c['command'][:70]),
+                        rb_removed[0]["step"].get("uid"), (rb_removed[0]["step"].get("source", ""), c["step"].get("source", "")),
+                    ))
                 rb_seen_add.add(key)
 
         # 5c. Before changing an object the CR should read its current state (same prefix, same VRF) in the Execute sheet.
@@ -345,40 +384,61 @@ def analyze(steps: list[dict], declared_nodes: list[dict] | None = None, tests: 
             pre = [s for s in phases["before"] if str(s.get("source", "")).startswith("Execute") and risk_class(s.get("command", "")) == READ_ONLY and octets in _n(s.get("command", ""))]
             at = next(c["step"] for c in changes if c["route"] and (c["route"]["vrf"], c["route"]["prefix"]) == (vrf, prefix))
             if not pre:
-                findings.append(Finding("XCHK-NO-TARGETED-PRECHECK", "WARNING", f"{node}: không có lệnh kiểm tra trạng thái tuyến {prefix} trước khi đổi ({vrf})",
-                                        f"CR đổi tuyến {prefix} ({'VRF ' + vrf if vrf != 'default' else 'bảng mặc định'}) nhưng không có lệnh show nào xem tuyến này trước khi thay đổi, nên không có đường cơ sở để so sánh hay rollback.",
-                                        at.get("uid"), (at.get("source", ""),)))
+                vrf_label = ("VRF " + vrf) if vrf != "default" else msg("mop.crosscheck.label_default_table_short")
+                findings.append(Finding(
+                    "XCHK-NO-TARGETED-PRECHECK", "WARNING",
+                    msg("mop.crosscheck.no_targeted_precheck_title", node=node, prefix=prefix, vrf=vrf),
+                    msg("mop.crosscheck.no_targeted_precheck_detail", prefix=prefix, vrf_label=vrf_label),
+                    at.get("uid"), (at.get("source", ""),),
+                ))
 
         # 6. Manual / non-CLI lines inside the change.
         for s in phases["change"]:
             if _PLACEHOLDER.search(s.get("command", "")):
-                findings.append(Finding("XCHK-PLACEHOLDER", "ERROR", f"{node}: tham số mẫu chưa thay trong lệnh",
-                                        f"`{s.get('command')}` ({s.get('source')}) còn giá trị mẫu (<...>, [..], x.x.x.x); lệnh sẽ không chạy đúng.", s.get("uid"), (s.get("source", ""),)))
+                findings.append(Finding(
+                    "XCHK-PLACEHOLDER", "ERROR",
+                    msg("mop.crosscheck.placeholder_title", node=node),
+                    msg("mop.crosscheck.placeholder_detail", command=s.get('command'), source=s.get('source')),
+                    s.get("uid"), (s.get("source", ""),),
+                ))
             if _MANUAL.search(s.get("command", "")) and (not s.get("expected") or str(s.get("command", "")).lstrip().startswith("#")):
-                findings.append(Finding("XCHK-MANUAL-STEP", "WARNING", f"{node}: bước thủ công không rõ trong phần thay đổi",
-                                        f"\"{s.get('command')}\" ({s.get('source')}) không phải lệnh CLI chạy được trên thiết bị (bước thủ công/ghi chú); không có cách kiểm chứng kết quả và không có bước hoàn tác.", s.get("uid"), (s.get("source", ""),)))
+                findings.append(Finding(
+                    "XCHK-MANUAL-STEP", "WARNING",
+                    msg("mop.crosscheck.manual_step_title", node=node),
+                    msg("mop.crosscheck.manual_step_detail", command=s.get('command'), source=s.get('source')),
+                    s.get("uid"), (s.get("source", ""),),
+                ))
 
     # 7. Tests should exercise what changed.
     all_changes = [c for node in table.values() for c in _effective_changes(node["change"])]
     prefixes = {c["route"]["prefix"] for c in all_changes if c["route"]}
     for t in tests or []:
         if not t.get("cases") and t.get("warnings"):
-            findings.append(Finding("XCHK-TEST-UNPARSED", "INFO", f"Hệ thống chưa đọc được ca test trong {t.get('filename', 'file test')}",
-                                    f"Parser chưa nhận dạng cấu trúc bảng của file test ({'; '.join(t['warnings'])[:120]}); cần BO xem trực tiếp.", None, (t.get("filename", ""),)))
+            findings.append(Finding(
+                "XCHK-TEST-UNPARSED", "INFO",
+                msg("mop.crosscheck.test_unparsed_title", filename=t.get('filename', msg("mop.crosscheck.test_unparsed_default_filename"))),
+                msg("mop.crosscheck.test_unparsed_detail", warnings='; '.join(t['warnings'])[:120]),
+                None, (t.get("filename", ""),),
+            ))
     if (tests is not None or test_text) and prefixes:
         # drop the "##### FILE <name>" / "=== SHEET" headers: a file name that contains the prefix must not count as the test mentioning it
         body = "\n".join(l for l in (test_text or "").splitlines() if not l.startswith(("#####", "=== SHEET"))) if test_text else None
         text = _n(body or " ".join(str(v) for t in tests for case in t.get("cases", []) for v in case.values() if isinstance(v, (str, int))))
         if text and not any(p.split("/")[0].rsplit(".", 2)[0] in text for p in prefixes):
-            findings.append(Finding("XCHK-TEST-NOT-ABOUT-CHANGE", "WARNING", "Ca test dịch vụ không nhắc tới prefix đã thay đổi",
-                                    f"CR thay đổi tuyến {', '.join(sorted(prefixes))} nhưng các ca test không nhắc tới prefix này; "
-                                    "nếu đây là ca mẫu dùng chung, cần bổ sung ít nhất một bước kiểm tra đường tới prefix."))
+            findings.append(Finding(
+                "XCHK-TEST-NOT-ABOUT-CHANGE", "WARNING",
+                msg("mop.crosscheck.test_not_about_change_title"),
+                msg("mop.crosscheck.test_not_about_change_detail", prefixes=", ".join(sorted(prefixes))),
+            ))
 
     # 8. Claim "no service impact" vs changes that remove live routes.
     guide_text = _n(str(guides or ""))
     removes = [c for c in all_changes if c["route"] and c["route"]["remove"]]
-    if "không ảnh hưởng dịch vụ" in guide_text and removes:
-        findings.append(Finding("XCHK-IMPACT-CLAIM", "WARNING", "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy",
-                                f"GUIDE ghi không ảnh hưởng dịch vụ, trong khi có {len(removes)} lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.", None,
-                                tuple(c["step"].get("source", "") for c in removes[:3])))
+    if term("mop.crosscheck.no_service_impact_claim") in guide_text and removes:
+        findings.append(Finding(
+            "XCHK-IMPACT-CLAIM", "WARNING",
+            msg("mop.crosscheck.impact_claim_title"),
+            msg("mop.crosscheck.impact_claim_detail", count=len(removes)),
+            None, tuple(c["step"].get("source", "") for c in removes[:3]),
+        ))
     return findings

@@ -1,7 +1,7 @@
-"""Vector của các đoạn hồ sơ, lưu bền trong SQLite, khoá theo (hash nội dung, model).
+"""Vectors of CR passages, persisted in SQLite, keyed by (content hash, model).
 
-Chỉ nhúng văn xuôi (QĐ 1703, mô tả GNOC, Guide). Đoạn MOP gồm nhiều dòng lệnh CLI và tên node: vector trung bình của chúng
-nhoè và áp đảo số lượng, đẩy điều khoản QĐ ra khỏi top (đo ngày 18/10/2026), nên phần MOP để BM25 lo.
+Only prose is embedded (QD 1703, GNOC description, Guide). MOP passages are many CLI lines and node names: their mean vector
+is blurry and dominates by count, pushing QD clauses out of the top (measured 2026-10-18), so BM25 handles the MOP part.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ MAX_CHARS = 1200
 SCHEMA = """CREATE TABLE IF NOT EXISTS kb_vectors (
     passage_hash TEXT NOT NULL, model TEXT NOT NULL, dim INTEGER NOT NULL, vector BLOB NOT NULL, created_at TEXT NOT NULL,
     PRIMARY KEY (passage_hash, model))"""
-_LOCK = threading.Lock()   # một luồng nhúng duy nhất trong tiến trình: máy ít RAM
+_LOCK = threading.Lock()   # a single embedding thread per process: low-RAM machine
 
 
 def embed_text(p: dict) -> str:
@@ -56,7 +56,7 @@ class VectorStore:
         return len(self.get_many(hashes))
 
     def ensure(self, passages: list[dict], *, budget_seconds: float | None = None, batch: int = 16) -> dict:
-        """Nhúng các đoạn chưa có vector; dừng khi hết thời gian, chạy lại sẽ tiếp tục từ chỗ dừng."""
+        """Embed the passages that have no vector yet; stops when time runs out, a re-run resumes where it stopped."""
         wanted = {passage_hash(p): p for p in passages if p["kind"] in EMBED_KINDS}
         if not embedding.enabled():
             return {"ready": 0, "total": len(wanted), "done": False}

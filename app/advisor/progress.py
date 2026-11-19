@@ -3,15 +3,17 @@ from __future__ import annotations
 
 import re
 
+from app.text import msg
+
 STEPS = (
-    ("INTAKE", "Kiểm tra hồ sơ"),
-    ("POLICY", "Quy định áp dụng"),
-    ("CAB_RULES", "Đánh giá tuân thủ"),
-    ("MOP", "Kiểm tra MOP"),
-    ("IMPACT", "Phân tích ảnh hưởng"),
-    ("COORDINATION", "Kiểm tra phối hợp"),
-    ("AI_REVIEW", "Đánh giá AI"),
-    ("SUMMARY", "Tổng hợp đánh giá"),
+    ("INTAKE", msg("advisor.progress.step_intake")),
+    ("POLICY", msg("advisor.progress.step_policy")),
+    ("CAB_RULES", msg("advisor.progress.step_cab_rules")),
+    ("MOP", msg("advisor.progress.step_mop")),
+    ("IMPACT", msg("advisor.progress.step_impact")),
+    ("COORDINATION", msg("advisor.progress.step_coordination")),
+    ("AI_REVIEW", msg("advisor.progress.step_ai_review")),
+    ("SUMMARY", msg("advisor.progress.step_summary")),
 )
 
 
@@ -64,7 +66,7 @@ class ProgressReporter:
     def cached(self, step, key, producer):
         cached = self.store.checkpoint(self.job_id, key)
         if cached is not None:
-            self.emit(step, 'Khôi phục kết quả đã lưu của bước này.', code='CHECKPOINT_RESTORED')
+            self.emit(step, msg('advisor.progress.checkpoint_restored_message'), code='CHECKPOINT_RESTORED')
             return cached
         value = producer()
         self.store.save_checkpoint(self.job_id, self.owner, self.attempt, key, value)

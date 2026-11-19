@@ -1,0 +1,418 @@
+{
+ "evaluation": {
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "HLC9105PED03 (PE)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 1,
+    "questions": 0,
+    "warn": 9
+   },
+   "hint": "CONFIRM",
+   "label": "Cần BO xác nhận",
+   "notes": [],
+   "questions": [],
+   "reasons": [
+    "Chồng chéo với CR_NORMAL_IP_20025607719 (dữ liệu giả lập, cần xác minh)"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  },
+  "problems": [
+   {
+    "codes": [
+     "SCHEDULE_OVERLAP"
+    ],
+    "count": 1,
+    "demo_data": true,
+    "detail": "Trùng thời gian và thiết bị/dịch vụ: BGP khách hàng & transit quốc tế",
+    "evidence_refs": [
+     "GNOC:CR_NORMAL_IP_20025603307:start_at",
+     "GNOC:CR_NORMAL_IP_20025603307:end_at",
+     "GNOC:CR_NORMAL_IP_20025603307:nodes",
+     "GNOC:CR_NORMAL_IP_20025607719:start_at",
+     "GNOC:CR_NORMAL_IP_20025607719:end_at",
+     "GNOC:CR_NORMAL_IP_20025607719:nodes",
+     "DCIM:HLC9105PED03",
+     "DCIM:link:HLC9105PED03->svc_bgp_transit"
+    ],
+    "finding_ids": [
+     "coordination:CR_NORMAL_IP_20025607719"
+    ],
+    "key": "OVERLAP:CR_NORMAL_IP_20025607719",
+    "level": "BLOCK",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "IMPACT"
+    ],
+    "title": "Chồng chéo với CR_NORMAL_IP_20025607719"
+   },
+   {
+    "codes": [
+     "DESTRUCTIVE_GUARDRAIL"
+    ],
+    "count": 7,
+    "demo_data": false,
+    "detail": "Ensure maintenance window is active and running services are gracefully drained.",
+    "evidence_refs": [
+     "step-523dfc268ad17b48b0d729a6",
+     "step-3425f846aad92d6cb5b53fa2",
+     "step-841235287669fc6c29ce63e3",
+     "step-049d2bf650c17566a7cade95",
+     "step-857dbb6e30ffaf2995b7d42f",
+     "step-262fc2dca8b57c52487bcf52",
+     "step-4b3380f483f7b94b1505aa4f"
+    ],
+    "finding_ids": [
+     "lint:artifact-dd63a3ba612db0c7b16f2dae:GUARD-UNANNOUNCED-REBOOT-666",
+     "lint:artifact-dd63a3ba612db0c7b16f2dae:GUARD-UNANNOUNCED-REBOOT-684",
+     "lint:artifact-dd63a3ba612db0c7b16f2dae:GUARD-UNANNOUNCED-REBOOT-706",
+     "lint:artifact-dd63a3ba612db0c7b16f2dae:GUARD-UNANNOUNCED-REBOOT-1796",
+     "lint:artifact-dd63a3ba612db0c7b16f2dae:GUARD-UNANNOUNCED-REBOOT-1798",
+     "lint:artifact-dd63a3ba612db0c7b16f2dae:GUARD-UNANNOUNCED-REBOOT-1805",
+     "lint:artifact-dd63a3ba612db0c7b16f2dae:GUARD-UNANNOUNCED-REBOOT-1811"
+    ],
+    "key": "DESTRUCTIVE_GUARDRAIL",
+    "level": "WARN",
+    "node": "HLC9105PED03",
+    "nodes": [
+     "HLC9105PED03"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Immediate system reboot or shutdown detected."
+   },
+   {
+    "codes": [
+     "RISK-SERVICE-IMPACT"
+    ],
+    "count": 4,
+    "demo_data": false,
+    "detail": "HLC9105PED03: `deactivate chassis redundancy` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+    "evidence_refs": [
+     "step-bf9eb5e41102cfbe0850a811",
+     "step-4ac0b87d6e9ef44416fbbfb6",
+     "step-8f98cabac0b2f976dd5e38c0",
+     "step-853682dd0e8231edb2f87bfa"
+    ],
+    "finding_ids": [
+     "risk:artifact-dd63a3ba612db0c7b16f2dae:RISK-SERVICE-IMPACT:step-bf9eb5e41102cfbe0850a811",
+     "risk:artifact-dd63a3ba612db0c7b16f2dae:RISK-SERVICE-IMPACT:step-4ac0b87d6e9ef44416fbbfb6",
+     "risk:artifact-dd63a3ba612db0c7b16f2dae:RISK-SERVICE-IMPACT:step-8f98cabac0b2f976dd5e38c0",
+     "risk:artifact-dd63a3ba612db0c7b16f2dae:RISK-SERVICE-IMPACT:step-853682dd0e8231edb2f87bfa"
+    ],
+    "key": "RISK-SERVICE-IMPACT",
+    "level": "WARN",
+    "node": "HLC9105PED03",
+    "nodes": [
+     "HLC9105PED03"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Lệnh có thể ảnh hưởng dịch vụ"
+   },
+   {
+    "codes": [
+     "INCOMPLETE_STEP"
+    ],
+    "count": 3,
+    "demo_data": false,
+    "detail": "expected",
+    "evidence_refs": [
+     "Execute!E747",
+     "Execute!E962",
+     "Execute!E963"
+    ],
+    "finding_ids": [
+     "bo:artifact-dd63a3ba612db0c7b16f2dae:INCOMPLETE_STEP-685",
+     "bo:artifact-dd63a3ba612db0c7b16f2dae:INCOMPLETE_STEP-890",
+     "bo:artifact-dd63a3ba612db0c7b16f2dae:INCOMPLETE_STEP-892"
+    ],
+    "key": "INCOMPLETE_STEP",
+    "level": "WARN",
+    "node": "HLC9105PED03",
+    "nodes": [
+     "HLC9105PED03"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Bước còn dữ liệu chưa điền hoặc chưa xác định"
+   },
+   {
+    "codes": [
+     "GUIDE_FIELD_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Nhân sự cross-check tại đơn vị: UNKNOWN",
+    "evidence_refs": [
+     "16038904_VNM.BO.IPBN.PE.JUN.Upgrade version to 21.2R3-S8.GUIDE.docx::16038904_VNM.BO.IPBN.PE.JUN.Upgrade version to 21.2R3-S8.GUIDE.docx"
+    ],
+    "finding_ids": [
+     "docs:GUIDE_FIELD_REVIEW:97b92b56b876"
+    ],
+    "key": "GUIDE_FIELD_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Nội dung GUIDE cần xác minh"
+   },
+   {
+    "codes": [
+     "PARAMETERS_NOT_PROVIDED"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Không có bảng tham số đầu vào; BO cần xác minh tính áp dụng.",
+    "evidence_refs": [
+     "16038904_VNM.BO.IPBN.PE.JUN.Upgrade version to 21.2R3-S8.GUIDE.docx::16038904_VNM.BO.IPBN.PE.JUN.Upgrade version to 21.2R3-S8.GUIDE.docx"
+    ],
+    "finding_ids": [
+     "docs:PARAMETERS_NOT_PROVIDED:f304606671c3"
+    ],
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Nội dung GUIDE cần xác minh"
+   },
+   {
+    "codes": [
+     "ROLLBACK_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "10 lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở Execute!E93); BO cần xác minh phương án chung hoặc ngoại lệ.",
+    "evidence_refs": [
+     "16038778_VNM.BO.IPBN.PE.JUN.Upgrade version to 21.2R3-S8.xlsx::Execute!E93"
+    ],
+    "finding_ids": [
+     "docs:ROLLBACK_REVIEW:1472f98aa764"
+    ],
+    "key": "ROLLBACK_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_COVERAGE_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa liên kết chính xác yêu cầu test trong GUIDE với Formtest; cần BO xác minh, chưa kết luận thiếu test.",
+    "evidence_refs": [
+     "16038904_VNM.BO.IPBN.PE.JUN.Upgrade version to 21.2R3-S8.GUIDE.docx::Table 2!R2C6"
+    ],
+    "finding_ids": [
+     "docs:TEST_COVERAGE_REVIEW:d985a0721ec3"
+    ],
+    "key": "TEST_COVERAGE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_SCHEMA_UNKNOWN"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa khớp cấu trúc bảng được hỗ trợ",
+    "evidence_refs": [
+     "16038475_VNM.BO.IPBN.PE.JUN.Upgrade version to 21.2R3-S8.formtest.xlsx"
+    ],
+    "finding_ids": [
+     "docs:TEST_SCHEMA_UNKNOWN:48a574ed124f"
+    ],
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Chưa đọc được một sheet test"
+   },
+   {
+    "codes": [
+     "OPERATIONAL_COMPLETENESS"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Add pre-check step: Verify all redundant paths are Active before proceeding.",
+    "evidence_refs": [
+     "artifact-dd63a3ba612db0c7b16f2dae"
+    ],
+    "finding_ids": [
+     "lint:artifact-dd63a3ba612db0c7b16f2dae:OP-MISSING-MULTIPATH-PRECHECK"
+    ],
+    "key": "OPERATIONAL_COMPLETENESS",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "MOP involves SAN/SFP/Port physical operation but lacks pre-check for redundant path status (e.g., 'multipath -ll' or 'switchshow'). If redundant path is down, disabling port causes immediate outage."
+   }
+  ],
+  "steps": [
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "DOCS",
+    "kind": "code",
+    "problems": [
+     "GUIDE_FIELD_REVIEW",
+     "PARAMETERS_NOT_PROVIDED",
+     "ROLLBACK_REVIEW",
+     "TEST_COVERAGE_REVIEW",
+     "TEST_SCHEMA_UNKNOWN"
+    ],
+    "title": "Hồ sơ"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 10,
+     "warn": 15
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "MOP",
+    "kind": "code",
+    "problems": [
+     "DESTRUCTIVE_GUARDRAIL",
+     "RISK-SERVICE-IMPACT",
+     "INCOMPLETE_STEP",
+     "OPERATIONAL_COMPLETENESS"
+    ],
+    "title": "Kịch bản MOP"
+   },
+   {
+    "counts": {
+     "block": 1,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "id": "IMPACT",
+    "kind": "code",
+    "problems": [
+     "OVERLAP:CR_NORMAL_IP_20025607719"
+    ],
+    "title": "Ảnh hưởng & lịch"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "RULES",
+    "kind": "code",
+    "problems": [],
+    "title": "QĐ 1703"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "NOT_RUN"
+    },
+    "id": "AI",
+    "kind": "llm",
+    "problems": [],
+    "title": "Rà soát AI"
+   }
+  ],
+  "version": 1
+ },
+ "parse_id": "f87dc31463a41b28cbc23a5bf3c8cd311d508fed7646f2dd38b025669278614a"
+}

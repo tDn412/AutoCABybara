@@ -137,7 +137,7 @@ def evaluate_ocs_cab_checklist(
     payload: OCSCabChecklistRequest,
 ) -> OCSCabChecklistResponse:
     """
-    Automated Viettel CAB Checklist Evaluator for IT Applications (6.1 OCS Triển khai mới):
+    Automated Viettel CAB Checklist Evaluator for IT Applications (6.1 OCS new deployment):
     Audits temporal window T0-T3, rollback feasibility, rating AST isolation (TH1),
     cross-system runbooks & pilot testbed (TH2), Diameter error baseline, and sizing proof.
     """
@@ -160,7 +160,7 @@ def get_ocs_cab_presets() -> dict[str, Any]:
 
 
 # ==============================================================================
-# UNIFIED DETERMINISTIC CAB EVALUATION (QĐ 1703/QĐ-VTNet)
+# UNIFIED DETERMINISTIC CAB EVALUATION (QD 1703/QD-VTNet)
 # ==============================================================================
 from app.rules import (
     DeterministicCABEngine,
@@ -174,7 +174,7 @@ def evaluate_cr_compliance(
     payload: CREvaluationRequest,
 ) -> CREvaluationResult:
     """
-    Unified Viettel CAB Compliance & Risk Evaluator (QĐ 1703/QĐ-VTNet):
+    Unified Viettel CAB Compliance & Risk Evaluator (QD 1703/QD-VTNet):
     Executes deterministic multi-domain policies (curfew, blackouts, concurrency, HA pairs),
     as well as deep Section 6.1 OCS checklist (TH1 Rating & TH2 Traffic Migration),
     returning official CAB minutes and required approval routing.

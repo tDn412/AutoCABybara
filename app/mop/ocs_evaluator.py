@@ -14,12 +14,13 @@ from app.mop.ocs_models import (
     ServiceCoverageStatus,
     TimeWindowModel,
 )
+from app.text import msg
 
 
 class OCSCabEvaluator:
     """
     Automated Evaluation Engine for Viettel IT Application - OCS New Deployment CAB Checklist
-    (Mục 6.1: OCS Triển khai mới - Phân loại TH1 Rating & TH2 Đổ tải / Cắt chuyển).
+    (Item 6.1: OCS New Deployment - TH1 Rating & TH2 Traffic Offload/Cutover classification).
     """
 
     @classmethod
@@ -38,13 +39,13 @@ class OCSCabEvaluator:
         delta_exec = int((t2 - t1).total_seconds() / 60)
         delta_rollback = int((t3 - t2).total_seconds() / 60)
 
-        # Kiểm tra thứ tự thời gian
+        # Check time ordering
         if not (t0 <= t1 < t2 < t3):
             findings.append(
                 AuditFinding(
-                    item="Tiến trình thời gian (T0-T3)",
+                    item=msg("mop.ocs_evaluator.item_time_sequence"),
                     status=AuditStatus.FAIL,
-                    message="Sai lệch thứ tự thời gian! Bắt buộc: T0 <= T1 < T2 < T3.",
+                    message=msg("mop.ocs_evaluator.time_sequence_fail_message"),
                     evidence=f"T0: {t0.strftime('%H:%M')}, T1: {t1.strftime('%H:%M')}, T2: {t2.strftime('%H:%M')}, T3: {t3.strftime('%H:%M')}",
                 )
             )
@@ -52,49 +53,55 @@ class OCSCabEvaluator:
         else:
             findings.append(
                 AuditFinding(
-                    item="Tiến trình thời gian (T0-T3)",
+                    item=msg("mop.ocs_evaluator.item_time_sequence"),
                     status=AuditStatus.PASS,
-                    message="Thứ tự thời gian T0 <= T1 < T2 < T3 chuẩn xác.",
-                    evidence=f"Cửa sổ tác động: {delta_window} phút (Thực thi: {delta_exec}p, Dự phòng: {delta_rollback}p)",
+                    message=msg("mop.ocs_evaluator.time_sequence_pass_message"),
+                    evidence=msg(
+                        "mop.ocs_evaluator.time_sequence_pass_evidence",
+                        delta_window=delta_window, delta_exec=delta_exec, delta_rollback=delta_rollback,
+                    ),
                 )
             )
 
-        # Kiểm tra khung giờ bảo dưỡng thấp điểm (Khuyến nghị 00:00 - 05:00)
+        # Check off-peak maintenance window (recommended 00:00 - 05:00)
         if t1.hour >= 5 and t1.hour < 23:
             findings.append(
                 AuditFinding(
-                    item="Khung giờ thấp điểm viễn thông",
+                    item=msg("mop.ocs_evaluator.item_offpeak"),
                     status=AuditStatus.WARNING,
-                    message=f"Thời gian bắt đầu T1 ({t1.strftime('%H:%M')}) nằm ngoài khung giờ vàng (00:00 - 05:00 sáng).",
-                    evidence="Cần giải trình bổ sung với Ban Giám đốc Trung tâm Vận hành.",
+                    message=msg("mop.ocs_evaluator.offpeak_fail_message", t1=t1.strftime('%H:%M')),
+                    evidence=msg("mop.ocs_evaluator.offpeak_fail_evidence"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Khung giờ thấp điểm viễn thông",
+                    item=msg("mop.ocs_evaluator.item_offpeak"),
                     status=AuditStatus.PASS,
-                    message=f"T1 ({t1.strftime('%H:%M')}) nằm trong khung giờ thấp điểm an toàn mạng lưới.",
+                    message=msg("mop.ocs_evaluator.offpeak_pass_message", t1=t1.strftime('%H:%M')),
                 )
             )
 
-        # Kiểm tra thời gian rollback đệm
+        # Check rollback buffer time
         if delta_rollback < 10:
             findings.append(
                 AuditFinding(
-                    item="Thời gian dự phòng Rollback (T3 - T2)",
+                    item=msg("mop.ocs_evaluator.item_rollback_buffer"),
                     status=AuditStatus.FAIL,
-                    message=f"Khoảng thời gian dự phòng ứng cứu T3 - T2 ({delta_rollback} phút) nhỏ hơn ngưỡng bắt buộc 10 phút!",
-                    evidence=f"T2={t2.strftime('%H:%M')}, T3={t3.strftime('%H:%M')} => Đệm rollback chỉ có {delta_rollback} phút.",
+                    message=msg("mop.ocs_evaluator.rollback_buffer_fail_message", delta_rollback=delta_rollback),
+                    evidence=msg(
+                        "mop.ocs_evaluator.rollback_buffer_fail_evidence",
+                        t2=t2.strftime('%H:%M'), t3=t3.strftime('%H:%M'), delta_rollback=delta_rollback,
+                    ),
                 )
             )
             is_blocked = True
         else:
             findings.append(
                 AuditFinding(
-                    item="Thời gian dự phòng Rollback (T3 - T2)",
+                    item=msg("mop.ocs_evaluator.item_rollback_buffer"),
                     status=AuditStatus.PASS,
-                    message=f"Thời gian dự phòng hoàn trả đạt chuẩn ({delta_rollback} phút >= 10 phút).",
+                    message=msg("mop.ocs_evaluator.rollback_buffer_pass_message", delta_rollback=delta_rollback),
                 )
             )
 
@@ -107,34 +114,35 @@ class OCSCabEvaluator:
             cls._evaluate_th2_migration(req, findings)
 
         # ----------------------------------------------------------------------
-        # 3. QUALITY & SERVICE IMPACT EVALUATION (Trang 8)
+        # 3. QUALITY & SERVICE IMPACT EVALUATION (Page 8)
         # ----------------------------------------------------------------------
         cls._evaluate_quality_evidence(req, findings)
 
-        # Tổng hợp trạng thái
+        # Aggregate overall status
+        lead_approval_prefix = msg("mop.ocs_evaluator.requires_lead_approval_prefix")
         for f in findings:
             if f.status == AuditStatus.FAIL:
                 is_blocked = True
-            elif f.message.startswith("Cần Lãnh đạo phòng phê duyệt"):
+            elif f.message.startswith(lead_approval_prefix):
                 requires_lead_approval = True
 
         if is_blocked:
             conclusion = CABConclusion.REJECTED
-            conclusion_label = "KHÔNG ĐẠT (TỪ CHỐI TÁC ĐỘNG)"
+            conclusion_label = msg("mop.ocs_evaluator.conclusion_label_rejected")
             can_execute = False
-            summary_reason = "Tồn tại điều kiện không đạt hoặc vi phạm nghiêm trọng an toàn OCS."
+            summary_reason = msg("mop.ocs_evaluator.summary_reason_rejected")
         elif requires_lead_approval:
             conclusion = CABConclusion.REQUIRES_ROOM_LEAD_APPROVAL
-            conclusion_label = "CHỜ LÃNH ĐẠO PHÒNG PHÊ DUYỆT (TH2 ĐỔ TẢI)"
+            conclusion_label = msg("mop.ocs_evaluator.conclusion_label_requires_lead")
             can_execute = False
-            summary_reason = "Tác động đạt toàn bộ chỉ tiêu kỹ thuật nhưng bắt buộc có phê duyệt số của Lãnh đạo phòng."
+            summary_reason = msg("mop.ocs_evaluator.summary_reason_requires_lead")
         else:
             conclusion = CABConclusion.APPROVED
-            conclusion_label = "ĐẠT (KHUYẾN NGHỊ TỰ ĐỘNG PHÊ DUYỆT)"
+            conclusion_label = msg("mop.ocs_evaluator.conclusion_label_approved")
             can_execute = True
-            summary_reason = "Đạt 100% các tiêu chí an toàn, thời gian, rollback và kiểm soát mã lỗi theo checklist 6.1."
+            summary_reason = msg("mop.ocs_evaluator.summary_reason_approved")
 
-        # Sinh nội dung biên bản họp CAB
+        # Generate CAB minutes content
         cab_minutes_text = cls._generate_cab_minutes(
             req, conclusion, conclusion_label, delta_window, delta_exec, delta_rollback, findings
         )
@@ -161,102 +169,105 @@ class OCSCabEvaluator:
         if not rc:
             findings.append(
                 AuditFinding(
-                    item="Checklist TH1 Rating",
+                    item=msg("mop.ocs_evaluator.item_th1_checklist"),
                     status=AuditStatus.FAIL,
-                    message="Thiếu dữ liệu chi tiết cho kịch bản TH1 Khai báo cấu hình rating.",
+                    message=msg("mop.ocs_evaluator.th1_checklist_fail_message"),
                 )
             )
             return
 
-        # 1. Các object thay đổi có a/h gói khác không?
+        # 1. Do the changed objects affect other packages?
         if rc.affects_other_packages:
             findings.append(
                 AuditFinding(
-                    item="Ảnh hưởng chéo Object Rating",
+                    item=msg("mop.ocs_evaluator.item_th1_cross_impact"),
                     status=AuditStatus.FAIL,
-                    message="Object thay đổi gây ảnh hưởng đến gói cước khác! Bắt buộc phải tách Object độc lập.",
-                    evidence=f"Object trùng lặp: {', '.join(rc.shared_objects) if rc.shared_objects else 'Chưa định danh'}",
+                    message=msg("mop.ocs_evaluator.th1_cross_impact_fail_message"),
+                    evidence=msg(
+                        "mop.ocs_evaluator.th1_cross_impact_fail_evidence",
+                        shared_objects=", ".join(rc.shared_objects) if rc.shared_objects else msg("mop.ocs_evaluator.unspecified_objects"),
+                    ),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Ảnh hưởng chéo Object Rating",
+                    item=msg("mop.ocs_evaluator.item_th1_cross_impact"),
                     status=AuditStatus.PASS,
-                    message="Các Object thay đổi hoàn toàn độc lập, không ảnh hưởng đến các gói cước đang chạy.",
+                    message=msg("mop.ocs_evaluator.th1_cross_impact_pass_message"),
                 )
             )
 
-        # 2. Logic khai báo đã đáp ứng yêu cầu chưa?
+        # 2. Does the declared logic meet the requirement?
         if not rc.logic_meets_requirement:
             findings.append(
                 AuditFinding(
-                    item="Logic khai báo nghiệp vụ",
+                    item=msg("mop.ocs_evaluator.item_th1_logic"),
                     status=AuditStatus.FAIL,
-                    message="Logic khai báo chưa đáp ứng yêu cầu bài toán nghiệp vụ.",
+                    message=msg("mop.ocs_evaluator.th1_logic_fail_message"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Logic khai báo nghiệp vụ",
+                    item=msg("mop.ocs_evaluator.item_th1_logic"),
                     status=AuditStatus.PASS,
-                    message="Logic tính cước đã được thẩm định đúng theo tài liệu yêu cầu (BRD).",
+                    message=msg("mop.ocs_evaluator.th1_logic_pass_message"),
                 )
             )
 
-        # 3. Gói bị thay đổi đã thông báo test nghiệp vụ chưa?
+        # 3. Was the business test team notified of the changed package?
         if not rc.business_test_notified:
             findings.append(
                 AuditFinding(
-                    item="Thông báo test nghiệp vụ",
+                    item=msg("mop.ocs_evaluator.item_th1_business_test"),
                     status=AuditStatus.FAIL,
-                    message="Chưa thông báo cho đội kiểm thử nghiệp vụ / QA-UAT tham gia xác nhận.",
+                    message=msg("mop.ocs_evaluator.th1_business_test_fail_message"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Thông báo test nghiệp vụ",
+                    item=msg("mop.ocs_evaluator.item_th1_business_test"),
                     status=AuditStatus.PASS,
-                    message="Đã có biên bản bàn giao và thông báo cho đội test nghiệp vụ.",
+                    message=msg("mop.ocs_evaluator.th1_business_test_pass_message"),
                 )
             )
 
-        # 4. Hướng dẫn thực hiện
+        # 4. Operating guideline
         if not rc.followed_guideline:
             findings.append(
                 AuditFinding(
-                    item="Tuân thủ Hướng dẫn vận hành",
+                    item=msg("mop.ocs_evaluator.item_th1_guideline"),
                     status=AuditStatus.WARNING,
-                    message="Chưa tuân thủ đầy đủ Hướng dẫn vận hành tiêu chuẩn (SOP).",
+                    message=msg("mop.ocs_evaluator.th1_guideline_fail_message"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Tuân thủ Hướng dẫn vận hành",
+                    item=msg("mop.ocs_evaluator.item_th1_guideline"),
                     status=AuditStatus.PASS,
-                    message="Thực hiện đúng theo quy trình Hướng dẫn cấu hình chuẩn.",
+                    message=msg("mop.ocs_evaluator.th1_guideline_pass_message"),
                 )
             )
 
-        # 5. Kịch bản rollback đầy đủ và xong trong 10p không?
+        # 5. Is the rollback plan complete and doable within 10 minutes?
         if not rc.rollback_ready_under_10min or rc.rollback_duration_minutes > 10:
             findings.append(
                 AuditFinding(
-                    item="Kịch bản Rollback TH1 (<= 10 phút)",
+                    item=msg("mop.ocs_evaluator.item_th1_rollback"),
                     status=AuditStatus.FAIL,
-                    message=f"Kịch bản rollback không đảm bảo hoàn tất trong 10 phút (Ước tính: {rc.rollback_duration_minutes} phút).",
-                    evidence="Yêu cầu tối ưu script khôi phục hoặc chuẩn bị bản backup snapshot DB.",
+                    message=msg("mop.ocs_evaluator.th1_rollback_fail_message", minutes=rc.rollback_duration_minutes),
+                    evidence=msg("mop.ocs_evaluator.th1_rollback_fail_evidence"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Kịch bản Rollback TH1 (<= 10 phút)",
+                    item=msg("mop.ocs_evaluator.item_th1_rollback"),
                     status=AuditStatus.PASS,
-                    message=f"Kịch bản rollback đầy đủ, thời gian khôi phục ước tính: {rc.rollback_duration_minutes} phút (<= 10p).",
+                    message=msg("mop.ocs_evaluator.th1_rollback_pass_message", minutes=rc.rollback_duration_minutes),
                 )
             )
 
@@ -266,121 +277,124 @@ class OCSCabEvaluator:
         if not mc:
             findings.append(
                 AuditFinding(
-                    item="Checklist TH2 Đổ tải / Cắt chuyển",
+                    item=msg("mop.ocs_evaluator.item_th2_checklist"),
                     status=AuditStatus.FAIL,
-                    message="Thiếu dữ liệu chi tiết cho kịch bản TH2 Đổ tải, cắt chuyển.",
+                    message=msg("mop.ocs_evaluator.th2_checklist_fail_message"),
                 )
             )
             return
 
-        # 1. Có p/a rollback không?
+        # 1. Is there a rollback plan?
         if not mc.has_rollback_plan:
             findings.append(
                 AuditFinding(
-                    item="Phương án Rollback Cắt chuyển",
+                    item=msg("mop.ocs_evaluator.item_th2_rollback_plan"),
                     status=AuditStatus.FAIL,
-                    message="Chưa có phương án rollback cho quá trình cắt chuyển / chuyển dịch tải!",
+                    message=msg("mop.ocs_evaluator.th2_rollback_plan_fail_message"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Phương án Rollback Cắt chuyển",
+                    item=msg("mop.ocs_evaluator.item_th2_rollback_plan"),
                     status=AuditStatus.PASS,
-                    message="Đã có phương án hoàn trả luồng lưu lượng (Revert routing/DRA).",
+                    message=msg("mop.ocs_evaluator.th2_rollback_plan_pass_message"),
                 )
             )
 
-        # 2. Đã thử nghiệm chưa?
+        # 2. Has it been piloted?
         if not mc.is_piloted:
             findings.append(
                 AuditFinding(
-                    item="Thử nghiệm trước (Pilot)",
+                    item=msg("mop.ocs_evaluator.item_th2_pilot"),
                     status=AuditStatus.WARNING,
-                    message="Chưa thử nghiệm trên tập thuê bao hoa tiêu (Pilot subset). Cần giám sát chặt.",
+                    message=msg("mop.ocs_evaluator.th2_pilot_fail_message"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Thử nghiệm trước (Pilot)",
+                    item=msg("mop.ocs_evaluator.item_th2_pilot"),
                     status=AuditStatus.PASS,
-                    message="Đã thử nghiệm thành công trên cụm pilot.",
+                    message=msg("mop.ocs_evaluator.th2_pilot_pass_message"),
                 )
             )
 
-        # 3. Đã test trên testbed chưa?
+        # 3. Was it tested on a testbed?
         if not mc.tested_on_testbed:
             findings.append(
                 AuditFinding(
-                    item="Đo kiểm trên Testbed",
+                    item=msg("mop.ocs_evaluator.item_th2_testbed"),
                     status=AuditStatus.FAIL,
-                    message="Bắt buộc phải đo kiểm tải và chức năng trên môi trường Testbed/Staging trước khi tác động!",
+                    message=msg("mop.ocs_evaluator.th2_testbed_fail_message"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Đo kiểm trên Testbed",
+                    item=msg("mop.ocs_evaluator.item_th2_testbed"),
                     status=AuditStatus.PASS,
-                    message="Đã nghiệm thu đo kiểm trên Testbed.",
-                    evidence=mc.testbed_report_url or "Log testbed đính kèm MOP",
+                    message=msg("mop.ocs_evaluator.th2_testbed_pass_message"),
+                    evidence=mc.testbed_report_url or msg("mop.ocs_evaluator.th2_testbed_pass_evidence_fallback"),
                 )
             )
 
-        # 4. Kịch bản runbook phối hợp liên hệ thống
+        # 4. Cross-system coordination runbook
         if not mc.has_cross_system_runbook:
             findings.append(
                 AuditFinding(
-                    item="Runbook phối hợp liên hệ thống",
+                    item=msg("mop.ocs_evaluator.item_th2_runbook"),
                     status=AuditStatus.FAIL,
-                    message="Thiếu kịch bản Runbook phối hợp giữa các hệ thống (OCS, DRA, BSS, CRM) và liên kết CR!",
+                    message=msg("mop.ocs_evaluator.th2_runbook_fail_message"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Runbook phối hợp liên hệ thống",
+                    item=msg("mop.ocs_evaluator.item_th2_runbook"),
                     status=AuditStatus.PASS,
-                    message="Đã có Runbook đồng bộ đa hệ thống.",
-                    evidence=f"CR liên quan: {', '.join(mc.cross_system_cr_ids) if mc.cross_system_cr_ids else 'Đã khớp'}",
+                    message=msg("mop.ocs_evaluator.th2_runbook_pass_message"),
+                    evidence=msg(
+                        "mop.ocs_evaluator.th2_runbook_pass_evidence",
+                        cr_ids=", ".join(mc.cross_system_cr_ids) if mc.cross_system_cr_ids else msg("mop.ocs_evaluator.th2_runbook_matched"),
+                    ),
                 )
             )
 
-        # 5. P/a thực hiện đã đảm bảo không ảnh hưởng dịch vụ chưa?
+        # 5. Does the plan ensure no service impact?
         if not mc.service_impact_prevented:
             findings.append(
                 AuditFinding(
-                    item="Phương án đảm bảo dịch vụ",
+                    item=msg("mop.ocs_evaluator.item_th2_service_impact"),
                     status=AuditStatus.FAIL,
-                    message="Phương án thực hiện chưa chứng minh được khả năng bảo toàn dịch vụ (Zero Outage).",
+                    message=msg("mop.ocs_evaluator.th2_service_impact_fail_message"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Phương án đảm bảo dịch vụ",
+                    item=msg("mop.ocs_evaluator.item_th2_service_impact"),
                     status=AuditStatus.PASS,
-                    message="Phương án chuyển mạch bảo toàn phiên cước đang hoạt động.",
+                    message=msg("mop.ocs_evaluator.th2_service_impact_pass_message"),
                 )
             )
 
-        # 6. CAB với lãnh đạo phòng
+        # 6. CAB with the room lead
         if not mc.room_lead_cab_approved:
             findings.append(
                 AuditFinding(
-                    item="Phê duyệt của Lãnh đạo phòng",
+                    item=msg("mop.ocs_evaluator.item_th2_room_lead"),
                     status=AuditStatus.WARNING,
-                    message="Cần Lãnh đạo phòng phê duyệt (Chưa có chữ ký duyệt của Trưởng/Phó phòng cho kịch bản TH2).",
-                    evidence="Chuyển tiếp trạng thái: REQUIRES_ROOM_LEAD_APPROVAL",
+                    message=msg("mop.ocs_evaluator.th2_room_lead_warn_message"),
+                    evidence=msg("mop.ocs_evaluator.th2_room_lead_warn_evidence"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Phê duyệt của Lãnh đạo phòng",
+                    item=msg("mop.ocs_evaluator.item_th2_room_lead"),
                     status=AuditStatus.PASS,
-                    message="Đã có xác nhận phê duyệt trực tiếp của Lãnh đạo phòng.",
+                    message=msg("mop.ocs_evaluator.th2_room_lead_pass_message"),
                 )
             )
 
@@ -388,105 +402,105 @@ class OCSCabEvaluator:
     def _evaluate_quality_evidence(cls, req: OCSCabChecklistRequest, findings: list[AuditFinding]):
         qe = req.quality_checklist
 
-        # 1. Có checklist thăng giáng mã lỗi không?
+        # 1. Is there an error-code fluctuation checklist?
         if not qe.has_error_code_baseline:
             findings.append(
                 AuditFinding(
-                    item="Checklist Thăng giáng mã lỗi (Trang 8)",
+                    item=msg("mop.ocs_evaluator.item_quality_error_code"),
                     status=AuditStatus.FAIL,
-                    message="Bắt buộc phải có Checklist giám sát thăng giáng mã lỗi Diameter (Gy/Ro) trước và sau tác động!",
+                    message=msg("mop.ocs_evaluator.quality_error_code_fail_message"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Checklist Thăng giáng mã lỗi (Trang 8)",
+                    item=msg("mop.ocs_evaluator.item_quality_error_code"),
                     status=AuditStatus.PASS,
-                    message="Đã thiết lập baseline theo dõi thăng giáng mã lỗi Diameter.",
-                    evidence=f"Baseline lỗi hiện tại: {qe.diameter_baseline_error_rate}%" if qe.diameter_baseline_error_rate is not None else "Đã kết nối Prometheus API",
+                    message=msg("mop.ocs_evaluator.quality_error_code_pass_message"),
+                    evidence=msg("mop.ocs_evaluator.quality_error_code_pass_evidence", rate=qe.diameter_baseline_error_rate) if qe.diameter_baseline_error_rate is not None else msg("mop.ocs_evaluator.quality_error_code_evidence_fallback"),
                 )
             )
 
-        # 2. Xác định ảnh hưởng dịch vụ
+        # 2. Determine service impact
         if qe.service_impact_identified and qe.service_impact_detail:
             findings.append(
                 AuditFinding(
-                    item="Chi tiết ảnh hưởng dịch vụ",
+                    item=msg("mop.ocs_evaluator.item_quality_service_detail"),
                     status=AuditStatus.WARNING,
-                    message=f"Có ảnh hưởng dịch vụ cục bộ: {qe.service_impact_detail}",
+                    message=msg("mop.ocs_evaluator.quality_service_detail_warn_message", detail=qe.service_impact_detail),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Chi tiết ảnh hưởng dịch vụ",
+                    item=msg("mop.ocs_evaluator.item_quality_service_detail"),
                     status=AuditStatus.PASS,
-                    message="Không gây gián đoạn hoặc suy giảm dịch vụ của khách hàng.",
+                    message=msg("mop.ocs_evaluator.quality_service_detail_pass_message"),
                 )
             )
 
-        # 3. Tác động có ảnh hưởng đến thiết kế, sizing không? (Phải chứng minh bằng kết quả đo/test)
+        # 3. Does the change affect design/sizing? (Must be proven with a measurement/test result)
         if qe.sizing_capacity_affected:
             if not qe.sizing_proven_by_test:
                 findings.append(
                     AuditFinding(
-                        item="Chứng minh Sizing & Capacity (Trang 8)",
+                        item=msg("mop.ocs_evaluator.item_quality_sizing"),
                         status=AuditStatus.FAIL,
-                        message="Tác động có ảnh hưởng đến sizing nhưng KHÔNG có kết quả đo test TPS/CPU chứng minh!",
-                        evidence="Quy tắc CAB: Mọi thay đổi sizing phải được chứng minh bằng kết quả đo cụ thể.",
+                        message=msg("mop.ocs_evaluator.quality_sizing_fail_message"),
+                        evidence=msg("mop.ocs_evaluator.quality_sizing_fail_evidence"),
                     )
                 )
             else:
                 findings.append(
                     AuditFinding(
-                        item="Chứng minh Sizing & Capacity (Trang 8)",
+                        item=msg("mop.ocs_evaluator.item_quality_sizing"),
                         status=AuditStatus.PASS,
-                        message="Đã chứng minh sizing bằng kết quả benchmark đo tải cụ thể.",
-                        evidence=qe.sizing_evidence_summary or "Đã có báo cáo TPS Seagull/Locust",
+                        message=msg("mop.ocs_evaluator.quality_sizing_pass_message"),
+                        evidence=qe.sizing_evidence_summary or msg("mop.ocs_evaluator.quality_sizing_pass_evidence_fallback"),
                     )
                 )
         else:
             findings.append(
                 AuditFinding(
-                    item="Chứng minh Sizing & Capacity (Trang 8)",
+                    item=msg("mop.ocs_evaluator.item_quality_sizing"),
                     status=AuditStatus.PASS,
-                    message="Tác động không làm thay đổi sizing kiến trúc hay tiêu tốn thêm tài nguyên máy chủ.",
+                    message=msg("mop.ocs_evaluator.quality_sizing_notaffected_message"),
                 )
             )
 
-        # 4. Ảnh hưởng đến dịch vụ, giám sát, KPI, hướng dẫn xử lý lỗi
+        # 4. Impact on service, monitoring, KPI, error-handling guide
         if not qe.ops_kpi_monitoring_assured:
             findings.append(
                 AuditFinding(
-                    item="Giám sát KPI & Hướng dẫn xử lý sự cố",
+                    item=msg("mop.ocs_evaluator.item_quality_kpi"),
                     status=AuditStatus.FAIL,
-                    message="Chưa có phương án cập nhật cảnh báo giám sát, ngưỡng KPI và tài liệu xử lý sự cố (Runbook) cho trực ca.",
+                    message=msg("mop.ocs_evaluator.quality_kpi_fail_message"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Giám sát KPI & Hướng dẫn xử lý sự cố",
+                    item=msg("mop.ocs_evaluator.item_quality_kpi"),
                     status=AuditStatus.PASS,
-                    message="Đã chuẩn bị sẵn phương án giám sát KPI, cảnh báo và hướng dẫn xử lý lỗi cho NOC/BO.",
+                    message=msg("mop.ocs_evaluator.quality_kpi_pass_message"),
                 )
             )
 
-        # 5. Kịch bản test đủ dịch vụ theo phụ lục testcase
+        # 5. Test scenario covers enough services per the testcase appendix
         if qe.test_scenario_coverage != ServiceCoverageStatus.ASSURED:
             findings.append(
                 AuditFinding(
-                    item="Độ bao phủ Kịch bản Test dịch vụ",
+                    item=msg("mop.ocs_evaluator.item_quality_test_coverage"),
                     status=AuditStatus.FAIL,
-                    message="Kịch bản kiểm thử KHÔNG đảm bảo bao phủ đầy đủ các dịch vụ (Voice, SMS, Data 4G/5G, VAS, Roaming)!",
+                    message=msg("mop.ocs_evaluator.quality_test_coverage_fail_message"),
                 )
             )
         else:
             findings.append(
                 AuditFinding(
-                    item="Độ bao phủ Kịch bản Test dịch vụ",
+                    item=msg("mop.ocs_evaluator.item_quality_test_coverage"),
                     status=AuditStatus.PASS,
-                    message="Kịch bản test đảm bảo 100% các dịch vụ trọng yếu theo phụ lục testcase.",
+                    message=msg("mop.ocs_evaluator.quality_test_coverage_pass_message"),
                 )
             )
 
@@ -502,29 +516,41 @@ class OCSCabEvaluator:
         findings: list[AuditFinding],
     ) -> str:
         scenario_name = (
-            "TH1: Khai báo cấu hình Rating"
+            msg("mop.ocs_evaluator.scenario_name_th1")
             if req.scenario == OCSScenarioType.TH1_RATING_CONFIG
-            else "TH2: Đổ tải, cắt chuyển lưu lượng"
+            else msg("mop.ocs_evaluator.scenario_name_th2")
         )
         passed_count = sum(1 for f in findings if f.status == AuditStatus.PASS)
         fail_count = sum(1 for f in findings if f.status == AuditStatus.FAIL)
         warn_count = sum(1 for f in findings if f.status == AuditStatus.WARNING)
 
         text = [
-            f"=== TRÍCH YẾU BIÊN BẢN HỌP HỘI ĐỒNG CAB OCS ===",
-            f"Mã CR: {req.cr_id} | Tên: {req.title}",
-            f"Phân hệ: {req.subsystem} ({scenario_name})",
-            f"Cửa sổ tác động: T1 ({req.time_window.t1_execution_start.strftime('%H:%M')}) -> T3 ({req.time_window.t3_work_end.strftime('%H:%M')}) | Tổng: {delta_window}p (Thực thi: {delta_exec}p, Rollback: {delta_rollback}p)",
-            f"Chỉ số an toàn: Đạt {passed_count}/{len(findings)} tiêu chí (Cảnh báo: {warn_count}, Vi phạm: {fail_count})",
-            f"KẾT LUẬN CỦA CAB: {conclusion_label}",
+            msg("mop.ocs_evaluator.minutes_header"),
+            msg("mop.ocs_evaluator.minutes_cr_info", cr_id=req.cr_id, title=req.title),
+            msg("mop.ocs_evaluator.minutes_subsystem", subsystem=req.subsystem, scenario_name=scenario_name),
+            msg(
+                "mop.ocs_evaluator.minutes_window",
+                t1=req.time_window.t1_execution_start.strftime('%H:%M'),
+                t3=req.time_window.t3_work_end.strftime('%H:%M'),
+                delta_window=delta_window, delta_exec=delta_exec, delta_rollback=delta_rollback,
+            ),
+            msg(
+                "mop.ocs_evaluator.minutes_safety_index",
+                passed_count=passed_count, total=len(findings), warn_count=warn_count, fail_count=fail_count,
+            ),
+            msg("mop.ocs_evaluator.minutes_conclusion", conclusion_label=conclusion_label),
         ]
         if fail_count > 0:
-            text.append("\n[CÁC ĐIỂM CHƯA ĐẠT CẦN KHẮC PHỤC TRƯỚC KHI TRÌNH LẠI]:")
+            text.append(msg("mop.ocs_evaluator.minutes_fail_header"))
             for f in findings:
                 if f.status == AuditStatus.FAIL:
-                    text.append(f"- {f.item}: {f.message} ({f.evidence or 'Thiếu minh chứng'})")
+                    text.append(msg(
+                        "mop.ocs_evaluator.minutes_fail_line",
+                        item=f.item, message=f.message,
+                        evidence=f.evidence or msg("mop.ocs_evaluator.minutes_fail_evidence_fallback"),
+                    ))
         elif conclusion == CABConclusion.REQUIRES_ROOM_LEAD_APPROVAL:
-            text.append("\n[GHI CHÚ HỘI ĐỒNG]: Kỹ thuật đạt chuẩn. Yêu cầu gửi phiếu xin chữ ký số của Trưởng phòng.")
+            text.append(msg("mop.ocs_evaluator.minutes_lead_note"))
 
         return "\n".join(text)
 
@@ -539,11 +565,11 @@ class OCSCabEvaluator:
         t2 = datetime(2026, 9, 10, 1, 40, tzinfo=timezone.utc)
         t3 = datetime(2026, 9, 10, 2, 0, tzinfo=timezone.utc)  # delta_rollback = 20m >= 10m
 
-        # Preset 1: TH1 Rating - ĐẠT CHUẨN
+        # Preset 1: TH1 Rating - PASSES
         p1 = OCSCabChecklistRequest(
             cr_id="CR-OCS-2026-081",
-            title="Khai báo gói cước 5G FastData Ultra (Rating Engine)",
-            subsystem="6.1. OCS triển khai mới",
+            title=msg("mop.ocs_evaluator.preset1_title"),
+            subsystem=msg("mop.ocs_models.subsystem_label"),
             scenario=OCSScenarioType.TH1_RATING_CONFIG,
             time_window=TimeWindowModel(
                 t0_schedulable=t0,
@@ -567,19 +593,19 @@ class OCSCabEvaluator:
                 service_impact_detail=None,
                 sizing_capacity_affected=False,
                 sizing_proven_by_test=True,
-                sizing_evidence_summary="Tải rating bổ sung tăng < 1.2% CPU blade",
+                sizing_evidence_summary=msg("mop.ocs_evaluator.preset1_sizing_evidence"),
                 ops_kpi_monitoring_assured=True,
                 test_scenario_coverage=ServiceCoverageStatus.ASSURED,
             ),
         )
 
-        # Preset 2: TH1 Rating - VI PHẠM (Rollback > 10p, trùng object với gói V90, chưa báo test nghiệp vụ)
+        # Preset 2: TH1 Rating - VIOLATION (rollback > 10m, shares an object with package V90, business test not notified)
         t2_bad = datetime(2026, 9, 10, 1, 55, tzinfo=timezone.utc)
         t3_bad = datetime(2026, 9, 10, 2, 0, tzinfo=timezone.utc)  # rollback only 5 min!
         p2 = OCSCabChecklistRequest(
             cr_id="CR-OCS-2026-082",
-            title="Sửa ma trận cước giờ cao điểm (Chưa cô lập Object)",
-            subsystem="6.1. OCS triển khai mới",
+            title=msg("mop.ocs_evaluator.preset2_title"),
+            subsystem=msg("mop.ocs_models.subsystem_label"),
             scenario=OCSScenarioType.TH1_RATING_CONFIG,
             time_window=TimeWindowModel(
                 t0_schedulable=t0,
@@ -591,29 +617,29 @@ class OCSCabEvaluator:
                 affects_other_packages=True,
                 shared_objects=["TARIFF_TIME_POLICY_V90", "BALANCE_DISCOUNT_MATRIX"],
                 logic_meets_requirement=True,
-                business_test_notified=False,  # chưa thông báo
+                business_test_notified=False,  # not yet notified
                 followed_guideline=True,
-                rollback_ready_under_10min=False,  # rollback lâu
+                rollback_ready_under_10min=False,  # rollback takes too long
                 rollback_duration_minutes=18,
             ),
             quality_checklist=QualityEvidenceChecklist(
-                has_error_code_baseline=False,  # thiếu baseline mã lỗi
+                has_error_code_baseline=False,  # missing error-code baseline
                 diameter_baseline_error_rate=None,
                 service_impact_identified=True,
-                service_impact_detail="Nguy cơ trừ cước nhầm gói combo V90",
+                service_impact_detail=msg("mop.ocs_evaluator.preset2_service_impact_detail"),
                 sizing_capacity_affected=True,
-                sizing_proven_by_test=False,  # không có đo test sizing
+                sizing_proven_by_test=False,  # no sizing test measurement
                 sizing_evidence_summary=None,
                 ops_kpi_monitoring_assured=False,
                 test_scenario_coverage=ServiceCoverageStatus.NOT_ASSURED,
             ),
         )
 
-        # Preset 3: TH2 Đổ tải cắt chuyển - CHỜ LÃNH ĐẠO PHÒNG DUYỆT
+        # Preset 3: TH2 traffic offload/cutover - AWAITING ROOM LEAD APPROVAL
         p3 = OCSCabChecklistRequest(
             cr_id="CR-OCS-2026-095",
-            title="Đổ tải chuyển dịch dải thuê bao sang cụm OCS Shard 04",
-            subsystem="6.1. OCS triển khai mới",
+            title=msg("mop.ocs_evaluator.preset3_title"),
+            subsystem=msg("mop.ocs_models.subsystem_label"),
             scenario=OCSScenarioType.TH2_TRAFFIC_MIGRATION,
             time_window=TimeWindowModel(
                 t0_schedulable=t0,
@@ -629,7 +655,7 @@ class OCSCabEvaluator:
                 has_cross_system_runbook=True,
                 cross_system_cr_ids=["CR-DRA-102", "CR-BSS-504", "CR-F5-08"],
                 service_impact_prevented=True,
-                room_lead_cab_approved=False,  # Chưa có chữ ký Trưởng phòng
+                room_lead_cab_approved=False,  # no room-lead signature yet
             ),
             quality_checklist=QualityEvidenceChecklist(
                 has_error_code_baseline=True,
@@ -638,7 +664,7 @@ class OCSCabEvaluator:
                 service_impact_detail=None,
                 sizing_capacity_affected=True,
                 sizing_proven_by_test=True,
-                sizing_evidence_summary="Testbed đạt 45.000 TPS tại 99th latency < 8ms",
+                sizing_evidence_summary=msg("mop.ocs_evaluator.preset3_sizing_evidence"),
                 ops_kpi_monitoring_assured=True,
                 test_scenario_coverage=ServiceCoverageStatus.ASSURED,
             ),

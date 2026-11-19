@@ -12,6 +12,7 @@ from app.advisor.service import AdvisorService
 from app.advisor.store import AdvisorStore
 from app.advisor.progress import ProgressReporter, LeaseLost
 from app.advisor.versions import current_versions
+from app.text import msg
 
 
 logger = logging.getLogger(__name__)
@@ -65,7 +66,7 @@ class AdvisorWorker:
             heartbeat_thread = threading.Thread(target=heartbeat, daemon=True)
             heartbeat_thread.start()
             try:
-                progress.emit('INTAKE', f"Bắt đầu lần xử lý {row['attempts']}.", code='JOB_STARTED')
+                progress.emit('INTAKE', msg('advisor.worker.job_started_message', attempts=row['attempts']), code='JOB_STARTED')
                 request = AdvisoryCreateRequest.model_validate(json.loads(row["request_payload"]))
                 if request.evaluation_versions and request.evaluation_versions != current_versions():
                     raise ValueError("EVALUATION_INPUTS_CHANGED")
@@ -73,15 +74,15 @@ class AdvisorWorker:
                 if snapshot is None or snapshot.source_revision != request.expected_source_revision:
                     raise ValueError("SNAPSHOT_STALE_OR_MISSING")
                 result = self.service.evaluate(snapshot, request, row["request_hash"], progress=progress)
-                progress.emit('SUMMARY', 'Đang lưu kết quả đánh giá.', code='RESULT_SAVING')
+                progress.emit('SUMMARY', msg('advisor.worker.result_saving_message'), code='RESULT_SAVING')
                 self.store.finish_owned(row['job_id'], self.owner, row['attempts'], result,
                                         row['idempotency_key'], row['request_hash'])
             except LeaseLost:
                 pass  # A newer attempt owns all subsequent writes.
             except Exception as error:
                 try:
-                    progress.emit('SUMMARY', f"Lỗi xử lý: {type(error).__name__}." +
-                                  (' Tác vụ sẽ được thử lại.' if row['attempts'] < 3 else ' Đã hết số lần thử.'),
+                    progress.emit('SUMMARY', msg('advisor.worker.error_processing_message', error_type=type(error).__name__) +
+                                  (msg('advisor.worker.retry_suffix') if row['attempts'] < 3 else msg('advisor.worker.exhausted_suffix')),
                                   level='ERROR', code='JOB_ERROR')
                     self.store.fail_owned(row['job_id'], self.owner, row['attempts'], type(error).__name__)
                 except LeaseLost:

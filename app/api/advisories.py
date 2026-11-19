@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from app.advisor.models import AdvisoryCreateRequest, AdvisoryJob, AdvisoryResult, BOSnapshot
 from app.advisor.service import AdvisorService, canonical_hash
 from app.advisor.store import AdvisorStore, IdempotencyConflict, QueueFull, SnapshotConflict
+from app.text import msg
 
 
 router = APIRouter(prefix="/api/v1", tags=["bo-advisor"])
@@ -55,7 +56,7 @@ def validate_review(body: dict):
         try:
             return OfflineTopology.model_validate(value).model_dump(mode='json')
         except ValidationError:
-            raise HTTPException(422, 'Topology không hợp lệ: kiểm tra ID, IP, quan hệ và evidence.')
+            raise HTTPException(422, msg("api.advisories.invalid_topology"))
     raise HTTPException(422, 'Unsupported validation kind')
 
 

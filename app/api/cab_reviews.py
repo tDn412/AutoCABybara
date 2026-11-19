@@ -14,6 +14,7 @@ from app.cr.schemas import ReviewSaved
 from app.notify.outbox import GNOC_RETURN, NETCHAT_NOTIFY, Outbox
 from app.api import cab_common as common
 from app.api.cab_schemas import OutboxRetry, ReviewRequest
+from app.text import msg
 
 router = APIRouter(tags=["cab-studio-reviews"])
 
@@ -89,9 +90,9 @@ def approval_blocker(advisory: dict) -> str | None:
     evaluation = advisory.get('evaluation') or {}
     if evaluation.get('problems') is not None:
         blocking = [p for p in evaluation['problems'] if p.get('level') == 'BLOCK' and not p.get('demo_data')]
-        return f"Còn {len(blocking)} vấn đề chặn trên dữ liệu thật; không thể duyệt." if blocking else None
+        return msg("api.cab_reviews.blockers_real_data", count=len(blocking)) if blocking else None
     blocking = [f for f in advisory.get('findings', []) if f.get('severity') in common.BLOCKING_SEVERITIES]
-    return f"Còn {len(blocking)} lỗi mức cao/chặn; không thể duyệt." if blocking else None
+    return msg("api.cab_reviews.blockers_high", count=len(blocking)) if blocking else None
 
 
 @router.post("/api/crs/{cr_id}/review", response_model=ReviewSaved)
@@ -100,39 +101,39 @@ async def submit_review(cr_id: str, body: ReviewRequest, request: Request, backg
     try:
         cr = common._cr_repository(request).get_studio_cr(cr_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail='Không tìm thấy CR.') from exc
+        raise HTTPException(status_code=404, detail=msg("api.common.cr_not_found")) from exc
     try:
         mop = common._current_mop(cr)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if body.file_hash != mop["hash"]:
-        raise HTTPException(status_code=409, detail="File nguồn đã thay đổi. Tải lại hồ sơ trước khi tiếp tục.")
+        raise HTTPException(status_code=409, detail=msg("api.common.source_file_changed"))
     decision = body.decision
     note = body.note.strip()
     reason_codes = body.reason_codes or []
     if decision not in common.DECISIONS or len(note) > 4000:
-        raise HTTPException(status_code=400, detail="Chọn Duyệt hoặc Không duyệt; nhận xét tối đa 4.000 ký tự.")
+        raise HTTPException(status_code=400, detail=msg("api.cab_reviews.invalid_decision"))
     if decision == "REJECTED":
         if (not isinstance(reason_codes, list) or not reason_codes
                 or any(code not in common.REJECT_REASONS for code in reason_codes)):
-            raise HTTPException(status_code=400, detail="Không duyệt cần chọn ít nhất một lý do hợp lệ.")
+            raise HTTPException(status_code=400, detail=msg("api.cab_reviews.reject_needs_reason"))
         if len(note) < 3:
-            raise HTTPException(status_code=400, detail="Không duyệt cần nhận xét từ 3 ký tự.")
+            raise HTTPException(status_code=400, detail=msg("api.cab_reviews.reject_needs_note"))
     elif decision == "NEEDS_UPDATE" and len(note) < 3:
-        raise HTTPException(status_code=400, detail="Cần nhận xét từ 3 ký tự.")
+        raise HTTPException(status_code=400, detail=msg("api.cab_reviews.note_required"))
     else:
         reason_codes = []
     current = common._detail(cr_id, request)
     advisory_id = body.advisory_id or None
     source_revision = body.source_revision or None
     if source_revision and source_revision != current['snapshot']['source_revision']:
-        raise HTTPException(status_code=409, detail='Hồ sơ nguồn đã thay đổi. Tải lại trước khi ghi nhận.')
+        raise HTTPException(status_code=409, detail=msg("api.cab_reviews.source_changed"))
     latest_advisory = current.get('autocab', {}).get('latest')
     if advisory_id and (not latest_advisory or latest_advisory.get('advisory_id') != advisory_id or latest_advisory.get('stale')):
-        raise HTTPException(status_code=409, detail='Kết quả AutoCAB đã thay đổi. Tải lại trước khi ghi nhận.')
+        raise HTTPException(status_code=409, detail=msg("api.cab_reviews.result_changed"))
     if decision == "APPROVED":
         if not latest_advisory or latest_advisory.get('stale') or advisory_id != latest_advisory.get('advisory_id'):
-            raise HTTPException(status_code=409, detail="Chưa có kết quả AutoCAB mới nhất để duyệt. Chạy đánh giá trước.")
+            raise HTTPException(status_code=409, detail=msg("api.cab_reviews.no_latest_result"))
         if (reason := approval_blocker(latest_advisory)):
             raise HTTPException(status_code=409, detail=reason)
     try:

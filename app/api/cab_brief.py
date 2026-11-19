@@ -10,12 +10,13 @@ from app.cr import detail as cr_detail
 from app.cr import general_info as gi
 from app.cr.brief import CRBrief, GeneralInfo, build_brief
 from app.llm import gateway
+from app.text import msg
 
 router = APIRouter(tags=["cab-studio-brief"])
 
 
 class GeneralInfoSave(GeneralInfo):
-    actor: str = Field(min_length=1, max_length=120, description="Người nhập (tự khai báo tại máy)")
+    actor: str = Field(min_length=1, max_length=120, description=msg("api.cab_brief.actor_description"))
 
 
 class GeneralInfoView(BaseModel):
@@ -32,7 +33,7 @@ def _cr(cr_id: str, request: Request) -> dict:
     try:
         return common._cr_repository(request).get_studio_cr(cr_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Không tìm thấy CR.") from exc
+        raise HTTPException(status_code=404, detail=msg("api.common.cr_not_found")) from exc
 
 
 def _mop_nodes(cr: dict, locator) -> list[str]:
@@ -114,7 +115,7 @@ def condense_brief(cr_id: str, request: Request, background: BackgroundTasks, re
     common._check_post_origin(request)
     brief, store = _brief(cr_id, request)
     if brief.status == "NOT_AVAILABLE":
-        raise HTTPException(status_code=409, detail="Chưa có thông tin chung của CR để tóm tắt.")
+        raise HTTPException(status_code=409, detail=msg("api.cab_brief.no_general_info"))
     if not gateway.settings().configured:
-        raise HTTPException(status_code=503, detail="Chưa cấu hình LLM; bản tóm tắt theo quy tắc vẫn dùng được.")
+        raise HTTPException(status_code=503, detail=msg("api.cab_brief.llm_not_configured"))
     return _start_condense(brief, store, background, refresh=refresh)

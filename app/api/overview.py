@@ -1,4 +1,4 @@
-"""GET /api/overview — action-first summary of CAB Studio CRs."""
+"""GET /api/overview - action-first summary of CAB Studio CRs."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request

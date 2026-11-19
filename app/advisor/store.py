@@ -12,6 +12,7 @@ from app.storage.sqlite import sqlite_transaction
 
 from app.advisor.models import AdvisoryCreateRequest, AdvisoryJob, AdvisoryResult, BOSnapshot
 from app.advisor.progress import STEPS, LeaseLost
+from app.text import msg
 
 
 SCHEMA = """
@@ -241,7 +242,7 @@ class AdvisorStore:
             db.execute("UPDATE advisory_jobs SET status='COMPLETE',advisory_id=?,error_code=NULL,lease_owner=NULL,lease_until=NULL,updated_at=? WHERE job_id=?",
                        (result.advisory_id, now, job_id))
             db.execute('INSERT INTO advisory_events(job_id,attempt,step,timestamp,level,code,message) VALUES (?,?,?,?,?,?,?)',
-                       (job_id, attempt, 'SUMMARY', now, 'INFO', 'JOB_COMPLETED', 'Đã lưu kết quả đánh giá; chờ BO xem xét.'))
+                       (job_id, attempt, 'SUMMARY', now, 'INFO', 'JOB_COMPLETED', msg('advisor.store.job_completed_message')))
 
     def fail_owned(self, job_id, owner, attempt, error_code, max_attempts=3):
         now = datetime.now(timezone.utc).isoformat()
@@ -253,7 +254,7 @@ class AdvisorStore:
                        ('QUEUED' if retry else 'FAILED', error_code, now, job_id))
             db.execute("UPDATE advisory_step_progress SET status='FAILED',outcome='FAILED',finished_at=? WHERE job_id=? AND status='RUNNING'", (now, job_id))
             if not retry:
-                db.execute("UPDATE advisory_step_progress SET status='BLOCKED',message='Tác vụ thất bại trước khi thực hiện bước này.' WHERE job_id=? AND status='PENDING'", (job_id,))
+                db.execute("UPDATE advisory_step_progress SET status='BLOCKED',message=? WHERE job_id=? AND status='PENDING'", (msg('advisor.store.blocked_message'), job_id))
 
     def _job_from_row(self, row: sqlite3.Row) -> AdvisoryJob:
         advisory = self.get_advisory(row["advisory_id"]) if row["advisory_id"] else None

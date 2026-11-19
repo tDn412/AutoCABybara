@@ -1,9 +1,9 @@
-"""Unified CR business repository — single source of truth.
+"""Unified CR business repository - single source of truth.
 
 This module provides the persistence layer for CR records, file manifests,
 source snapshots, and review events. It is SQLite-backed with schema versioning.
 
-Design notes (from PLAN_MERGE §3, §6):
+Design notes (from PLAN_MERGE sections 3, 6):
 - One SQLite DB file (autocab.db) for all business data
 - File bytes stored in artifact storage (filesystem), not inline in DB
 - UID and ID mapping preserved for legacy CR sources
@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from app.storage.sqlite import sqlite_transaction
+from app.text import msg
 
 
 SCHEMA_VERSION = 3
@@ -43,7 +44,7 @@ CREATE TABLE IF NOT EXISTS cr_records (
     source_system TEXT NOT NULL,
     source_cr_id TEXT NOT NULL,
     title TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT 'Chưa xác minh',
+    status TEXT NOT NULL DEFAULT '{status_default}',
     cr_type TEXT NOT NULL DEFAULT 'Normal',
     creator TEXT NOT NULL DEFAULT '',
     cab_user TEXT NOT NULL DEFAULT '',
@@ -119,7 +120,7 @@ CREATE TABLE IF NOT EXISTS cr_legacy_id_map (
     mapped_at TEXT NOT NULL,
     PRIMARY KEY (legacy_system, legacy_id)
 );
-"""
+""".format(status_default=msg("cr.repository.status_unverified"))
 
 STUDIO_SCHEMA = """
 CREATE TABLE IF NOT EXISTS cr_simulation_runs (
@@ -352,7 +353,7 @@ class CRRepository:
                 old_identity = {k: v for k, v in old_payload.items() if k != 'captured_at'}
                 identity = {k: v for k, v in payload.items() if k != 'captured_at'}
                 if (row['cr_id'], row['source_revision'], row['parse_id']) != (cr_id, source_revision, parse_id) or old_identity != identity:
-                    raise ValueError('Snapshot ID trùng nhưng nội dung hồ sơ khác nhau.')
+                    raise ValueError(msg("cr.repository.duplicate_snapshot_id"))
                 return dict(row), True
             db.execute(
                 """INSERT INTO cr_source_snapshots
@@ -432,7 +433,7 @@ class CRRepository:
     def get_studio_cr(self, cr_id: str) -> dict:
         row = self.get_cr(cr_id)
         if row is None:
-            raise KeyError('Không tìm thấy CR.')
+            raise KeyError(msg("cr.repository.cr_not_found"))
         return self.studio_record(row)
 
     def list_studio_crs(self) -> list[dict]:
@@ -450,7 +451,7 @@ class CRRepository:
             row = db.execute('SELECT cr_id,source_revision,parse_id,captured_at FROM cr_source_snapshots WHERE snapshot_id=?',
                              (snapshot['snapshot_id'],)).fetchone()
         if row is not None and (row['cr_id'], row['source_revision'], row['parse_id']) != identity:
-            raise ValueError('Snapshot ID trùng nhưng nội dung hồ sơ khác nhau.')
+            raise ValueError(msg("cr.repository.duplicate_snapshot_id"))
         if row is None:
             stored, _ = self.put_snapshot(snapshot['snapshot_id'], *identity, snapshot, snapshot['captured_at'])
             captured_at = stored['captured_at']
@@ -558,7 +559,7 @@ class CRRepository:
             latest = db.execute('SELECT id FROM cr_simulation_runs WHERE cr_id=? ORDER BY created_at DESC,id DESC LIMIT 1',
                                 (cr_id,)).fetchone()
             if run_id != (latest['id'] if latest else None):
-                raise ReviewConflict('Có lần chạy mới. Tải lại hồ sơ trước khi ghi nhận.')
+                raise ReviewConflict(msg("cr.repository.stale_run"))
             value = dict(file_hash=file_hash, run_id=run_id, decision=decision, note=note,
                          source_revision=source_revision, advisory_id=advisory_id,
                          reason_codes=reason_codes or [], machine_at_decision=machine_at_decision)

@@ -1,0 +1,620 @@
+{
+ "evaluation": {
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "PDL9103FWD03 (FIREWALL)",
+     "PDL9103IFW09 (FIREWALL)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 4,
+    "questions": 0,
+    "warn": 12
+   },
+   "hint": "RETURN",
+   "label": "Đề xuất trả CR",
+   "notes": [],
+   "questions": [],
+   "reasons": [
+    "PDL9103BYP03: thay đổi ở VRF VRF_IPMS_CORE nhưng kiểm tra sau xem VRF khác",
+    "Next-hop cấu hình và kết quả mong muốn khác nhau",
+    "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  },
+  "problems": [
+   {
+    "codes": [
+     "XCHK-AFTER-VRF"
+    ],
+    "count": 4,
+    "demo_data": false,
+    "detail": "Thay đổi 1 tuyến (10.136.0.0/16) trong VRF VRF_IPMS_CORE tại Execute!E109, Execute!E110, ngữ cảnh do `vrf context VRF_IPMS_CORE` (Execute!E108) đặt; kiểm tra sau (Execute!E120, Execute!E121) lại xem bảng/VRF khác. Các lệnh kiểm tra sau xem OUTSIDE. Kiểm tra lại VRF của lệnh thay đổi hoặc của lệnh kiểm tra.",
+    "evidence_refs": [
+     "Execute!E108",
+     "Execute!E120",
+     "Execute!E121",
+     "Execute!E114",
+     "Execute!E129",
+     "Execute!E141",
+     "Execute!E142",
+     "Execute!E135"
+    ],
+    "finding_ids": [
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-AFTER-VRF:step-e841810b0883d80eaf971b2a",
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-AFTER-VRF:step-0a2e6e1fd3b48d6e0ed09bfb",
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-AFTER-VRF:step-c131e47a5d33def6dd033b5a",
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-AFTER-VRF:step-9c09ade3dca213f36b0857d7"
+    ],
+    "key": "XCHK-AFTER-VRF",
+    "level": "BLOCK",
+    "node": "PDL9103BYP03",
+    "nodes": [
+     "PDL9103BYP03",
+     "PDL9103BYP04"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "PDL9103BYP03: thay đổi ở VRF VRF_IPMS_CORE nhưng kiểm tra sau xem VRF khác"
+   },
+   {
+    "codes": [
+     "NEXT_HOP_MISMATCH"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Execute!E77 dùng 10.240.242.6; Execute!F82 yêu cầu 10.240.242.2. Cần đối chiếu LLD; chưa kết luận giá trị nào đúng.",
+    "evidence_refs": [
+     "Execute!E82"
+    ],
+    "finding_ids": [
+     "bo:artifact-395471ea53c486dc4711df89:NEXT_HOP_MISMATCH-266"
+    ],
+    "key": "NEXT_HOP_MISMATCH",
+    "level": "BLOCK",
+    "node": "PDL9103DCS02",
+    "nodes": [
+     "PDL9103DCS02"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Next-hop cấu hình và kết quả mong muốn khác nhau"
+   },
+   {
+    "codes": [
+     "XCHK-EXPECTED-NEXTHOP"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Kết quả mong muốn của bước kiểm tra sau (Execute!E82) là \"Có route về next-hop 10.240.242.2\", trong khi node này được cấu hình next-hop 10.240.242.6; có thể sao chép nhầm từ node anh em.",
+    "evidence_refs": [
+     "Execute!E82"
+    ],
+    "finding_ids": [
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-EXPECTED-NEXTHOP:step-c5bff8e027f82561658b59c2"
+    ],
+    "key": "XCHK-EXPECTED-NEXTHOP",
+    "level": "BLOCK",
+    "node": "PDL9103DCS02",
+    "nodes": [
+     "PDL9103DCS02"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "PDL9103DCS02: kỳ vọng next-hop 10.240.242.2 nhưng lệnh thêm route dùng 10.240.242.6"
+   },
+   {
+    "codes": [
+     "IMPACT_HA_BOTH_DISRUPTED",
+     "RULE-GEN-01-PAIR"
+    ],
+    "count": 3,
+    "demo_data": true,
+    "detail": "Tác động đồng thời cả 2 node: ['PDL9102ITN01', 'PDL9102ITN02', 'PDL9103BYP03', 'PDL9103BYP04', 'PDL9103DCS01', 'PDL9103DCS02', 'PDL9103VRT01', 'PDL9103VRT02', 'PDL9103IFW09', 'PDL9103FWD03']",
+    "evidence_refs": [
+     "DCIM:ha:ha_pdl_dcs",
+     "DCIM:ha:ha_pdl_vrt",
+     "DCIM:ha:ha_pdl_itn",
+     "VIPA:switchover:ha_pdl_dcs:2026-08-01",
+     "VIPA:switchover:ha_pdl_vrt:2026-09-08",
+     "VIPA:switchover:ha_pdl_itn:2026-08-15",
+     "artifact-395471ea53c486dc4711df89:Check Before Change!E9",
+     "artifact-395471ea53c486dc4711df89:Check Before Change!E15"
+    ],
+    "finding_ids": [
+     "cab:RULE-GEN-01-PAIR",
+     "impact:HA_BOTH_DISRUPTED:9bff4453b7",
+     "impact:HA_BOTH_DISRUPTED:dbb766b682"
+    ],
+    "key": "HA_PAIR",
+    "level": "BLOCK",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "IMPACT",
+     "RULES"
+    ],
+    "title": "Tác động cả hai node của cặp dự phòng"
+   },
+   {
+    "codes": [
+     "RISK-SERVICE-IMPACT"
+    ],
+    "count": 8,
+    "demo_data": false,
+    "detail": "PDL9103DCS01: `no ip route 10.136.0.0/16 Vlan10 10.56.53.12 name DCN_KV1` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+    "evidence_refs": [
+     "step-a7eb965439f547cc23ced4f3",
+     "step-64d814aa547cb63383f862f5",
+     "step-56ed716a55c1870d10349a80",
+     "step-660537840984a1e67a901594",
+     "step-3c481007c3ab98a6399d2ab4",
+     "step-0a2e6e1fd3b48d6e0ed09bfb",
+     "step-07619be28d619f93dd21be86",
+     "step-9c09ade3dca213f36b0857d7"
+    ],
+    "finding_ids": [
+     "risk:artifact-395471ea53c486dc4711df89:RISK-SERVICE-IMPACT:step-a7eb965439f547cc23ced4f3",
+     "risk:artifact-395471ea53c486dc4711df89:RISK-SERVICE-IMPACT:step-64d814aa547cb63383f862f5",
+     "risk:artifact-395471ea53c486dc4711df89:RISK-SERVICE-IMPACT:step-56ed716a55c1870d10349a80",
+     "risk:artifact-395471ea53c486dc4711df89:RISK-SERVICE-IMPACT:step-660537840984a1e67a901594",
+     "risk:artifact-395471ea53c486dc4711df89:RISK-SERVICE-IMPACT:step-3c481007c3ab98a6399d2ab4",
+     "risk:artifact-395471ea53c486dc4711df89:RISK-SERVICE-IMPACT:step-0a2e6e1fd3b48d6e0ed09bfb",
+     "risk:artifact-395471ea53c486dc4711df89:RISK-SERVICE-IMPACT:step-07619be28d619f93dd21be86",
+     "risk:artifact-395471ea53c486dc4711df89:RISK-SERVICE-IMPACT:step-9c09ade3dca213f36b0857d7"
+    ],
+    "key": "RISK-SERVICE-IMPACT",
+    "level": "WARN",
+    "node": "PDL9103DCS01",
+    "nodes": [
+     "PDL9103BYP03",
+     "PDL9103BYP04",
+     "PDL9103DCS01",
+     "PDL9103DCS02"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Lệnh có thể ảnh hưởng dịch vụ"
+   },
+   {
+    "codes": [
+     "XCHK-REMOVE-BEFORE-ADD"
+    ],
+    "count": 6,
+    "demo_data": false,
+    "detail": "`no ip route 10.136.0.0/16 Vlan56 10.207.245.65` chạy trước `ip route 10.136.0.0/16 Vlan41 10.207.245.5`: giữa hai lệnh prefix 10.136.0.0/16 có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ.",
+    "evidence_refs": [
+     "Execute!E109",
+     "Execute!E110",
+     "Execute!E114",
+     "Execute!E115",
+     "Execute!E130",
+     "Execute!E131",
+     "Execute!E135",
+     "Execute!E136"
+    ],
+    "finding_ids": [
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-REMOVE-BEFORE-ADD:step-3c481007c3ab98a6399d2ab4",
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-REMOVE-BEFORE-ADD:step-0a2e6e1fd3b48d6e0ed09bfb",
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-REMOVE-BEFORE-ADD:step-07619be28d619f93dd21be86",
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-REMOVE-BEFORE-ADD:step-9c09ade3dca213f36b0857d7",
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-REMOVE-BEFORE-ADD:step-a7eb965439f547cc23ced4f3",
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-REMOVE-BEFORE-ADD:step-56ed716a55c1870d10349a80"
+    ],
+    "key": "XCHK-REMOVE-BEFORE-ADD",
+    "level": "WARN",
+    "node": "PDL9103BYP03",
+    "nodes": [
+     "PDL9103BYP03",
+     "PDL9103BYP04",
+     "PDL9103DCS01",
+     "PDL9103DCS02"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "PDL9103BYP03: xoá tuyến cũ trước khi thêm tuyến mới (10.136.0.0/16, VRF_IPMS_CORE)"
+   },
+   {
+    "codes": [
+     "INCOMPLETE_STEP"
+    ],
+    "count": 2,
+    "demo_data": false,
+    "detail": "expected",
+    "evidence_refs": [
+     "Execute!E94",
+     "Execute!L90"
+    ],
+    "finding_ids": [
+     "bo:artifact-395471ea53c486dc4711df89:INCOMPLETE_STEP-100",
+     "bo:artifact-395471ea53c486dc4711df89:INCOMPLETE_STEP-234"
+    ],
+    "key": "INCOMPLETE_STEP",
+    "level": "WARN",
+    "node": "PDL9103FWD03",
+    "nodes": [
+     "PDL9103FWD03"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Bước còn dữ liệu chưa điền hoặc chưa xác định"
+   },
+   {
+    "codes": [
+     "XCHK-NO-CHECKS"
+    ],
+    "count": 2,
+    "demo_data": false,
+    "detail": "Node PDL9103IFW09 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+    "evidence_refs": [
+     "PDL9103IFW09",
+     "PDL9103FWD03"
+    ],
+    "finding_ids": [
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-NO-CHECKS:5854ad35a1",
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-NO-CHECKS:4135aaf9a3"
+    ],
+    "key": "XCHK-NO-CHECKS",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "PDL9103IFW09 thiếu health-check trước và health-check sau"
+   },
+   {
+    "codes": [
+     "IMPACT_CRITICAL_SERVICE"
+    ],
+    "count": 2,
+    "demo_data": false,
+    "detail": "Dịch vụ \"Intranet Pháp Vân\" (mức quan trọng Cao, 5.200 khách hàng) có thể gián đoạn.",
+    "evidence_refs": [
+     "DCIM:svc_intranet_pdl",
+     "DCIM:svc_smpp"
+    ],
+    "finding_ids": [
+     "impact:CRITICAL_SERVICE:79ffbb824a",
+     "impact:CRITICAL_SERVICE:56db540d6b"
+    ],
+    "key": "IMPACT_CRITICAL_SERVICE",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "IMPACT"
+    ],
+    "title": "Ảnh hưởng mạng: Dịch vụ \"Intranet Pháp Vân\" (mức quan trọng Cao, 5.200 khách hàng) có thể gián đoạn."
+   },
+   {
+    "codes": [
+     "PARAMETERS_NOT_PROVIDED"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Không có bảng tham số đầu vào; BO cần xác minh tính áp dụng.",
+    "evidence_refs": [
+     "837372_VNM.BO.INTRANET_DCN.SW_FW.CIS_FTG.ADD NEW PREFIX FOR MYTEL.GUIDE.docx::837372_VNM.BO.INTRANET_DCN.SW_FW.CIS_FTG.ADD NEW PREFIX FOR MYTEL.GUIDE.docx"
+    ],
+    "finding_ids": [
+     "docs:PARAMETERS_NOT_PROVIDED:ee72fe13dbd5"
+    ],
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Nội dung GUIDE cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_COVERAGE_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa liên kết chính xác yêu cầu test trong GUIDE với Formtest; cần BO xác minh, chưa kết luận thiếu test.",
+    "evidence_refs": [
+     "837372_VNM.BO.INTRANET_DCN.SW_FW.CIS_FTG.ADD NEW PREFIX FOR MYTEL.GUIDE.docx::Table 1!R2C6"
+    ],
+    "finding_ids": [
+     "docs:TEST_COVERAGE_REVIEW:2caba10e79ac"
+    ],
+    "key": "TEST_COVERAGE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "ROLLBACK_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "40 lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở Execute!E8); BO cần xác minh phương án chung hoặc ngoại lệ.",
+    "evidence_refs": [
+     "8620727_VNM.BO.INTRANET_DCN.SW_FW.CIS_FTG.ADD NEW PREFIX FOR MYTEL.xlsx::Execute!E8"
+    ],
+    "finding_ids": [
+     "docs:ROLLBACK_REVIEW:b33daed692a4"
+    ],
+    "key": "ROLLBACK_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_SCHEMA_UNKNOWN"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa khớp cấu trúc bảng được hỗ trợ",
+    "evidence_refs": [
+     "83789_VNM.BO.INTRANET_DCN.SW_FW.CIS_FTG.ADD NEW PREFIX FOR MYTEL.Formtest.xlsx"
+    ],
+    "finding_ids": [
+     "docs:TEST_SCHEMA_UNKNOWN:16b2bf4fd7df"
+    ],
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Chưa đọc được một sheet test"
+   },
+   {
+    "codes": [
+     "BRIEF_IMPACT_TEXT_VS_LEVEL"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Dịch vụ ảnh hưởng: không ảnh hưởng dịch vụ; Mức độ ảnh hưởng: Trung Bình",
+    "evidence_refs": [
+     "GNOC:mô tả/when"
+    ],
+    "finding_ids": [
+     "docs:BRIEF_IMPACT_TEXT_VS_LEVEL:4fd6ff695d16"
+    ],
+    "key": "BRIEF_IMPACT_TEXT_VS_LEVEL",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Mô tả ghi không ảnh hưởng dịch vụ nhưng Mức độ ảnh hưởng là \"Trung Bình\"; cần BO xác nhận."
+   },
+   {
+    "codes": [
+     "XCHK-MANUAL-STEP"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "\"# FT thực hiện đấu nối dây\" (Execute!E14) không phải lệnh CLI chạy được trên thiết bị (bước thủ công/ghi chú); không có cách kiểm chứng kết quả và không có bước hoàn tác.",
+    "evidence_refs": [
+     "Execute!E14"
+    ],
+    "finding_ids": [
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-MANUAL-STEP:step-35ed2c15bb104724da90dc9e"
+    ],
+    "key": "XCHK-MANUAL-STEP",
+    "level": "WARN",
+    "node": "PDL9102ITN01",
+    "nodes": [
+     "PDL9102ITN01"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "PDL9102ITN01: bước thủ công không rõ trong phần thay đổi"
+   },
+   {
+    "codes": [
+     "XCHK-IMPACT-CLAIM"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có 8 lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn.",
+    "evidence_refs": [
+     "Execute!E109",
+     "Execute!E114",
+     "Execute!E130"
+    ],
+    "finding_ids": [
+     "xchk:artifact-395471ea53c486dc4711df89:XCHK-IMPACT-CLAIM:faa436defd"
+    ],
+    "key": "XCHK-IMPACT-CLAIM",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy"
+   }
+  ],
+  "steps": [
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "DOCS",
+    "kind": "code",
+    "problems": [
+     "PARAMETERS_NOT_PROVIDED",
+     "TEST_COVERAGE_REVIEW",
+     "ROLLBACK_REVIEW",
+     "TEST_SCHEMA_UNKNOWN",
+     "BRIEF_IMPACT_TEXT_VS_LEVEL"
+    ],
+    "title": "Hồ sơ"
+   },
+   {
+    "counts": {
+     "block": 6,
+     "info": 4,
+     "warn": 20
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "MOP",
+    "kind": "code",
+    "problems": [
+     "XCHK-AFTER-VRF",
+     "NEXT_HOP_MISMATCH",
+     "XCHK-EXPECTED-NEXTHOP",
+     "RISK-SERVICE-IMPACT",
+     "XCHK-REMOVE-BEFORE-ADD",
+     "INCOMPLETE_STEP",
+     "XCHK-NO-CHECKS",
+     "XCHK-MANUAL-STEP",
+     "XCHK-IMPACT-CLAIM"
+    ],
+    "title": "Kịch bản MOP"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 4
+    },
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "id": "IMPACT",
+    "kind": "code",
+    "problems": [
+     "HA_PAIR",
+     "IMPACT_CRITICAL_SERVICE"
+    ],
+    "title": "Ảnh hưởng & lịch"
+   },
+   {
+    "counts": {
+     "block": 1,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": true,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "RULES",
+    "kind": "code",
+    "problems": [
+     "HA_PAIR"
+    ],
+    "title": "QĐ 1703"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "NOT_RUN"
+    },
+    "id": "AI",
+    "kind": "llm",
+    "problems": [],
+    "title": "Rà soát AI"
+   }
+  ],
+  "version": 1
+ },
+ "parse_id": "ae89fb63624e18e89671b6aeeeb843282e5b47cb86916f9a4d5b4030b2bfa7d8"
+}

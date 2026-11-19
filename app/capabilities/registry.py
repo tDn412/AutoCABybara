@@ -9,6 +9,7 @@ from typing import Any, Callable
 from app.capabilities.runtime import CRRuntime
 from app.connectors import vipa
 from app.knowledge import index as knowledge
+from app.text import msg
 
 
 @dataclass(frozen=True)
@@ -23,7 +24,7 @@ class Capability:
 
 def _overview(rt: CRRuntime, _args: dict) -> dict:
     o = rt.overview()
-    return {"cite_as": "[AutoCAB]", "cr_id": o["cr_id"], "title": o["title"], "facts": o["facts"], "counts": o["counts"],
+    return {"cite_as": msg("capabilities.registry.cite_as_overview"), "cr_id": o["cr_id"], "title": o["title"], "facts": o["facts"], "counts": o["counts"],
             "scenarios": [{"index": s["index"], "name": s["name"], "steps": s["steps"]} for s in o["scenarios"]],
             "units": [{"number": u["number"], "name": u["name"], "kind": u["kind"], "phases": u["phases"]} for u in o["units"]][:40],
             "qd1703": [{"group": g["label"], "status": g["status_label"], "violations": [v["message"] for v in g["violations"]],
@@ -34,8 +35,8 @@ def _overview(rt: CRRuntime, _args: dict) -> dict:
 def _blast(rt: CRRuntime, _args: dict) -> dict:
     b = rt.blast
     if not b:
-        return {"error": "Chưa có nguồn inventory DCIM/NIMS."}
-    return {"cite_as": "[DCIM]", "source": b["source"], "summary": b["summary"], "warnings": [w["message"] for w in b["warnings"]][:10],
+        return {"error": msg("capabilities.registry.error_no_dcim_inventory")}
+    return {"cite_as": msg("capabilities.registry.cite_as_blast"), "source": b["source"], "summary": b["summary"], "warnings": [w["message"] for w in b["warnings"]][:10],
             "nodes": [{"node": n["node"], "dcim": n["asset_id"], "resolution": n["resolution"], "effect": n["effect"],
                        "redundancy": n["redundancy"], "evidence": [x["source"] for x in n["basis"]]} for n in b["nodes"]][:25],
             "affected": [{"name": d["name"], "kind": d["kind"], "impact": d["impact"], "customers": d.get("customers"), "depth": d["depth"]}
@@ -48,7 +49,7 @@ def _review(rt: CRRuntime, args: dict) -> dict:
     r = rt.scenario_review()
     wanted = args.get("unit_number")
     units = [u for u in r["units"] if not wanted or u["number"] == int(wanted)]
-    return {"cite_as": "[AutoCAB] hoặc ô nguồn trong refs", "summary": r["summary"], "units": [{
+    return {"cite_as": msg("capabilities.registry.cite_as_review"), "summary": r["summary"], "units": [{
         "number": u["number"], "name": u["name"], "verdict": u["verdict"], "nodes": u["nodes"][:10],
         "code_findings": [{"severity": f["severity"], "message": f["message"], "refs": f["refs"][:3]} for f in u["code_findings"]][:8],
         "ai": ({"summary": u["llm"].get("summary"), "issues": [{k: i.get(k) for k in ("type", "severity", "source", "quote", "problem", "suggestion")}
@@ -60,32 +61,30 @@ def _search(rt: CRRuntime, args: dict) -> dict:
     scope = args.get("scope", "all")
     kinds = {"cr": {"GNOC", "MOP", "GUIDE"}, "policy": {"POLICY"}}.get(scope)
     hits = knowledge.for_cr(rt.ctx).search(str(args.get("query", "")), k=int(args.get("k", 6)), kinds=kinds)
-    return {"cite_as": "ref của từng đoạn", "passages": [{"ref": h["ref"], "title": h["title"], "text": h["text"][:1100]} for h in hits]}
+    return {"cite_as": msg("capabilities.registry.cite_as_search"), "passages": [{"ref": h["ref"], "title": h["title"], "text": h["text"][:1100]} for h in hits]}
 
 
 def _steps(rt: CRRuntime, args: dict) -> dict:
     unit = next((u for u in rt.ctx["units"] if u["number"] == int(args.get("unit_number", 0))), None)
     if unit is None:
-        return {"error": "Không có đầu việc với số thứ tự này; xem danh sách trong get_cr_overview."}
+        return {"error": msg("capabilities.registry.error_unit_not_found")}
     steps = [s for s in unit["steps"] if (not args.get("phase") or s.get("phase") == args["phase"])
              and (not args.get("node") or s.get("node") == args["node"])]
-    return {"cite_as": "ref của từng bước, ví dụ [Execute!E42]", "unit": unit["name"], "total": len(steps), "steps": [
+    return {"cite_as": msg("capabilities.registry.cite_as_steps"), "unit": unit["name"], "total": len(steps), "steps": [
         {"ref": s.get("source"), "phase": s.get("phase"), "node": s.get("node"), "command": str(s.get("command") or "")[:200],
          "expected": str(s.get("expected") or "")[:160]} for s in steps[:40]]}
 
 
 CR_ARG = {"type": "object", "properties": {}}
 CAPABILITIES: list[Capability] = [
-    Capability("get_cr_overview", "Tổng quan CR", "Tổng quan CR: thông tin GNOC, số kịch bản/đầu việc/bước, danh sách đầu việc, "
-               "kết quả 10 nhóm tiêu chí QĐ 1703 và đối chiếu GNOC–MOP–Guide.", CR_ARG, _overview),
-    Capability("get_blast_radius", "Ảnh hưởng mạng", "Ảnh hưởng trên tô-pô DCIM/NIMS: node tác động, loại tác động suy ra từ lệnh, dịch vụ/khách hàng "
-               "bị ảnh hưởng, cặp dự phòng, SPOF và CR trùng lịch.", CR_ARG, _blast),
-    Capability("get_scenario_review", "Rà soát kịch bản", "Kết quả rà soát từng đầu việc của MOP (kiểm tra bằng code và nhận định AI nếu đã chạy).",
-               {"type": "object", "properties": {"unit_number": {"type": "integer", "description": "Số thứ tự đầu việc; bỏ trống để lấy tất cả"}}}, _review),
-    Capability("search_documents", "Tìm trong hồ sơ & QĐ 1703", "Tìm đoạn văn liên quan trong hồ sơ CR (GNOC, MOP, Guide) và QĐ 1703; mỗi đoạn có mã nguồn để trích dẫn.",
+    Capability("get_cr_overview", msg("capabilities.registry.title_overview"), msg("capabilities.registry.description_overview"), CR_ARG, _overview),
+    Capability("get_blast_radius", msg("capabilities.registry.title_blast"), msg("capabilities.registry.description_blast"), CR_ARG, _blast),
+    Capability("get_scenario_review", msg("capabilities.registry.title_review"), msg("capabilities.registry.description_review"),
+               {"type": "object", "properties": {"unit_number": {"type": "integer", "description": msg("capabilities.registry.param_unit_number_description")}}}, _review),
+    Capability("search_documents", msg("capabilities.registry.title_search"), msg("capabilities.registry.description_search"),
                {"type": "object", "properties": {"query": {"type": "string"}, "scope": {"type": "string", "enum": ["all", "cr", "policy"]}},
                 "required": ["query"]}, _search),
-    Capability("get_mop_steps", "Bước MOP của đầu việc", "Các bước (lệnh, kết quả mong đợi, ô nguồn) của một đầu việc, lọc theo pha hoặc node.",
+    Capability("get_mop_steps", msg("capabilities.registry.title_steps"), msg("capabilities.registry.description_steps"),
                {"type": "object", "properties": {"unit_number": {"type": "integer"}, "phase": {"type": "string", "enum": ["before", "change", "after", "rollback"]},
                                                  "node": {"type": "string"}}, "required": ["unit_number"]}, _steps),
 ]
@@ -116,4 +115,4 @@ def call(rt: CRRuntime, name: str, args: dict) -> Any:
         return BY_NAME[name].handler(rt, args or {})
     if name.startswith("vipa_") and vipa.enabled():
         return rt.vipa.call(name, args or {})
-    return {"error": f"Không có công cụ {name}."}
+    return {"error": msg("capabilities.registry.error_tool_not_found", name=name)}

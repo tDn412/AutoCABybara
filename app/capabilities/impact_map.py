@@ -13,6 +13,7 @@ from app.advisor.coordination import evaluate_coordination
 from app.capabilities import blast_radius
 from app.connectors import dcim, dcim_live, schedule
 from app.context import cr_context
+from app.text import msg
 
 _effects: "OrderedDict[tuple, dict]" = OrderedDict()
 _lock = threading.Lock()
@@ -45,7 +46,7 @@ def _service_sites(inv: dcim.Inventory) -> dict[str, str]:
     votes: dict[str, Counter] = defaultdict(Counter)
     for link in inv.links:
         if link["consumer"] in inv.services and link["provider"] in inv.devices:
-            votes[link["consumer"]][inv.devices[link["provider"]].get("site", "Khác")] += 1
+            votes[link["consumer"]][inv.devices[link["provider"]].get("site", msg("capabilities.impact_map.site_unknown"))] += 1
     sites = {sid: v.most_common(1)[0][0] for sid, v in votes.items()}
     for link in inv.links:  # service fed by another service
         if link["consumer"] in inv.services and link["consumer"] not in sites and link["provider"] in sites:
@@ -93,10 +94,10 @@ def build(repo, locator) -> dict:
     sites = _service_sites(inv)
     return {
         "available": True, "source": inv.source, "version": inv.version, "live_version": dcim_live.version(),
-        "devices": [{"id": d["id"], "name": d["name"], "site": d.get("site", "Khác"), "role": d.get("role"), "vendor": d.get("vendor"),
+        "devices": [{"id": d["id"], "name": d["name"], "site": d.get("site", msg("capabilities.impact_map.site_unknown")), "role": d.get("role"), "vendor": d.get("vendor"),
                      "ha_group": inv.group_of.get(d["id"]), "status": d.get("status", "UP"), "status_reason": d.get("status_reason", "")}
                     for d in inv.devices.values()],
-        "services": [{"id": s["id"], "name": s["name"], "site": sites.get(s["id"], "Khác"), "customers": s.get("customers"),
+        "services": [{"id": s["id"], "name": s["name"], "site": sites.get(s["id"], msg("capabilities.impact_map.site_unknown")), "customers": s.get("customers"),
                       "criticality": s.get("criticality")} for s in inv.services.values()],
         "links": [{"from": l["provider"], "to": l["consumer"], "confirmed": bool(l.get("confirmed"))} for l in inv.links],
         "ha_groups": [{"id": g["id"], "name": g["name"], "mode": g["mode"], "members": g["members"]} for g in inv.ha_groups.values()],
@@ -106,24 +107,24 @@ def build(repo, locator) -> dict:
 
 
 DEMO_DEVICE = {"id": "PVN9103PEC03", "name": "PVN9103PEC03", "ip": "10.254.31.3", "role": "PE", "vendor": "Juniper",
-               "site": "Trạm Phạm Văn Nghị", "region": "Thành phố Hà Nội", "confirmed": True}
+               "site": msg("capabilities.impact_map.demo_device_site"), "region": msg("capabilities.impact_map.demo_device_region"), "confirmed": True}
 
 
 def simulate(action: str, device: str = "") -> dict:
     """Demo stand-in for DCIM/NMS updates."""
     inv = dcim.inventory()
     if inv is None:
-        raise ValueError("Chưa có nguồn DCIM.")
+        raise ValueError(msg("capabilities.impact_map.error_no_dcim"))
     if action == "reset":
         return dcim_live.reset()
     if action == "add_device":
         if DEMO_DEVICE["id"] in inv.devices:
-            raise ValueError(f"{DEMO_DEVICE['id']} đã có trên DCIM.")
+            raise ValueError(msg("capabilities.impact_map.error_device_exists", device=DEMO_DEVICE["id"]))
         return dcim_live.add_device(DEMO_DEVICE, [{"provider": DEMO_DEVICE["id"], "consumer": "svc_bgp_transit", "confirmed": True}])
     if device not in inv.devices:
-        raise ValueError(f"Không có thiết bị {device} trên DCIM.")
+        raise ValueError(msg("capabilities.impact_map.error_device_missing", device=device))
     if action == "device_down":
-        return dcim_live.set_down(device, "mất kết nối uplink (mô phỏng)")
+        return dcim_live.set_down(device, msg("capabilities.impact_map.reason_uplink_down"))
     if action == "device_up":
         return dcim_live.set_up(device)
-    raise ValueError(f"Hành động không hỗ trợ: {action}")
+    raise ValueError(msg("capabilities.impact_map.error_action_unsupported", action=action))

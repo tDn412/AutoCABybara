@@ -17,6 +17,7 @@ from app.advisor import decision_opinion
 from app.advisor.store import AdvisorStore
 from app.cr import detail as cr_detail
 from app.cr.repository import CRRepository
+from app.text import msg
 
 
 _DATA_DIR_LOCK = threading.Lock()
@@ -35,13 +36,13 @@ BLOCKING_SEVERITIES = {"HIGH", "CRITICAL", "ERROR", "BLOCKING"}
 
 
 REJECT_REASONS = {
-    "MISSING_ROLLBACK": "Thiếu / sai rollback",
-    "WRONG_WINDOW": "Sai khung giờ tác động",
-    "UNCLEAR_IMPACT": "Ảnh hưởng chưa rõ",
-    "DANGEROUS_COMMAND": "Lệnh nguy hiểm / thiếu cô lập",
-    "INCOMPLETE_DOCS": "Hồ sơ thiếu hoặc mâu thuẫn",
-    "CONFLICT": "Xung đột CR khác",
-    "OTHER": "Lý do khác",
+    "MISSING_ROLLBACK": msg("reason.MISSING_ROLLBACK"),
+    "WRONG_WINDOW": msg("reason.WRONG_WINDOW"),
+    "UNCLEAR_IMPACT": msg("reason.UNCLEAR_IMPACT"),
+    "DANGEROUS_COMMAND": msg("reason.DANGEROUS_COMMAND"),
+    "INCOMPLETE_DOCS": msg("reason.INCOMPLETE_DOCS"),
+    "CONFLICT": msg("reason.CONFLICT"),
+    "OTHER": msg("reason.OTHER"),
 }
 
 
@@ -93,14 +94,14 @@ def _check_post_origin(request: Request):
     _check_origin(request)
     x_cab_demo = request.headers.get("x-cab-demo")
     if x_cab_demo != "1":
-        raise HTTPException(status_code=403, detail="Yêu cầu phải từ portal cục bộ.")
+        raise HTTPException(status_code=403, detail=msg("api.cab_common.local_portal_required"))
     origin = request.headers.get("origin", "")
     if origin and not (
         origin.startswith("http://127.0.0.1")
         or origin.startswith("http://localhost")
         or origin.startswith("http://testserver")
     ):
-        raise HTTPException(status_code=403, detail="Origin không hợp lệ.")
+        raise HTTPException(status_code=403, detail=msg("api.cab_common.invalid_origin"))
 
 
 
@@ -152,7 +153,7 @@ def _resolve_cr_dir(cr_id: str) -> Path:
 
 def _require_cr_job(cr_id, job_id, repo):
     if repo.get_job_reference(cr_id, job_id) is None:
-        raise HTTPException(404, 'Không tìm thấy tác vụ AutoCAB của CR này.')
+        raise HTTPException(404, msg("api.common.job_not_found"))
 
 
 
@@ -188,7 +189,7 @@ def _criteria_store(request: Request) -> criteria_mod.CriteriaStore:
 
 
 def _my_kb_answers(kb: KBStore, criterion_id: str, cr_id: str) -> dict:
-    """Câu trả lời mới nhất của BO cho tiêu chí này trên CR này, theo hai loại phản hồi của kho tri thức."""
+    """The BO's latest answer for this criterion on this CR, for both feedback kinds of the knowledge base."""
     verdict = kb.latest_verdicts(criterion_id).get(cr_id)
     applicability = kb.latest_applicability(criterion_id).get(cr_id)
     return {"my_verdict": {"bo_verdict": verdict["bo_verdict"], "reason": verdict["reason"]} if verdict else None,
@@ -198,8 +199,8 @@ def _my_kb_answers(kb: KBStore, criterion_id: str, cr_id: str) -> dict:
 def _criteria_queue(store: criteria_mod.CriteriaStore, cr_id: str, advisory: dict | None) -> dict:
     """Every criterion graded on this CR, grouped by what the BO has to do about it (computed now, from the current votes).
 
-    pending     not settled and the CR fails it or the machine is unsure -> BO chooses Bắt buộc / Không áp dụng / Tùy
-    violations  settled as Bắt buộc and the CR fails it -> reported, no question
+    pending     not settled and the CR fails it or the machine is unsure -> BO chooses Required / Not applicable / Contextual
+    violations  settled as Required and the CR fails it -> reported, no question
     passed      not settled, the CR passes it or it does not apply
     settled     everything else that is settled (a settled 'not applicable' is hidden except for the periodic audit sample)
     """
@@ -262,21 +263,21 @@ def _job_freshness(cr_id: str, request: Request):
 
 def _build_report(cr_id: str, d: dict) -> str:
     lines = [
-        "# Báo cáo thử nghiệm CAB",
+        msg("api.cab_common.report_title"),
         "",
-        "**DEMO — KHÔNG PHẢI PHÊ DUYỆT CAB / KHÔNG CÓ DỮ LIỆU REALTIME**",
+        msg("api.cab_common.report_demo_notice"),
         "",
-        f"CR: {cr_id} — {d['cr']['title']}",
+        msg("api.cab_common.report_cr_line", cr_id=cr_id, title=d['cr']['title']),
         f"File: {d['mop']['filename']}",
         f"SHA-256: {d['mop']['hash']}",
-        f"Xuất lúc: {_now()}",
+        msg("api.cab_common.report_exported_at", now=_now()),
         "",
-        "## Phát hiện từ file",
+        msg("api.cab_common.report_file_findings_heading"),
     ]
     for f in d["mop"]["findings"]:
-        lines.append(f"- [{f['severity']}] {f['title']} — {f['source']}, {f['node']}: {f['detail']}")
+        lines.append(msg("api.cab_common.report_finding_line", severity=f['severity'], title=f['title'], source=f['source'], node=f['node'], detail=f['detail']))
     if not d["mop"]["findings"]:
-        lines.append("Chưa phát hiện trong phạm vi quy tắc hiện có; không đồng nghĩa hồ sơ đạt CAB.")
+        lines.append(msg("api.cab_common.report_no_findings"))
 
     advisory = d.get("autocab", {}).get("latest")
     lines += ["", "## AutoCAB advisor"]
@@ -284,27 +285,27 @@ def _build_report(cr_id: str, d: dict) -> str:
         lines.append(f"Advisory: {advisory['advisory_id']} | status={advisory['status']} | stale={advisory.get('stale', False)}")
         for stage in advisory.get("stages", []):
             reasons = "; ".join(stage.get("reasons", []))
-            lines.append(f"- Stage {stage['stage']}: {stage['status']}" + (f" — {reasons}" if reasons else ""))
+            lines.append(msg("api.cab_common.report_stage_line", stage=stage['stage'], status=stage['status'], reasons_suffix=(msg("api.cab_common.report_stage_reasons_suffix", reasons=reasons) if reasons else "")))
     else:
-        lines.append("Chưa có kết quả AutoCAB cho hồ sơ này.")
+        lines.append(msg("api.cab_common.report_no_autocab_result"))
 
-    lines += ["", "## Kết quả mô phỏng"]
+    lines += ["", msg("api.cab_common.report_simulation_heading")]
     if d["latest"]:
         r = d["latest"]
         lines += [
-            f"Lần chạy: {r['id']} | {r['created_at']} | {r['scenario_label']}",
-            f"Khác phiên bản: {r['stale']}", r["message"],
+            msg("api.cab_common.report_run_line", id=r['id'], created_at=r['created_at'], scenario_label=r['scenario_label']),
+            msg("api.cab_common.report_stale_line", stale=r['stale']), r["message"],
         ]
         for s in r["results"]:
-            lines.append(f"- [{s['status']}] {s['node']}/{s['source']}: {s['command']} — {s['reason']}")
+            lines.append(msg("api.cab_common.report_result_line", status=s['status'], node=s['node'], source=s['source'], command=s['command'], reason=s['reason']))
     else:
-        lines.append("Chưa chạy giả lập.")
+        lines.append(msg("api.cab_common.report_no_simulation"))
 
-    lines += ["", "## Ghi nhận đánh giá"]
+    lines += ["", msg("api.cab_common.report_reviews_heading")]
     for r in d["reviews"]:
         lines.append(f"- {r['created_at']} | {r['decision']} | {r['note']}")
 
-    lines += ["", "## Giới hạn"]
-    lines.append("Chưa kết nối GNOC/VIPA/IPMS/KMS; không chạy lệnh mạng thật.")
+    lines += ["", msg("api.cab_common.report_limits_heading")]
+    lines.append(msg("api.cab_common.report_limits_text"))
     return "\n".join(lines)
 

@@ -6,6 +6,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.advisor.topology import OfflineTopology
 from app.advisor.coordination import OfflineCoordination
+from app.text import msg
 
 
 class BOSnapshot(BaseModel):
@@ -101,7 +102,7 @@ class AdvisoryResult(BaseModel):
     evaluation: dict[str, Any] = Field(default_factory=dict)
     evaluation_versions: dict[str, str] = Field(default_factory=dict)
     engine_code: str | None = None  # audit: hash of the evaluation code that produced this result (not used for staleness)
-    message: str = "Kết quả hỗ trợ thẩm định; không phải quyết định phê duyệt CAB."
+    message: str = msg("advisor.models.disclaimer_message")
 
 
 class AdvisoryJob(BaseModel):

@@ -18,15 +18,13 @@ from app.llm import gateway
 from app.llm.gateway import post_json, settings
 from app.notify.outbox import _now  # noqa: F401  (shared ISO timestamp helper)
 from app.storage.sqlite import sqlite_transaction
+from app.text import msg, term
 
 PROMPT_VERSION = "decision-opinion/2"
 PARALLEL = gateway.MAX_CONCURRENCY   # thread pools; the gateway itself caps requests in flight process-wide
 MAX_SOURCE_CHARS = 70_000
-REASONS = {
-    "MISSING_ROLLBACK": "Thiếu / sai rollback", "WRONG_WINDOW": "Sai khung giờ tác động",
-    "UNCLEAR_IMPACT": "Ảnh hưởng chưa rõ", "DANGEROUS_COMMAND": "Lệnh nguy hiểm / thiếu cô lập",
-    "INCOMPLETE_DOCS": "Hồ sơ thiếu hoặc mâu thuẫn", "CONFLICT": "Xung đột CR khác", "OTHER": "Lý do khác",
-}
+REASONS = {code: msg("reason." + code) for code in (
+    "MISSING_ROLLBACK", "WRONG_WINDOW", "UNCLEAR_IMPACT", "DANGEROUS_COMMAND", "INCOMPLETE_DOCS", "CONFLICT", "OTHER")}
 SCHEMA = """CREATE TABLE IF NOT EXISTS cr_llm_opinion (
     id INTEGER PRIMARY KEY AUTOINCREMENT, cr_id TEXT NOT NULL, source_revision TEXT NOT NULL,
     model TEXT NOT NULL, prompt_version TEXT NOT NULL, payload TEXT NOT NULL, created_at TEXT NOT NULL);
@@ -134,7 +132,7 @@ def ask(source_text: str, *, client: httpx.Client | None = None) -> dict:
     llm = settings()
     model = llm.model
     if not llm.configured:
-        return {"status": "UNAVAILABLE", "model": model or None, "opinion": None, "reasons": ["Chưa cấu hình LLM_MODEL_NAME / LLM_API_KEY."]}
+        return {"status": "UNAVAILABLE", "model": model or None, "opinion": None, "reasons": [msg("advisor.decision_opinion.llm_not_configured_reason")]}
     truncated = len(source_text) > MAX_SOURCE_CHARS
     text = source_text[:MAX_SOURCE_CHARS]
     payload = {"model": model, "temperature": 0, "max_tokens": 4000, "response_format": {"type": "json_object"},
@@ -146,9 +144,9 @@ def ask(source_text: str, *, client: httpx.Client | None = None) -> dict:
         content = gateway.message_text(response.json())
         opinion = validate(json.loads(content), text)
         return {"status": "COMPLETE", "model": model, "opinion": opinion,
-                "reasons": ["Nguồn bị cắt bớt do quá dài."] if truncated else []}
+                "reasons": [msg("advisor.decision_opinion.source_truncated_reason")] if truncated else []}
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
-        return {"status": "FAILED", "model": model, "opinion": None, "reasons": [f"Không nhận được ý kiến hợp lệ từ LLM ({type(error).__name__})."]}
+        return {"status": "FAILED", "model": model, "opinion": None, "reasons": [msg("advisor.decision_opinion.llm_no_valid_opinion_reason", error_type=type(error).__name__)]}
     finally:
         if owned:
             client.close()
@@ -240,12 +238,12 @@ def split_blocks(folder: Path) -> list[tuple[str, str]]:
                     rows.append((row[0].row, (str(row[1].value) if len(row) > 1 and row[1].value else None), text))
             if ws.title == "Execute":
                 current: list[str] = []
-                label = "Execute (đầu)"
+                label = msg("advisor.decision_opinion.execute_head_label")
                 for _, node, text in rows:
-                    if node and "Node mạng" not in node and current and ws.title == "Execute":
+                    if node and term("advisor.decision_opinion.network_node_sheet_marker") not in node and current and ws.title == "Execute":
                         blocks.append((f"{path.name} / Execute / {label}", "\n".join(current)))
                         current = []
-                    if node and "Node mạng" not in node:
+                    if node and term("advisor.decision_opinion.network_node_sheet_marker") not in node:
                         label = node
                     current.append(text)
                 if current:
@@ -255,7 +253,7 @@ def split_blocks(folder: Path) -> list[tuple[str, str]]:
             else:
                 general.append(f"=== SHEET {ws.title} ({path.name})\n" + "\n".join(t for _, _, t in rows))
     if general:
-        blocks.insert(0, ("Thông tin chung (các sheet nhỏ)", "\n".join(general)))
+        blocks.insert(0, (msg("advisor.decision_opinion.general_info_block_title"), "\n".join(general)))
     return blocks
 
 
@@ -300,13 +298,13 @@ def _contradicts_facts(issue: dict, codes: set[str], table: dict[str, dict]) -> 
     does not mirror the change, while code found every change inverted; or 'missing health-check' for a node that has both."""
     title = _norm(issue["title"])
     detail = _norm(issue["detail"])
-    if re.search(r"(thiếu|không có|chưa có)\s+(bước\s+|lệnh\s+)?rollback|rollback\s+(không\s+(khôi phục|khớp|xóa|xoá|đối xứng|phản ánh)|thiếu)", title) \
-            and not re.search(r"thứ tự|từng phần|một phần|đấu dây|thủ công", title + " " + detail):
+    if re.search(term("advisor.decision_opinion.rollback_missing_title_pattern"), title) \
+            and not re.search(term("advisor.decision_opinion.rollback_partial_pattern"), title + " " + detail):
         if not {"XCHK-ROLLBACK-ASYM", "XCHK-ROLLBACK-REPEATS-CHANGE"} & set(codes) and all(phases["rollback"] for phases in table.values() if phases["change"]):
             return True
     for node, phases in table.items():
         short = node.split(" - ")[0].lower()
-        if short in title and re.search(r"thiếu.{0,30}(kiểm tra|health)", title) and \
+        if short in title and re.search(term("advisor.decision_opinion.missing_healthcheck_pattern"), title) and \
                 any(str(s.get("source", "")).startswith("Check Before") for s in phases["before"]) and any(str(s.get("source", "")).startswith("Check After") for s in phases["after"]):
             return True
     return False
@@ -324,7 +322,7 @@ _FOCUS = {
     "intent": "YOUR QUESTION: what does this CR actually do (summary: 3 plain sentences for a non-specialist), and do the title, guide and stated impact agree with the commands that are really run? Report mismatches between description and action, unclear purpose, or claims such as 'no service impact' that the commands contradict.",
     "safety": "YOUR QUESTION: is the order of operations across nodes safe? Consider which nodes depend on which (upstream/downstream), what traffic path changes while the CR is half done, whether a partial rollback of one node could break another, and whether the blast radius is described. Do not re-check per-command syntax.",
     "tests": "YOUR QUESTION: do the pre-checks, post-checks and service/KPI tests prove that the intended change worked and that nothing else broke? Report changes that nothing verifies, tests unrelated to the change, expected results that cannot be judged, and missing success criteria.",
-    "pairs": "YOUR QUESTION: look only at redundancy and sequencing. Which nodes form pairs (…01/…02, active/standby, dual-homed)? Are the two nodes of a pair changed one after the other with a check in between, or could both be impaired at once? Is the order of nodes in the MOP consistent with dependencies?",
+    "pairs": "YOUR QUESTION: look only at redundancy and sequencing. Which nodes form pairs (\u202601/\u202602, active/standby, dual-homed)? Are the two nodes of a pair changed one after the other with a check in between, or could both be impaired at once? Is the order of nodes in the MOP consistent with dependencies?",
     "rollback": "YOUR QUESTION: look only at rollback. For every node, does the rollback restore exactly the state that existed before (each removed route/config re-added with the same values, each added one removed), in a safe order, and is there a check after rollback? Compare each node with its sibling nodes and point out differences that look like copy-paste mistakes (values from another node).",
     "consistency": "YOUR QUESTION: look only at internal consistency and completeness of the documents: values that differ between sibling nodes without reason, IPs/next-hops/VRFs/VLANs used in commands versus those named in checks and expected results, blank or placeholder fields, missing personnel, steps without expected results, guide/test/KPI text that does not match the MOP.",
 }
@@ -379,8 +377,9 @@ def ask_structured(folder: Path, *, runs: int = 2, perspectives: list[str] | Non
     ok_all = crosscheck.verified_ok(steps, mop["declared_nodes"], test_text)
     ok_lines = "\n".join("- " + l for l in ok_all)
     by_code = dict(Counter(f.code for f in facts))
-    L("INFO", "AI_FACTS", f"Đã dựng bảng chuẩn: {len(table_text.splitlines())} dòng, {len(steps)} bước; kiểm tra bằng code: {len(facts)} phát hiện"
-                          + (f" ({', '.join(f'{c}×{n}' for c, n in by_code.items())})" if by_code else "") + f", {len(ok_all)} điều xác nhận đúng",
+    L("INFO", "AI_FACTS", msg("advisor.decision_opinion.facts_table_log", lines=len(table_text.splitlines()), steps=len(steps), facts=len(facts))
+                          + (f" ({', '.join(msg('advisor.decision_opinion.facts_code_count_item', code=c, count=n) for c, n in by_code.items())})" if by_code else "")
+                          + msg("advisor.decision_opinion.facts_ok_suffix", ok_count=len(ok_all)),
       {"steps": len(steps), "nodes": len(crosscheck._by_node(steps)), "findings": by_code, "verified_ok": ok_all[:30],
        "findings_detail": [{"code": f.code, "title": f.title} for f in facts[:40]]})
     user = (f"##### TABLE\n{table_text}\n\n##### FACTS (problems verified by code)\n{fact_lines}\n\n##### VERIFIED OK (checked by code and found correct; "
@@ -407,11 +406,11 @@ def ask_structured(folder: Path, *, runs: int = 2, perspectives: list[str] | Non
             content, used = _chat(client, prompts[name], [{"role": "user", "content": pass_text(i)[:MAX_SOURCE_CHARS]}], max_tokens, temp if i else 0.0)
             raw = json.loads(content)
             n = len(raw.get("issues", [])) if isinstance(raw, dict) else 0
-            L("INFO", "AI_CALL", f"Câu hỏi \"{name}\" lượt {i + 1}/{runs}: {time.time() - started:.1f} giây, {used} token, {n} nhận định",
+            L("INFO", "AI_CALL", msg("advisor.decision_opinion.call_log", name=name, run=i + 1, runs=runs, seconds=time.time() - started, tokens=used, issues=n),
               {"perspective": name, "run": i + 1, "seconds": round(time.time() - started, 1), "tokens": used, "issues": n, "temperature": temp if i else 0.0})
             return name, raw, used
         except (ValueError, KeyError, httpx.HTTPError) as error:
-            L("WARN", "AI_CALL_FAILED", f"Câu hỏi \"{name}\" lượt {i + 1}/{runs} lỗi ({type(error).__name__}); bỏ qua lượt này", {"perspective": name, "run": i + 1})
+            L("WARN", "AI_CALL_FAILED", msg("advisor.decision_opinion.call_failed_log", name=name, run=i + 1, runs=runs, error_type=type(error).__name__), {"perspective": name, "run": i + 1})
             return name, None, 0
 
     try:
@@ -459,7 +458,7 @@ def ask_structured(folder: Path, *, runs: int = 2, perspectives: list[str] | Non
             else:
                 unique.append(c)
         raw_count = sum(len(r.get("issues", [])) for _, r, _ in outs if isinstance(r, dict))
-        L("INFO", "AI_CLUSTER", f"Gộp {raw_count} nhận định thô (đã loại {dropped_unverified} do dẫn chứng không có trong hồ sơ) thành {len(unique)} nhóm nhận định",
+        L("INFO", "AI_CLUSTER", msg("advisor.decision_opinion.cluster_log", raw_count=raw_count, dropped=dropped_unverified, clusters=len(unique)),
           {"raw": raw_count, "dropped_unverified": dropped_unverified, "clusters": len(unique)})
         verdicts: dict[int, list[str]] = {}
         if verifiers:
@@ -479,34 +478,37 @@ def ask_structured(folder: Path, *, runs: int = 2, perspectives: list[str] | Non
                     tokens += used
         if verifiers:
             tally = Counter(x for vs in verdicts.values() for x in vs)
-            L("INFO", "AI_VERIFY", f"Kiểm chứng đối kháng: {len(unique)} nhóm × {verifiers} lượt; ĐÚNG {tally['TRUE']}, SAI {tally['FALSE']}, CHƯA CHẮC {tally['UNSURE']}",
+            L("INFO", "AI_VERIFY", msg("advisor.decision_opinion.verify_log", clusters=len(unique), verifiers=verifiers, true_count=tally['TRUE'], false_count=tally['FALSE'], unsure_count=tally['UNSURE']),
               {"verdicts": dict(tally)})
         for idx, c in enumerate(unique):
             votes, total = c.pop("_votes"), c.pop("_runs")
             by = c.pop("_by")
             contradicted = _contradicts_facts(c, codes, table)
             v = verdicts.get(idx, [])
-            trail = ["Nêu bởi: " + ", ".join(f"{k} ({vv} lượt)" for k, vv in by.items()), f"Phiếu: {votes}/{total} lượt"]
+            trail = [msg("advisor.decision_opinion.trail_raised_by") + ", ".join(msg("advisor.decision_opinion.trail_raised_by_item", name=k, count=vv) for k, vv in by.items()),
+                     msg("advisor.decision_opinion.trail_votes", votes=votes, total=total)]
             if v:
-                trail.append("Kiểm chứng đối kháng: " + ", ".join(v))
+                trail.append(msg("advisor.decision_opinion.trail_verify_prefix") + ", ".join(v))
             candidates.append({**c, "votes": f"{votes}/{total}", "contradicted": contradicted, "verdicts": v})
             if contradicted:
                 dropped_contradicted += 1
-                L("WARN", "AI_DROPPED", f"Loại nhận định vì mâu thuẫn với kiểm tra bằng code: {c['title'][:90]}", {"title": c["title"], "reason": "contradicts_facts", "trail": trail})
+                L("WARN", "AI_DROPPED", msg("advisor.decision_opinion.dropped_contradicts_log", title=c['title'][:90]), {"title": c["title"], "reason": "contradicts_facts", "trail": trail})
                 continue
             if v and v.count("FALSE") * 2 > len(v):
                 dropped_refuted += 1
-                L("WARN", "AI_DROPPED", f"Loại nhận định vì kiểm chứng bác bỏ: {c['title'][:90]}", {"title": c["title"], "reason": "refuted", "trail": trail})
+                L("WARN", "AI_DROPPED", msg("advisor.decision_opinion.dropped_refuted_log", title=c['title'][:90]), {"title": c["title"], "reason": "refuted", "trail": trail})
                 continue
             majority = votes * 2 > total if total > 2 else votes >= total
             verified = (not v) or v.count("TRUE") * 2 >= len(v)
             if majority and verified:
-                trail.append("Kết luận: xác nhận (đa số lượt nêu và kiểm chứng không bác bỏ)")
+                trail.append(msg("advisor.decision_opinion.trail_confirmed"))
                 confirmed.append({**c, "votes": f"{votes}/{total}", "confirmed": True, "verdicts": v, "trail": trail})
             else:
                 dropped_unconfirmed += 1
-                trail.append("Kết luận: hạ thành gợi ý (" + ("ít lượt nêu" if not majority else "kiểm chứng chưa chắc") + "); không ảnh hưởng quyết định")
-                confirmed.append({**c, "severity": "MINOR", "detail": f"(gợi ý, {votes}/{total} lượt nêu" + (f", kiểm chứng {','.join(v)}" if v else "") + "; cần xác minh) " + c["detail"],
+                trail.append(msg("advisor.decision_opinion.trail_downgraded_prefix")
+                             + (msg("advisor.decision_opinion.trail_few_votes") if not majority else msg("advisor.decision_opinion.trail_verify_unsure"))
+                             + msg("advisor.decision_opinion.trail_downgraded_suffix"))
+                confirmed.append({**c, "severity": "MINOR", "detail": msg("advisor.decision_opinion.hint_detail_prefix", votes=votes, total=total) + (msg("advisor.decision_opinion.hint_detail_verify", verdicts=','.join(v)) if v else "") + msg("advisor.decision_opinion.hint_detail_suffix") + c["detail"],
                                   "votes": f"{votes}/{total}", "confirmed": False, "verdicts": v, "trail": trail})
         rule_issues = [{"title": f.title, "severity": "BLOCKING" if f.severity == "ERROR" else "MAJOR", "category": FACT_REASON.get(f.code, "OTHER"), "detail": f.detail,
                         "evidence": (f.refs[0] if f.refs else f.code), "source": "rule:" + f.code} for f in facts if f.severity != "INFO"]
@@ -515,7 +517,7 @@ def ask_structured(folder: Path, *, runs: int = 2, perspectives: list[str] | Non
             if r.severity in ("ERROR", "WARNING"):
                 grouped.setdefault(r.code, []).append(r)
         for code, items in grouped.items():
-            rule_issues.append({"title": items[0].title + (f" ({len(items)} lệnh)" if len(items) > 1 else ""), "severity": "BLOCKING" if items[0].severity == "ERROR" else "MAJOR",
+            rule_issues.append({"title": items[0].title + (msg("advisor.decision_opinion.commands_count_suffix", count=len(items)) if len(items) > 1 else ""), "severity": "BLOCKING" if items[0].severity == "ERROR" else "MAJOR",
                                 "category": FACT_REASON.get(code, "OTHER"), "detail": " | ".join(i.detail for i in items[:3]), "evidence": code, "source": "rule:" + code})
 
         def duplicate(issue):
@@ -524,16 +526,17 @@ def ask_structured(folder: Path, *, runs: int = 2, perspectives: list[str] | Non
         before = len(confirmed)
         confirmed = [i for i in confirmed if not duplicate(i)]
         if before != len(confirmed):
-            L("INFO", "AI_DEDUP", f"Bỏ {before - len(confirmed)} nhận định LLM trùng với phát hiện của kiểm tra bằng code")
+            L("INFO", "AI_DEDUP", msg("advisor.decision_opinion.dedup_log", count=before - len(confirmed)))
         issues = rule_issues + confirmed
         decisive = [i for i in confirmed if i.get("confirmed")]
         reasons = sorted({i["category"] for i in rule_issues + decisive if i["severity"] in ("BLOCKING", "MAJOR")})
         decision = "REJECT" if any(i["severity"] == "BLOCKING" for i in rule_issues) or any(i["severity"] in ("BLOCKING", "MAJOR") for i in decisive) else "APPROVE"
         opinion = {"decision": decision, "confidence": None, "summary": summary, "reason_codes": reasons if decision == "REJECT" else [], "issues": issues,
                    "dropped_unverified_issues": dropped_unverified, "uncertainties": list(dict.fromkeys(uncertainties))[:10]}
-        L("INFO", "AI_RESULT", f"Kết quả: {len(rule_issues)} phát hiện từ code, {sum(1 for i in confirmed if i.get('confirmed'))} nhận định LLM xác nhận, "
-                               f"{sum(1 for i in confirmed if not i.get('confirmed'))} gợi ý; khuyến nghị tham khảo: {'không duyệt' if decision == 'REJECT' else 'không có lỗi chặn'}"
-                               + (f" (lý do: {', '.join(opinion['reason_codes'])})" if opinion["reason_codes"] else ""),
+        L("INFO", "AI_RESULT", msg("advisor.decision_opinion.result_log", rule_count=len(rule_issues), confirmed_count=sum(1 for i in confirmed if i.get('confirmed')),
+                                   hints_count=sum(1 for i in confirmed if not i.get('confirmed')),
+                                   recommendation=msg("advisor.decision_opinion.recommendation_reject" if decision == 'REJECT' else "advisor.decision_opinion.recommendation_no_blocker"))
+                               + (msg("advisor.decision_opinion.result_reasons_suffix", reasons=', '.join(opinion['reason_codes'])) if opinion["reason_codes"] else ""),
           {"decision": decision, "reason_codes": opinion["reason_codes"], "tokens": tokens})
         return {"status": "COMPLETE", "strategy": "structured", "model": settings().model, "opinion": opinion, "reasons": [], "tokens": tokens,
                 "calls": len(jobs) + sum(len(v) for v in verdicts.values()), "question_calls": len(jobs), "failed_calls": failed_calls,

@@ -1,0 +1,246 @@
+{
+ "evaluation": {
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "HLC9105CGT07 (CGNAT)",
+     "HLC9105CGT08 (CGNAT)",
+     "HLC9105CGT17 (CGNAT)",
+     "HLC9105CGT18 (CGNAT)",
+     "PDL9202CGT05 (CGNAT)"
+    ],
+    "label": "Ban Giám đốc Trung tâm chủ trì",
+    "level": "BAN_GD_TT",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 0,
+    "questions": 1,
+    "warn": 4
+   },
+   "hint": "CONFIRM",
+   "label": "Cần BO xác nhận",
+   "notes": [],
+   "questions": [
+    {
+     "step": "RULES",
+     "text": "HA: Đã switchover kiểm tra dự phòng?"
+    }
+   ],
+   "reasons": [
+    "HA: Đã switchover kiểm tra dự phòng?"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  },
+  "problems": [
+   {
+    "codes": [
+     "ROLLBACK_REVIEW"
+    ],
+    "count": 6,
+    "demo_data": false,
+    "detail": "19 lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở Execute!E13); BO cần xác minh phương án chung hoặc ngoại lệ.",
+    "evidence_refs": [
+     "142116669_0_3688858_LOG NAT HLC9105CGT07.xlsx::Execute!E13",
+     "142116763_1_3688870_LOG NAT HLC9105CGT08.xlsx::Execute!E13",
+     "142116860_2_3688859_LOG NAT HLC9105CGT17.xlsx::Execute!E13",
+     "142116985_3_3688861_LOG NAT HLC9105CGT18.xlsx::Execute!E12",
+     "142117216_0_3688858_LOG NAT HLC9105CGT07.xlsx::Execute!E13",
+     "14211798_4_3688860_LOG NAT PDL9202CGT05.xlsx::Execute!E13"
+    ],
+    "finding_ids": [
+     "docs:ROLLBACK_REVIEW:b3215ee331e5",
+     "docs:ROLLBACK_REVIEW:794e61c1ee79",
+     "docs:ROLLBACK_REVIEW:c818510eb864",
+     "docs:ROLLBACK_REVIEW:d7bc37690546",
+     "docs:ROLLBACK_REVIEW:756131176890",
+     "docs:ROLLBACK_REVIEW:dd9b06f650f6"
+    ],
+    "key": "ROLLBACK_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "PARAMETERS_NOT_PROVIDED"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Không có bảng tham số đầu vào; BO cần xác minh tính áp dụng.",
+    "evidence_refs": [
+     "142439812_CR_GUIDE_CGNAT_KV1_FPC3.docx::142439812_CR_GUIDE_CGNAT_KV1_FPC3.docx"
+    ],
+    "finding_ids": [
+     "docs:PARAMETERS_NOT_PROVIDED:d98827d66c0d"
+    ],
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Nội dung GUIDE cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_COVERAGE_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa liên kết chính xác yêu cầu test trong GUIDE với Formtest; cần BO xác minh, chưa kết luận thiếu test.",
+    "evidence_refs": [
+     "142439812_CR_GUIDE_CGNAT_KV1_FPC3.docx::Table 2!R2C6"
+    ],
+    "finding_ids": [
+     "docs:TEST_COVERAGE_REVIEW:8d7325f91be7"
+    ],
+    "key": "TEST_COVERAGE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "MISSING_TEST"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa có file test trong thư mục CR.",
+    "evidence_refs": [
+     "Hồ sơ CR"
+    ],
+    "finding_ids": [
+     "docs:MISSING_TEST:ab72c5aaca9d"
+    ],
+    "key": "MISSING_TEST",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Thiếu file test"
+   }
+  ],
+  "steps": [
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 9
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "DOCS",
+    "kind": "code",
+    "problems": [
+     "ROLLBACK_REVIEW",
+     "PARAMETERS_NOT_PROVIDED",
+     "TEST_COVERAGE_REVIEW",
+     "MISSING_TEST"
+    ],
+    "title": "Hồ sơ"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 22,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "MOP",
+    "kind": "code",
+    "problems": [],
+    "title": "Kịch bản MOP"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "id": "IMPACT",
+    "kind": "code",
+    "problems": [],
+    "title": "Ảnh hưởng & lịch"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "HA: Đã switchover kiểm tra dự phòng?"
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "RULES",
+    "kind": "code",
+    "problems": [],
+    "title": "QĐ 1703"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "NOT_RUN"
+    },
+    "id": "AI",
+    "kind": "llm",
+    "problems": [],
+    "title": "Rà soát AI"
+   }
+  ],
+  "version": 1
+ },
+ "parse_id": "5d3415e514b1fc6842b4ca09bde635e99122c4cd59eee144d19836661bc337c3"
+}

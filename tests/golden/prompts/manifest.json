@@ -1,0 +1,16 @@
+{
+ "cr_ids": [
+  "CR_NORMAL_IP_20025603307",
+  "CR_NORMAL_IP_20025647395",
+  "CR_BM_M11"
+ ],
+ "engine_version": "2026.10.21.1",
+ "stages": [
+  "DOCS",
+  "LINT",
+  "CAB_RULES",
+  "IMPACT",
+  "UNIT_REVIEW",
+  "AI_REVIEW"
+ ]
+}

@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from app.storage.sqlite import sqlite_transaction
+from app.text import msg
 
 PENDING_TIMEOUT = timedelta(minutes=10)
 SCHEMA = """
@@ -41,7 +42,7 @@ class LLMCache:
             return None
         state = {"status": row["status"], "updated_at": row["updated_at"], **json.loads(row["payload"])}
         if state["status"] == "PENDING" and datetime.fromisoformat(row["updated_at"]) < datetime.now(timezone.utc) - PENDING_TIMEOUT:
-            state.update(status="FAILED", reason="Lần chạy AI bị gián đoạn; có thể chạy lại.")
+            state.update(status="FAILED", reason=msg("storage.llm_cache.run_interrupted"))
         return state
 
     def claim(self, input_hash: str, model: str, refresh: bool = False) -> bool:

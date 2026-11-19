@@ -17,6 +17,7 @@ from xml.etree import ElementTree as ET
 from openpyxl import load_workbook
 from app.compat import gnoc_source
 from app.compat.bo_parser import MopError, mop_sheet_keys, parse_mop, safe_office, stable_uid, txt
+from app.text import msg, term, terms
 
 FIXTURES = Path(__file__).parent / 'fixtures' / 'gnoc_snapshots.json'
 DOC_NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
@@ -28,18 +29,14 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-GUIDE_COLUMNS = {
-    'cac buoc thuc hien': 'Các bước thực hiện',
-    'dich vu anh huong': 'Dịch vụ ảnh hưởng',
-    'kpi kiem tra': 'KPI kiểm tra',
-    'test case': 'Test case',
-    'nhan su cross-check tai don vi': 'Nhân sự cross-check tại đơn vị',
-    'ldp phe duyet': 'LĐP phê duyệt',
-}
+GUIDE_COLUMNS = dict(zip(
+    ('cac buoc thuc hien', 'dich vu anh huong', 'kpi kiem tra', 'test case', 'nhan su cross-check tai don vi', 'ldp phe duyet'),
+    terms('parsers.manual_contract.guide_field_labels'),
+))
 
 
 def normalized(value):
-    value = unicodedata.normalize('NFD', value or '').replace('đ', 'd').replace('Đ', 'D')
+    value = unicodedata.normalize('NFD', value or '').replace(term('compat.bo_bundles.dd_char'), 'd').replace(term('compat.bo_bundles.DD_char'), 'D')
     return ''.join(char for char in value if not unicodedata.combining(char)).lower().strip()
 
 
@@ -90,7 +87,7 @@ def read_docx(path, occurrence_namespace=None):
                     target.write_bytes(z.read(image))
                     result = subprocess.run([TESSERACT, str(target), 'stdout', '-l', 'eng', '--psm', '6'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30)
                     if result.returncode == 0 and result.stdout.strip():
-                        chunks.append(f'[Ảnh {index}]\n{result.stdout.strip()}')
+                        chunks.append(msg('compat.bo_bundles.ocr_image_chunk', index=index, text=result.stdout.strip()))
             ocr_text = '\n\n'.join(chunks)
             if ocr_text:
                 OCR_CACHE.mkdir(parents=True, exist_ok=True)
@@ -121,8 +118,8 @@ def is_mop_workbook(path):
 def merge_mops(mops):
     """Keep each parsed scenario and expose a read-only combined view for CAB checks."""
     combined = dict(mops[0])
-    combined['filename'] = f'{len(mops)} kịch bản MOP' if len(mops) > 1 else mops[0]['filename']
-    combined['mop_code'] = f'{len(mops)} kịch bản MOP' if len(mops) > 1 else mops[0]['mop_code']
+    combined['filename'] = msg('compat.bo_bundles.merged_mop_label', count=len(mops)) if len(mops) > 1 else mops[0]['filename']
+    combined['mop_code'] = msg('compat.bo_bundles.merged_mop_label', count=len(mops)) if len(mops) > 1 else mops[0]['mop_code']
     combined['nodes'] = list({(node['name'], node.get('ip', '')): node for mop in mops for node in mop['nodes']}.values())
     combined['steps'] = [step for mop in mops for step in mop['steps']]
     combined['tasks'] = [task for mop in mops for task in mop.get('tasks', [])]
@@ -157,13 +154,13 @@ CR_META_FIELDS = ('title', 'creator', 'cab_user', 'unit', 'scope', 'cr_type')
 def load_bundle(folder):
     folder = Path(folder)
     if not re.fullmatch(r'CR_[A-Za-z0-9_]+', folder.name):
-        raise MopError('Tên thư mục CR không hợp lệ.')
+        raise MopError(msg('compat.bo_bundles.invalid_folder_name'))
     files = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in ('.xlsx','.docx') and not p.name.startswith('~$'))
     if not files:
-        raise MopError('Thư mục CR chưa có tài liệu Office.')
+        raise MopError(msg('compat.bo_bundles.folder_missing_office_docs'))
     for p in files:
         if p.is_symlink() or p.resolve().parent != folder.resolve() or p.stat().st_size > 8_000_000:
-            raise MopError('File ngoài phạm vi hoặc vượt giới hạn 8 MB.')
+            raise MopError(msg('compat.bo_bundles.file_out_of_scope_or_too_large'))
     from app.parsers.manual_package import parse_document, reconcile
     attachments, mops, tests, guides, infos = [], [], [], [], []
     documents = []
@@ -182,12 +179,12 @@ def load_bundle(folder):
             if "purpose" in test:
                 documents.append(test)
         elif role=='guide':
-            guides.append(read_guide_docx(p, folder.name) | {'association':'SAME_CR_FOLDER', 'notice':'Guide thuộc cùng thư mục CR; tham số và nội dung hướng dẫn cần BO xác minh.'})
+            guides.append(read_guide_docx(p, folder.name) | {'association':'SAME_CR_FOLDER', 'notice': msg('compat.bo_bundles.guide_same_folder_notice')})
         else:
             infos.append(read_docx(p, folder.name) | {'sha256':attachment['sha256'], 'url':attachment['url']})
     documents.extend(guides)
     if not mops:
-        raise MopError('Không tìm thấy MOP có đủ sheet Check Before Change, Execute và Check After Change.')
+        raise MopError(msg('compat.bo_bundles.mop_not_found'))
     record = gnoc_source.fetch_cr(folder.name)
     if record is not None:
         # GNOC is the system of record for CR metadata; local screenshots and BO-entered values do not override it.
@@ -196,7 +193,7 @@ def load_bundle(folder):
         fixtures = json.loads(FIXTURES.read_text(encoding='utf-8'))
         fixture = fixtures.get(folder.name)
         matched = fixture and any(d['sha256']==fixture['document_sha256'] for d in infos)
-        metadata = dict(fixture) if matched else {'title':mops[0]['mop_code'], 'creator':'', 'cab_user':'', 'unit':'', 'scope':'IP', 'cr_type':'Normal', 'status':'Chưa xác minh', 'nodes':[], 'workorders':[], 'notes':['Chưa có bản trích xuất ảnh GNOC khớp hash tài liệu. Cần xác minh thông tin; không tái sử dụng giá trị cũ.']}
+        metadata = dict(fixture) if matched else {'title':mops[0]['mop_code'], 'creator':'', 'cab_user':'', 'unit':'', 'scope':'IP', 'cr_type':'Normal', 'status': msg('compat.bo_bundles.status_unverified'), 'nodes':[], 'workorders':[], 'notes':[msg('compat.bo_bundles.note_no_matching_screenshot')]}
         metadata['provenance'] = 'SCREENSHOT_TRANSCRIPTION' if matched else 'UNVERIFIED'
         meta_file = folder / CR_META_FILE
         if meta_file.is_file():
@@ -213,24 +210,24 @@ def load_bundle(folder):
 
 def bundle_findings(bundle):
     findings=[]
-    def add(code,title,detail,source='Hồ sơ CR',severity='MEDIUM'):
-        findings.append({'id':f'{code}-{len(findings)}','code':code,'severity':severity,'title':title,'detail':detail,'source':source,'node':'Toàn hồ sơ','origin':'FILE'})
+    def add(code,title,detail,source=msg('compat.bo_bundles.default_source_cr_record'),severity='MEDIUM'):
+        findings.append({'id':f'{code}-{len(findings)}','code':code,'severity':severity,'title':title,'detail':detail,'source':source,'node': msg('compat.bo_parser.finding_whole_package'),'origin':'FILE'})
     for document in bundle.get('documents', []):
         if document.get('purpose') == 'GUIDE':
             for finding in document.get('findings', []):
-                add(finding['code'], 'Nội dung GUIDE cần xác minh', finding['detail'], document['filename'] + '::' + finding['source'], finding['severity'])
+                add(finding['code'], msg('compat.bo_bundles.finding_guide_content_review_title'), finding['detail'], document['filename'] + '::' + finding['source'], finding['severity'])
     for finding in bundle.get('cross_checks', []):
-        add(finding['code'], 'Đối soát hồ sơ cần xác minh', finding['detail'], finding['source'], finding['severity'])
+        add(finding['code'], msg('compat.bo_bundles.finding_crosscheck_review_title'), finding['detail'], finding['source'], finding['severity'])
     for note in bundle['metadata'].get('notes',[]):
-        add('SOURCE_LIMITATION','Thông tin nguồn cần xác minh',note,bundle['metadata'].get('source_document') or 'Tài liệu GNOC')
-    if not bundle['guides']:add('MISSING_GUIDE','Thiếu guide','Chưa có guide trong thư mục CR.')
-    if not bundle['tests']:add('MISSING_TEST','Thiếu file test','Chưa có file test trong thư mục CR.')
+        add('SOURCE_LIMITATION', msg('compat.bo_bundles.finding_source_limitation_title'),note,bundle['metadata'].get('source_document') or msg('compat.bo_bundles.default_source_gnoc_document'))
+    if not bundle['guides']:add('MISSING_GUIDE', msg('compat.bo_bundles.finding_missing_guide_title'), msg('compat.bo_bundles.finding_missing_guide_detail'))
+    if not bundle['tests']:add('MISSING_TEST', msg('compat.bo_bundles.finding_missing_test_title'), msg('compat.bo_bundles.finding_missing_test_detail'))
     for t in bundle['tests']:
-        for warning in t['warnings']:add('TEST_SCHEMA_UNKNOWN','Chưa đọc được một sheet test',warning,t['filename'])
+        for warning in t['warnings']:add('TEST_SCHEMA_UNKNOWN', msg('compat.bo_bundles.finding_test_schema_unknown_title'),warning,t['filename'])
         missing=[c for c in t['cases'] if c['missing_fields']]
-        for c in missing:add('TEST_INCOMPLETE','Testcase thiếu thông tin',', '.join(c['missing_fields']),c['source'])
+        for c in missing:add('TEST_INCOMPLETE', msg('compat.bo_bundles.finding_test_incomplete_title'),', '.join(c['missing_fields']),c['source'])
         not_run=sum(c['status']=='NOT_RUN' for c in t['cases'])
-        if not_run:add('TEST_NOT_RUN','Chưa có kết quả test thực tế',f'{not_run}/{len(t["cases"])} testcase để trống kết quả. Đây là kế hoạch test; chưa chứng minh dịch vụ đã đạt.',t['filename'],'INFO')
+        if not_run:add('TEST_NOT_RUN', msg('compat.bo_bundles.finding_test_not_run_title'), msg('compat.bo_bundles.finding_test_not_run_detail', not_run=not_run, total=len(t['cases'])),t['filename'],'INFO')
     if bundle['metadata']['provenance'] in ('SCREENSHOT_TRANSCRIPTION', 'GNOC_API'):
         from_api = bundle['metadata']['provenance'] == 'GNOC_API'
         known_ips={n['ip'] for n in bundle['mop']['nodes'] if n.get('ip')}
@@ -239,6 +236,6 @@ def bundle_findings(bundle):
             in_mop = node['ip'] in known_ips if node.get('ip') else False
             in_mop = in_mop or node['name'] in known_names
             if not in_mop:
-                where = 'danh sách node tác động trên GNOC' if from_api else 'ảnh node của GNOC'
-                add('GNOC_NODE_NOT_IN_MOP','Node trên GNOC chưa có trong MOP',f'{node["name"]} ({node["ip"]}) có trong {where} nhưng không có trong danh sách node MOP. Cần xác minh phạm vi.', 'GNOC · Node tác động' if from_api else 'Ảnh 3 · Node mạng tác động')
+                where = msg('compat.bo_bundles.where_gnoc_node_list') if from_api else msg('compat.bo_bundles.where_gnoc_screenshot')
+                add('GNOC_NODE_NOT_IN_MOP', msg('compat.bo_bundles.finding_gnoc_node_not_in_mop_title'), msg('compat.bo_bundles.finding_gnoc_node_not_in_mop_detail', name=node["name"], ip=node["ip"], where=where), msg('compat.bo_bundles.source_gnoc_node_impact') if from_api else msg('compat.bo_bundles.source_gnoc_image3_node'))
     return findings

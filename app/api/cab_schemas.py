@@ -102,7 +102,7 @@ class ScenarioReviewStart(BaseModel):
 
 
 class NetChatMessage(BaseModel):
-    """Inbound bot message: '/autocab <CR_ID> [câu hỏi]'."""
+    """Inbound bot message: '/autocab <CR_ID> [question]'."""
     text: str = Field(min_length=1, max_length=4000)
     user: str = ""
 

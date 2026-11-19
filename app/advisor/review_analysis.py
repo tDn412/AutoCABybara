@@ -3,11 +3,12 @@ import re
 from collections import Counter
 
 from app.compat.bo_parser import classify
+from app.text import msg, term
 
 NOTES = {'ACTION_RULE_INFERRED', 'LLM_STEP_ANNOTATION'}
 SAVE_CONFIG = re.compile(r'copy (?:running-config|run) (?:startup-config|start)|write(?: memory| mem)?|wr(?: mem)?|save(?: force)?|'
                          r'save (?:sys )?config|admin save|execute backup config \S+.*')
-NO_ROLLBACK = re.compile(r'(?:không|ko) (?:có|cần) rollback|no rollback|^(?:n/?a|none|không)$')
+NO_ROLLBACK = re.compile(term('advisor.review_analysis.no_rollback_pattern'))
 CONTEXT_ONLY = re.compile(r'config (?:global|vdom)|configure terminal|conf t|exit|return|end|edit \S+|next|terminal length 0')
 
 
@@ -34,8 +35,8 @@ def contextualize(findings, scripts):
         if finding.code == 'INCOMPLETE_STEP' and step.get('phase') == 'rollback' and NO_ROLLBACK.search(command):
             # the author wrote that this row has no rollback: a statement, not an empty cell
             finding.severity = 'INFO'
-            finding.title = 'Ghi rõ không có rollback cho bước này'
-            finding.detail = f'Ô rollback ghi "{step.get("command","").strip()}"; xác nhận bước tương ứng không làm thay đổi trạng thái.'
+            finding.title = msg('advisor.review_analysis.title_explicit_no_rollback')
+            finding.detail = msg('advisor.review_analysis.detail_explicit_no_rollback', command=step.get("command","").strip())
             continue
         if finding.code != 'WRITE_IN_CHECK':continue
         if SAVE_CONFIG.fullmatch(command) and not any(_is_real_write(c) for c in previous.get(finding.step_uid,[])):
@@ -43,18 +44,18 @@ def contextualize(findings, scripts):
             # it stays blocked from the check simulator, it just is not a review blocker.
             # After a real write in the same check block, saving persists that write: it stays HIGH.
             finding.severity = 'INFO'
-            finding.title = 'Lưu cấu hình trong bước kiểm tra'
-            finding.detail += ' · Lưu running-config ra startup (sao lưu) là thao tác chuẩn trước/sau tác động; không làm đổi cấu hình đang chạy.'
+            finding.title = msg('advisor.review_analysis.title_save_config_in_check')
+            finding.detail += msg('advisor.review_analysis.detail_save_config_in_check')
             continue
         if re.fullmatch(r'(?:config (?:global|vdom)|configure terminal|conf t|exit|return|end)',command):
             # FortiOS end can commit changes: retain HIGH when writes precede it.
             writes = any(re.match(r'^(set|unset|edit|delete|append|purge)\b',c) for c in previous.get(finding.step_uid,[]))
             if command == 'end' and writes:
-                finding.detail += ' · Có thao tác cấu hình trước end; cần kiểm tra khả năng áp dụng cấu hình theo vendor.'
+                finding.detail += msg('advisor.review_analysis.detail_end_after_write')
             else:
                 finding.severity='WARNING'
-                finding.title='Lệnh chuyển ngữ cảnh trong bước kiểm tra'
-                finding.detail += ' · Chưa đủ bằng chứng vendor/ngữ cảnh để kết luận ghi cấu hình; vẫn không cho phép chạy trong bộ kiểm tra.'
+                finding.title=msg('advisor.review_analysis.title_context_switch_in_check')
+                finding.detail += msg('advisor.review_analysis.detail_context_switch_in_check')
     return findings
 
 

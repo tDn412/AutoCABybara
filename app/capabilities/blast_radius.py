@@ -14,15 +14,20 @@ from collections import defaultdict
 
 from app.connectors.dcim import Inventory
 from app.mop.command_risk import classify
+from app.text import msg, term, terms
 
 NODE_UNAVAILABLE, SERVICE_DEGRADATION, CONFIG_CHANGE, OBSERVABILITY_ONLY = (
     'NODE_UNAVAILABLE', 'SERVICE_DEGRADATION', 'CONFIG_CHANGE', 'OBSERVABILITY_ONLY')
 RANK = {OBSERVABILITY_ONLY: 0, CONFIG_CHANGE: 1, SERVICE_DEGRADATION: 2, NODE_UNAVAILABLE: 3}
 EFFECT_OF_CLASS = {'REBOOT': NODE_UNAVAILABLE, 'DESTRUCTIVE': NODE_UNAVAILABLE, 'SERVICE_IMPACT': SERVICE_DEGRADATION,
                    'CONFIG': CONFIG_CHANGE, 'UNCLASSIFIED': CONFIG_CHANGE}
-EFFECT_LABEL = {NODE_UNAVAILABLE: 'Node mất dịch vụ (reload/xoá)', SERVICE_DEGRADATION: 'Có thể gián đoạn (shutdown/clear)',
-                CONFIG_CHANGE: 'Thay đổi cấu hình', OBSERVABILITY_ONLY: 'Chỉ đọc'}
-IMPACT_LABEL = {NODE_UNAVAILABLE: 'Gián đoạn', SERVICE_DEGRADATION: 'Có thể gián đoạn', CONFIG_CHANGE: 'Rủi ro nếu cấu hình sai'}
+EFFECT_LABEL = {NODE_UNAVAILABLE: msg('capabilities.blast_radius.effect_label_node_unavailable'),
+                SERVICE_DEGRADATION: msg('capabilities.blast_radius.effect_label_service_degradation'),
+                CONFIG_CHANGE: msg('capabilities.blast_radius.effect_label_config_change'),
+                OBSERVABILITY_ONLY: msg('capabilities.blast_radius.effect_label_observability_only')}
+IMPACT_LABEL = {NODE_UNAVAILABLE: msg('capabilities.blast_radius.impact_label_node_unavailable'),
+                SERVICE_DEGRADATION: msg('capabilities.blast_radius.impact_label_service_degradation'),
+                CONFIG_CHANGE: msg('capabilities.blast_radius.impact_label_config_change')}
 DISRUPTIVE = {NODE_UNAVAILABLE, SERVICE_DEGRADATION}
 LARGE_SCOPE = 50
 
@@ -34,7 +39,7 @@ def node_effects(scripts: list[dict]) -> dict[str, dict]:
     for script in scripts:
         for step in script.get('steps', []):
             node = str(step.get('node') or '').strip()
-            if not node or node == 'Chung / chưa xác định':
+            if not node or node == term('compat.bo_parser.unknown_node'):
                 continue
             entry = out.setdefault(node, {'node': node, 'ip': step.get('ip') or listed_ip.get(node, ''), 'effect': OBSERVABILITY_ONLY,
                                           'change_steps': 0, 'basis': [], 'step_uids': []})
@@ -167,45 +172,47 @@ def _warnings(node_rows, redundancy, services, unverified, coordination, inv, af
     for row in node_rows:
         downstream = [c['consumer'] for c in inv.links if c['provider'] == row.get('asset_id')]
         if row['redundancy'] == 'SPOF' and row['effect'] in DISRUPTIVE and row.get('asset_id') and downstream:
-            add('SPOF_DISRUPTIVE', 'HIGH', f'{row["node"]} không có node dự phòng mà bị tác động "{EFFECT_LABEL[row["effect"]]}"; '
-                f'mọi dịch vụ phía sau chịu ảnh hưởng trực tiếp.', [row['node']])
+            add('SPOF_DISRUPTIVE', 'HIGH', msg('capabilities.blast_radius.warning_spof_disruptive',
+                node=row['node'], effect_label=EFFECT_LABEL[row['effect']]), [row['node']])
     for row in node_rows:
         if row.get('redundancy') == 'PEER_DOWN' and row['effect'] != OBSERVABILITY_ONLY:
-            add('PEER_DOWN', 'HIGH', f'Node dự phòng {", ".join(row["peers_down"])} của {row["asset_id"]} đang DOWN theo NMS; '
-                f'tác động "{EFFECT_LABEL[row["effect"]]}" trên {row["node"]} không còn đường dự phòng.', [row['node'], *row['peers_down']])
+            add('PEER_DOWN', 'HIGH', msg('capabilities.blast_radius.warning_peer_down',
+                peers=', '.join(row['peers_down']), asset_id=row['asset_id'], effect_label=EFFECT_LABEL[row['effect']], node=row['node']),
+                [row['node'], *row['peers_down']])
     for group in redundancy:
         if group['disruptive_all']:
-            add('HA_BOTH_DISRUPTED', 'HIGH', f'Cả {len(group["members"])} node của cặp dự phòng "{group["name"]}" bị tác động gây gián đoạn '
-                'trong cùng CR: không còn đường dự phòng khi tác động.', group['members'])
+            add('HA_BOTH_DISRUPTED', 'HIGH', msg('capabilities.blast_radius.warning_ha_both_disrupted',
+                count=len(group['members']), name=group['name']), group['members'])
     configured = [g for g in redundancy if g['all_touched'] and not g['disruptive_all']]
     if configured:
-        names = ', '.join(g['name'] for g in configured[:4]) + (f' và {len(configured) - 4} cặp khác' if len(configured) > 4 else '')
-        add('HA_BOTH_CONFIGURED', 'MEDIUM', f'Đổi cấu hình cả 2 node của {len(configured)} cặp dự phòng trong cùng CR ({names}); '
-            'nên làm tuần tự từng node và kiểm tra trước khi làm node còn lại.', [m for g in configured for m in g['members']])
+        names = ', '.join(g['name'] for g in configured[:4]) + (msg('capabilities.blast_radius.warning_ha_both_configured_more_suffix', count=len(configured) - 4) if len(configured) > 4 else '')
+        add('HA_BOTH_CONFIGURED', 'MEDIUM', msg('capabilities.blast_radius.warning_ha_both_configured', count=len(configured), names=names),
+            [m for g in configured for m in g['members']])
     renamed = [r for r in node_rows if r['resolution'] == 'MATCHED_BY_IP']
     if renamed:
-        pairs = '; '.join(f'{r["node"]} → {r["asset_id"]}' for r in renamed[:5]) + (f'; và {len(renamed) - 5} node khác' if len(renamed) > 5 else '')
-        add('NAME_MISMATCH', 'MEDIUM', f'{len(renamed)} node trong MOP có tên khác DCIM, chỉ khớp được theo IP ({pairs}); '
-            'cần sửa tên trong MOP để tránh tác động nhầm node.', [r['node'] for r in renamed])
+        pairs = '; '.join(msg('capabilities.blast_radius.name_mismatch_pair', node=r['node'], asset_id=r['asset_id']) for r in renamed[:5]) + \
+            (msg('capabilities.blast_radius.warning_name_mismatch_more_suffix', count=len(renamed) - 5) if len(renamed) > 5 else '')
+        add('NAME_MISMATCH', 'MEDIUM', msg('capabilities.blast_radius.warning_name_mismatch', count=len(renamed), pairs=pairs), [r['node'] for r in renamed])
     for row in node_rows:
         if row['resolution'] in ('NOT_FOUND', 'AMBIGUOUS'):
-            add('NODE_NOT_IN_INVENTORY', 'MEDIUM', f'Không xác định được node "{row["node"]}" trên DCIM/NIMS'
-                + (f' (trùng IP với {", ".join(row["candidates"])})' if row['candidates'] else '') + '; chưa đánh giá được ảnh hưởng của node này.', [row['node']])
+            add('NODE_NOT_IN_INVENTORY', 'MEDIUM', msg('capabilities.blast_radius.warning_node_not_in_inventory', node=row['node'])
+                + (msg('capabilities.blast_radius.warning_node_not_in_inventory_candidates_suffix', candidates=', '.join(row['candidates'])) if row['candidates'] else '')
+                + msg('capabilities.blast_radius.warning_node_not_in_inventory_tail'), [row['node']])
     for service in services:
-        if service['effect'] in DISRUPTIVE and service.get('criticality') in ('Cao', 'Rất cao'):
+        if service['effect'] in DISRUPTIVE and service.get('criticality') in terms('capabilities.blast_radius.criticality_high'):
             customers = f'{service.get("customers") or 0:,}'.replace(',', '.')
-            add('CRITICAL_SERVICE', 'HIGH', f'Dịch vụ "{service["name"]}" (mức quan trọng {service["criticality"]}, '
-                f'{customers} khách hàng) {service["impact"].lower()}.', [service['id']])
+            add('CRITICAL_SERVICE', 'HIGH', msg('capabilities.blast_radius.warning_critical_service',
+                name=service['name'], criticality=service['criticality'], customers=customers, impact=service['impact'].lower()), [service['id']])
     if unverified:
-        add('UNVERIFIED_DEPENDENCY', 'MEDIUM', f'{len(unverified)} liên kết phụ thuộc chưa được NIMS xác minh; ảnh hưởng phía sau các liên kết này chưa đánh giá.',
-            [f'{u["provider"]}→{u["consumer"]}' for u in unverified[:10]])
+        add('UNVERIFIED_DEPENDENCY', 'MEDIUM', msg('capabilities.blast_radius.warning_unverified_dependency', count=len(unverified)),
+            [f'{u["provider"]}\u2192{u["consumer"]}' for u in unverified[:10]])
     if len(node_rows) > LARGE_SCOPE:
-        add('LARGE_SCOPE', 'MEDIUM', f'CR tác động {len(node_rows)} node trong một lần; cân nhắc chia đợt.', [])
+        add('LARGE_SCOPE', 'MEDIUM', msg('capabilities.blast_radius.warning_large_scope', count=len(node_rows)), [])
     for conflict in (coordination or {}).get('conflicts', []):
         shared = conflict['targets'] + conflict.get('shared_dependencies', [])
         names = ', '.join(inv.asset(x).get('name', x) for x in shared[:6])
-        add('SCHEDULE_CONFLICT', 'HIGH', f'Trùng khung giờ với {conflict["cr_id"]} ({conflict["start_at"][11:16]}–{conflict["end_at"][11:16]}) '
-            f'và cùng ảnh hưởng: {names}.', [conflict['cr_id']])
+        add('SCHEDULE_CONFLICT', 'HIGH', msg('capabilities.blast_radius.warning_schedule_conflict',
+            cr_id=conflict['cr_id'], start=conflict['start_at'][11:16], end=conflict['end_at'][11:16], names=names), [conflict['cr_id']])
     order = {'HIGH': 0, 'MEDIUM': 1, 'LOW': 2}
     return sorted(out, key=lambda w: order.get(w['severity'], 3))
 
@@ -223,7 +230,7 @@ def services_of(rows, inv) -> set[str]:
 
 
 def _rule_fields(resolved_rows, node_rows, redundancy, inv, subscribers: int = 0) -> dict:
-    """Inventory facts for the QĐ 1703 rules (state EXTRACTED, evidence = DCIM). A 'no' is only claimed
+    """Inventory facts for the Decision 1703 rules (state EXTRACTED, evidence = DCIM). A 'no' is only claimed
     when every node of the CR was resolved; otherwise the rule keeps asking the BO."""
     fields = {}
     all_resolved = node_rows and len(resolved_rows) == len(node_rows)

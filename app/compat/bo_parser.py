@@ -7,13 +7,14 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 from app.parsers.manual_contract import value_state
+from app.text import msg, term
 
 
 class MopError(ValueError):
     pass
 
 
-UNKNOWN_NODE = "Chung / chưa xác định"
+UNKNOWN_NODE = term("compat.bo_parser.unknown_node")
 
 SHEET_ALIASES = {
     "affected nodes": "affected nodes", "node mang ah": "affected nodes", "node mang anh huong": "affected nodes",
@@ -25,7 +26,7 @@ SHEET_ALIASES = {
 
 
 def normalized_label(value):
-    value = unicodedata.normalize("NFD", txt(value).lower()).replace("đ", "d")
+    value = unicodedata.normalize("NFD", txt(value).lower()).replace(term("compat.bo_parser.dd_char"), "d")
     value = "".join(char for char in value if not unicodedata.combining(char))
     return " ".join(value.split())
 
@@ -46,11 +47,11 @@ WORKFLOW_ORDER = {"before": 0, "change": 1_000_000, "after": 2_000_000, "rollbac
 # The approved template requires one of these prefixes at the beginning of the
 # action description. Vietnamese variants are explicit and reviewable.
 ACTION_PREFIXES = (
-    ("ROLLBACK", "rollback", r"^(?:rollback|hoàn\s*nguyên|khôi\s*phục)\b"),
-    ("AFTERCHECK", "aftercheck", r"^(?:after\s*check|aftercheck|afercheck|post\s*check|postcheck|check\s*sau|kiểm\s*tra\s*sau)\b"),
-    ("PRECHECK", "precheck", r"^(?:pre\s*check|precheck|check\s*trước|kiểm\s*tra\s*trước)\b"),
+    ("ROLLBACK", "rollback", term("compat.bo_parser.action_prefix_rollback")),
+    ("AFTERCHECK", "aftercheck", term("compat.bo_parser.action_prefix_aftercheck")),
+    ("PRECHECK", "precheck", term("compat.bo_parser.action_prefix_precheck")),
     ("HEALTHCHECK", "healthcheck", r"^(?:health\s*check|healthcheck)\b"),
-    ("CHANGE", "change", r"^(?:change|thay\s*đổi|tác\s*động|cấu\s*hình|khai\s*báo|thực\s*hiện)\b"),
+    ("CHANGE", "change", term("compat.bo_parser.action_prefix_change")),
 )
 
 # Vendor-independent union of commands that enter, change, apply, save, or
@@ -104,7 +105,7 @@ WRITE_BLOCK_START_PATTERN = re.compile(
     r")",
     re.I,
 )
-# A bare `exit` only leaves a sub-mode (interface, router, evpn …) and stays in configuration mode, so it does
+# A bare `exit` only leaves a sub-mode (interface, router, evpn ...) and stays in configuration mode, so it does
 # not close the stanza; `end`, `exit all` and `return` leave configuration mode.
 WRITE_BLOCK_END_PATTERN = re.compile(
     r"^(?:"
@@ -144,9 +145,9 @@ def safe_office(path):
         with zipfile.ZipFile(path) as archive:
             infos = archive.infolist()
             if len(infos) > 5000 or sum(i.file_size for i in infos) > 80_000_000:
-                raise MopError("File Office vượt giới hạn giải nén 80 MB.")
+                raise MopError(msg("parsers.manual_contract.office_archive_too_large"))
     except zipfile.BadZipFile as exc:
-        raise MopError("File không phải tài liệu Office hợp lệ.") from exc
+        raise MopError(msg("parsers.manual_contract.office_archive_invalid")) from exc
 
 
 def txt(value):
@@ -177,7 +178,7 @@ def split_nodes(value):
         match = re.match(r"^(.*?)(?:\s*-\s*)(\d{1,3}(?:\.\d{1,3}){3})$", line.strip())
         name = (match.group(1) if match else line).strip()
         ip = match.group(2) if match else ""
-        if name and name.lower() != "thực hiện chung" and value_state(name) == "EXTRACTED":
+        if name and name.lower() != term("compat.bo_parser.common_scope_label") and value_state(name) == "EXTRACTED":
             nodes.append({"name": name, "ip": ip})
     return nodes
 
@@ -232,17 +233,17 @@ def classify_task(task_name, change_seen):
     value = normalized_action(task_name)
     if not value:
         return None
-    if re.search(r"\b(?:rollback|hoàn\s*nguyên|khôi\s*phục|bỏ\s*khai\s*báo)\b", value, re.I):
+    if re.search(term("compat.bo_parser.task_rollback"), value, re.I):
         return "rollback", "ROLLBACK", "RULE_TASK", "task-rollback"
-    if re.search(r"\b(?:after\s*check|aftercheck|post\s*check|check\s*sau|kiểm\s*tra\s*sau)\b", value, re.I):
+    if re.search(term("compat.bo_parser.task_aftercheck"), value, re.I):
         return "after", "AFTERCHECK", "RULE_TASK", "task-aftercheck"
-    if re.search(r"\b(?:pre\s*check|precheck|health\s*check|check\s*trước|kiểm\s*tra\s*trước)\b", value, re.I):
+    if re.search(term("compat.bo_parser.task_precheck"), value, re.I):
         return "before", "PRECHECK", "RULE_TASK", "task-precheck"
-    if re.search(r"\b(?:change|thay\s*đổi|tác\s*động|khai\s*báo|thực\s*hiện)\b", value, re.I):
+    if re.search(term("compat.bo_parser.task_change"), value, re.I):
         return "change", "CHANGE", "RULE_TASK", "task-change"
-    # A task headed 'Kiểm tra …' is a precheck before the first change task
+    # A task headed with the Vietnamese word for "check" is a precheck before the first change task
     # and an aftercheck after one. This mirrors the approved MOP layout.
-    if re.search(r"\b(?:kiểm\s*tra|check)\b", value, re.I):
+    if re.search(term("compat.bo_parser.task_check"), value, re.I):
         return ("after", "AFTERCHECK", "RULE_TASK", "task-after-change") if change_seen else ("before", "PRECHECK", "RULE_TASK", "task-before-change")
     return None
 
@@ -251,9 +252,7 @@ def is_vipa_generated_step(action, command):
     """Exclude GatePro navigation/logging rows generated by the VIPA template."""
     value = normalized_action(action) or normalized_action(command)
     return bool(re.search(
-        r"^(?:đăng\s*nhập\s*vào\s*gatepro|chọn\s*node\s*mạng|chọn\s*cr|"
-        r"nhập\s*(?:account|password)|lưu\s*log\s*vào\s*folder\s*log|"
-        r"cấu\s*hình\s*lưu\s*log)",
+        term("compat.bo_parser.vipa_generated_step_pattern"),
         value,
         re.I,
     ))
@@ -317,7 +316,7 @@ def detect_columns(sheet, source_phase):
 
 
 def mop_code_of(info):
-    """MOP code from the MOP info sheet: the value under the "Mã MOP" (else "Tên MOP") header, wherever the template puts it."""
+    """MOP code from the MOP info sheet: the value under the "Ma MOP" (code) header, or "Ten MOP" (name) if absent, wherever the template puts it."""
     if info is None:
         return ""
     cells = [cell for row in info.iter_rows(min_row=1, max_row=min(info.max_row, 15), max_col=min(info.max_column, 20)) for cell in row]
@@ -370,9 +369,9 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
     try:
         sheets = {canonical_sheet_key(s.title): s for s in book}
         if not {"check before change", "execute", "check after change"}.issubset(sheets):
-            raise MopError("MOP phải có Check Before Change, Execute và Check After Change.")
+            raise MopError(msg("compat.bo_parser.missing_required_sheets"))
         if any(rows > 5000 or columns > 60 for rows, columns in (meaningful_bounds(sheet) for sheet in book)):
-            raise MopError("Mẫu quá lớn: tối đa 5.000 dòng và 60 cột mỗi sheet.")
+            raise MopError(msg("compat.bo_parser.template_too_large"))
         inventory = {}
         if "affected nodes" in sheets:
             affected = sheets["affected nodes"]
@@ -380,14 +379,14 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                 # Original VIPA sheet: the approved node list is column C.
                 header_row, node_column = 3, 3
             else:
-                # Prefer the "Tên node" column header; a sheet title such as "1.2. Node mạng ảnh hưởng" also says "node mạng".
+                # Prefer the "Ten node" (node name) column header; a sheet title such as "1.2. Node mang anh huong" (affected network node) also says "node mang".
                 cells = [(row, column) for row in range(1, min(affected.max_row, 30) + 1) for column in range(1, min(affected.max_column, 20) + 1)]
                 label = lambda cell: normalized_label(affected.cell(*cell).value)
                 header_row, node_column = next((cell for cell in cells if "ten node" in label(cell)),
                                                next((cell for cell in cells if "node mang" in label(cell)), (3, 2)))
             for row in affected.iter_rows(min_row=header_row + 1):
                 if "ten node" in normalized_label(row[node_column - 1].value):
-                    continue  # template hint row under the header ("Tên node mạng/IP node mạng/…")
+                    continue  # template hint row under the header ("Ten node mang / IP node mang / ...")
                 for node in split_nodes(row[node_column - 1].value):
                     inventory[node["name"]] = node | {"source": f"{affected.title}!{row[node_column - 1].coordinate}"}
         declared_nodes = list(inventory.values())
@@ -428,7 +427,7 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                     phase, action_class, evidence, keyword = "rollback", "ROLLBACK", "RULE_ROLLBACK_COLUMN", "rollback-column"
                 elif evidence in ("MISSING", "UNRECOGNIZED_DESCRIPTION"):
                     task_rule = classify_task(task["name"], node_change_seen) if task else None
-                    # A task named "Kiểm tra ..." may still contain real writes (e.g. Juniper `delete ...`): syntax wins over the task name.
+                    # A task named "Kiem tra ..." (Check ...) may still contain real writes (e.g. Juniper `delete ...`): syntax wins over the task name.
                     if task_rule and task_rule[0] in ("before", "after") and is_effective_change(command, txt(sheet.cell(row, expected_col).value)):
                         task_rule = None
                     if task_rule:
@@ -447,7 +446,7 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                     "uid": step_uid, "artifact_uid": artifact_uid,
                     "action_class": action_class, "classification_evidence": evidence, "action_keyword": keyword,
                     "action": action, "task_id": task["id"] if task else None, "task_uid": task_uid,
-                    "task_name": task["name"] if task else "Chưa xác định đầu việc",
+                    "task_name": task["name"] if task else msg("compat.bo_parser.task_name_unspecified"),
                     "node": resolved["name"], "ip": resolved["ip"], "command": command, "expected": txt(sheet.cell(row, expected_col).value),
                     "kind": "WRITE" if evidence == "RULE_WRITE_BLOCK" else classify(command), "source": source, "action_source": f"{sheet.title}!{sheet.cell(row, action_col).coordinate}",
                     "expected_source": f"{sheet.title}!{sheet.cell(row, expected_col).coordinate}", "row": row,
@@ -503,7 +502,7 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
                         current_rollback_action = txt(raw_rollback_action)
                 task = current_task if source_phase == "change" else {
                     "id": f"{source_phase}-checks", "uid": "task-" + stable_uid(artifact_uid, sheet.title, source_phase),
-                    "artifact_uid": artifact_uid, "name": "Check trước" if source_phase == "before" else "Check sau", "source": sheet.title,
+                    "artifact_uid": artifact_uid, "name": msg("compat.bo_parser.task_name_before_checks") if source_phase == "before" else msg("compat.bo_parser.task_name_after_checks"), "source": sheet.title,
                 }
                 command = txt(sheet.cell(row, columns["command"]).value)
                 expected = txt(sheet.cell(row, columns["expected"]).value)
@@ -536,7 +535,7 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
 
         def finding(code, severity, title, detail, step=None):
             issues.append({"id": f"{code}-{len(issues)}", "code": code, "severity": severity, "title": title, "detail": detail,
-                           "source": step["source"] if step else "MOP", "node": step["node"] if step else "Toàn hồ sơ", "origin": "FILE"})
+                           "source": step["source"] if step else "MOP", "node": step["node"] if step else msg("compat.bo_parser.finding_whole_package"), "origin": "FILE"})
 
         expected = {"before": {"before", "manual"}, "after": {"after", "manual"}, "change": {"before", "change", "after", "manual"}, "rollback": {"rollback", "manual"}}
         for s in steps:
@@ -546,28 +545,28 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
             if incomplete:
                 # a missing command or node makes the step unusable; a missing expected result is a documentation gap
                 finding("INCOMPLETE_STEP", "HIGH" if set(incomplete) - {"expected"} else "MEDIUM",
-                        "Bước còn dữ liệu chưa điền hoặc chưa xác định", ", ".join(incomplete), s)
+                        msg("compat.bo_parser.finding_incomplete_step_title"), ", ".join(incomplete), s)
             if s["classification_evidence"] == "MISSING":
-                finding("ACTION_PREFIX_MISSING", "HIGH", "Mô tả hành động chưa có tiền tố bắt buộc", "Bổ sung Healthcheck, Precheck, Aftercheck, Change hoặc Rollback (hoặc cụm tiếng Việt quy định) ở đầu mô tả hành động.", s)
+                finding("ACTION_PREFIX_MISSING", "HIGH", msg("compat.bo_parser.finding_action_prefix_missing_title"), msg("compat.bo_parser.finding_action_prefix_missing_detail"), s)
             elif s["classification_evidence"] == "UNRECOGNIZED_DESCRIPTION":
-                finding("ACTION_PREFIX_UNRECOGNIZED", "HIGH", "Mô tả hành động không theo tiền tố chuẩn", "Mô tả có nội dung nhưng không bắt đầu bằng Check trước, Precheck, Tác động, Change, Check sau, Aftercheck hoặc Rollback. Parser giữ trạng thái không xác định.", s)
+                finding("ACTION_PREFIX_UNRECOGNIZED", "HIGH", msg("compat.bo_parser.finding_action_prefix_unrecognized_title"), msg("compat.bo_parser.finding_action_prefix_unrecognized_detail"), s)
             elif s["classification_evidence"].startswith("RULE_"):
-                finding("ACTION_RULE_INFERRED", "LOW", "Phân loại bằng rule do thiếu mô tả hành động", "Kết quả suy ra từ sheet, cột rollback hoặc vị trí lệnh trước/sau lệnh ghi; cần chuẩn hoá mô tả ở phiên bản MOP kế tiếp.", s)
+                finding("ACTION_RULE_INFERRED", "LOW", msg("compat.bo_parser.finding_action_rule_inferred_title"), msg("compat.bo_parser.finding_action_rule_inferred_detail"), s)
             # a step whose phase could not be inferred is not a conflict (ACTION_RULE_INFERRED already notes it)
             if s["phase"] != "unknown" and s["phase"] not in expected[s["source_phase"]]:
-                finding("ACTION_PHASE_CONFLICT", "HIGH", "Tiền tố mô tả không khớp vùng kịch bản", f"Mô tả được phân loại {s['action_class']} nhưng nằm ở vùng {s['source_phase']}. Cần kiểm tra lại MOP.", s)
+                finding("ACTION_PHASE_CONFLICT", "HIGH", msg("compat.bo_parser.finding_action_phase_conflict_title"), msg("compat.bo_parser.finding_action_phase_conflict_detail", action_class=s["action_class"], source_phase=s["source_phase"]), s)
             if s["phase"] in ("before", "after") and s["kind"] == "WRITE":
-                finding("WRITE_IN_CHECK", "HIGH", "Lệnh ghi nằm trong bước kiểm tra", "Lệnh này bị chặn khỏi bộ giả lập kiểm tra: " + s["command"], s)
+                finding("WRITE_IN_CHECK", "HIGH", msg("compat.bo_parser.finding_write_in_check_title"), msg("compat.bo_parser.finding_write_in_check_detail", command=s["command"]), s)
             if re.search(r"\$\{[^}]+\}", s["command"] + s["expected"]):
-                finding("UNRESOLVED_PARAMETER", "HIGH", "Tham số chưa được thay thế", s["expected"] + " — cần giá trị cụ thể trước khi đánh giá.", s)
+                finding("UNRESOLVED_PARAMETER", "HIGH", msg("compat.bo_parser.finding_unresolved_parameter_title"), msg("compat.bo_parser.finding_unresolved_parameter_detail", expected=s["expected"]), s)
             elif re.search(r"@\{[^}]+\}", s["command"] + s["expected"]):
                 # VIPA variables (@{OldNextHop}) take a value captured by an earlier step at run time; not a template left unfilled
-                finding("RUNTIME_VARIABLE", "INFO", "Biến VIPA lấy giá trị lúc chạy",
-                        s["expected"] + " — xác nhận biến được gán ở bước trước khi so sánh.", s)
+                finding("RUNTIME_VARIABLE", "INFO", msg("compat.bo_parser.finding_runtime_variable_title"),
+                        msg("compat.bo_parser.finding_runtime_variable_detail", expected=s["expected"]), s)
             if re.match(r"^[<>]=?\s*\d", s["expected"]):
-                finding("AMBIGUOUS_EXPECTED", "MEDIUM", "Ngưỡng chưa có tên chỉ số hoặc đơn vị", "Điều kiện '" + s["expected"] + "' chưa đủ để tự động kết luận.", s)
+                finding("AMBIGUOUS_EXPECTED", "MEDIUM", msg("compat.bo_parser.finding_ambiguous_expected_title"), msg("compat.bo_parser.finding_ambiguous_expected_detail", expected=s["expected"]), s)
             if s["node"] == UNKNOWN_NODE and s["kind"] != "MANUAL":
-                finding("MISSING_NODE", "HIGH", "Chưa xác định node của lệnh", "Không đưa lệnh vào danh sách kiểm tra cho đến khi xác định node.", s)
+                finding("MISSING_NODE", "HIGH", msg("compat.bo_parser.finding_missing_node_title"), msg("compat.bo_parser.finding_missing_node_detail"), s)
 
         route_state, contexts = {}, {}
         for s in (item for item in steps if item["source_phase"] == "change"):
@@ -581,10 +580,10 @@ def parse_mop(path, display_name=None, occurrence_namespace=None):
             if check and expected_hop:
                 prior = route_state.get((s["node"], check[1], vrf[1] if vrf else "default"))
                 if prior and prior[0] != expected_hop[1]:
-                    finding("NEXT_HOP_MISMATCH", "HIGH", "Next-hop cấu hình và kết quả mong muốn khác nhau", f"{prior[1]} dùng {prior[0]}; {s['expected_source']} yêu cầu {expected_hop[1]}. Cần đối chiếu LLD; chưa kết luận giá trị nào đúng.", s)
+                    finding("NEXT_HOP_MISMATCH", "HIGH", msg("compat.bo_parser.finding_next_hop_mismatch_title"), msg("compat.bo_parser.finding_next_hop_mismatch_detail", prior_source=prior[1], prior_value=prior[0], expected_source=s["expected_source"], expected_hop=expected_hop[1]), s)
         for node in inventory:
             if not any(s["node"] == node and s["phase"] == "before" and s["kind"] == "READ_CANDIDATE" for s in steps):
-                finding("MISSING_PRECHECK", "MEDIUM", "Node chưa có lệnh ở sheet check trước", node + " — xem thêm các bước kiểm tra trong Execute và bổ sung phạm vi nếu cần.")
+                finding("MISSING_PRECHECK", "MEDIUM", msg("compat.bo_parser.finding_missing_precheck_title"), msg("compat.bo_parser.finding_missing_precheck_detail", node=node))
         return {"filename": display_name or path.name, "hash": file_hash, "artifact_uid": artifact_uid, "mop_code": mop_code, "declared_nodes": declared_nodes,
                 "nodes": list(inventory.values()), "tasks": tasks, "steps": steps, "findings": issues, "sheets": [s.title for s in book],
                 "ignored_rows": ignored_rows,

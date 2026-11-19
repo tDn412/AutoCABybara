@@ -1,0 +1,348 @@
+{
+ "evaluation": {
+  "conclusion": {
+   "chair": {
+    "basis": [],
+    "label": "Lãnh đạo Phòng BO chủ trì",
+    "level": "LANH_DAO_PHONG",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "không có node thuộc nhóm phải mời Ban Giám đốc",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 0,
+    "questions": 0,
+    "warn": 7
+   },
+   "hint": "APPROVE",
+   "label": "Đề xuất duyệt",
+   "notes": [],
+   "questions": [],
+   "reasons": [
+    "Không có vấn đề chặn từ kiểm tra bằng code."
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  },
+  "problems": [
+   {
+    "codes": [
+     "SYNTAX_GRAMMAR"
+    ],
+    "count": 64,
+    "demo_data": false,
+    "detail": "Verify that interface is explicitly configured before issuing shutdown.",
+    "evidence_refs": [
+     "step-cc57a39ef0f49881313b8b89",
+     "step-3c09055593a9bf3aa3e6cd29",
+     "step-a6d98169f1f0a0c96adfb8be",
+     "step-4f12f893f35040f2b7c0d8e6",
+     "step-5c72ffc83ac016a92f847a75",
+     "step-2badba94998dc5d7883d8210",
+     "step-b48087d93240510c0f25aeab",
+     "step-848084704cf37648e881067e"
+    ],
+    "finding_ids": [
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-117",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-120",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-226",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-229",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-335",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-338",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-444",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-447",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-739",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-799",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-859",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-919",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-137",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-140",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-246",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-249",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-355",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-358",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-464",
+     "lint:artifact-25435253f46b8f5b39d8b3ee:SYNTAX-CLI-NET-467"
+    ],
+    "key": "SYNTAX_GRAMMAR",
+    "level": "WARN",
+    "node": "HLC9106.BCCS2.DB.ASW01",
+    "nodes": [
+     "HLC9106.BCCS2.DB.ASW01",
+     "HLC9106.BCCS2.DB.ASW02",
+     "HLC9106.BCCS2.MNG.ASW0102",
+     "HLC9106_CLOUD_NX93180_LEAF_37",
+     "HLC9106_CLOUD_NX93180_LEAF_38",
+     "HLC9106_CLOUD_NX93180_LEAF_39",
+     "HLC9106_CLOUD_NX93180_LEAF_40"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Standalone 'shutdown' or 'no shutdown' command detected without explicit interface context."
+   },
+   {
+    "codes": [
+     "XCHK-NO-CHECKS"
+    ],
+    "count": 7,
+    "demo_data": false,
+    "detail": "Node HLC9106.BCCS2.DB.ASW01 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+    "evidence_refs": [
+     "HLC9106.BCCS2.DB.ASW01",
+     "HLC9106.BCCS2.DB.ASW02",
+     "HLC9106_CLOUD_NX93180_LEAF_37",
+     "HLC9106_CLOUD_NX93180_LEAF_38",
+     "HLC9106_CLOUD_NX93180_LEAF_39",
+     "HLC9106_CLOUD_NX93180_LEAF_40",
+     "HLC9106.BCCS2.MNG.ASW0102"
+    ],
+    "finding_ids": [
+     "xchk:artifact-25435253f46b8f5b39d8b3ee:XCHK-NO-CHECKS:5097fd5c80",
+     "xchk:artifact-25435253f46b8f5b39d8b3ee:XCHK-NO-CHECKS:7e76bf1141",
+     "xchk:artifact-25435253f46b8f5b39d8b3ee:XCHK-NO-CHECKS:ed10675b29",
+     "xchk:artifact-25435253f46b8f5b39d8b3ee:XCHK-NO-CHECKS:adbd06b33b",
+     "xchk:artifact-25435253f46b8f5b39d8b3ee:XCHK-NO-CHECKS:11b297137a",
+     "xchk:artifact-25435253f46b8f5b39d8b3ee:XCHK-NO-CHECKS:3cf7b28631",
+     "xchk:artifact-25435253f46b8f5b39d8b3ee:XCHK-NO-CHECKS:ccb75feda1"
+    ],
+    "key": "XCHK-NO-CHECKS",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "HLC9106.BCCS2.DB.ASW01 thiếu health-check trước và health-check sau"
+   },
+   {
+    "codes": [
+     "PARAMETERS_NOT_PROVIDED"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Không có bảng tham số đầu vào; BO cần xác minh tính áp dụng.",
+    "evidence_refs": [
+     "122048411_VNM.BO.DC_INTRANET.SW.CIS.Configuring network DBSale.GUIDE.docx::122048411_VNM.BO.DC_INTRANET.SW.CIS.Configuring network DBSale.GUIDE.docx"
+    ],
+    "finding_ids": [
+     "docs:PARAMETERS_NOT_PROVIDED:19028e5c9b6d"
+    ],
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Nội dung GUIDE cần xác minh"
+   },
+   {
+    "codes": [
+     "ROLLBACK_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "124 lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở Thực hiện thay đổi!D23); BO cần xác minh phương án chung hoặc ngoại lệ.",
+    "evidence_refs": [
+     "122048229_VNM.BO.DC_INTRANET.SW.CIS.Configuring network DBSale.MOP.xlsx::Thực hiện thay đổi!D23"
+    ],
+    "finding_ids": [
+     "docs:ROLLBACK_REVIEW:5bf20f10f57b"
+    ],
+    "key": "ROLLBACK_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_COVERAGE_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa liên kết chính xác yêu cầu test trong GUIDE với Formtest; cần BO xác minh, chưa kết luận thiếu test.",
+    "evidence_refs": [
+     "122048411_VNM.BO.DC_INTRANET.SW.CIS.Configuring network DBSale.GUIDE.docx::Table 2!R2C6"
+    ],
+    "finding_ids": [
+     "docs:TEST_COVERAGE_REVIEW:670f1fb5d428"
+    ],
+    "key": "TEST_COVERAGE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_SCHEMA_UNKNOWN"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa khớp cấu trúc bảng được hỗ trợ",
+    "evidence_refs": [
+     "122048112_VNM.BO.DC_INTRANET.SW.CIS.Configuring network DBSale.Formtest.xlsx"
+    ],
+    "finding_ids": [
+     "docs:TEST_SCHEMA_UNKNOWN:3a8441866c83"
+    ],
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Chưa đọc được một sheet test"
+   },
+   {
+    "codes": [
+     "BRIEF_MOP_NODE_NOT_IN_WHERE"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "HLC9106_CLOUD_NX93180_LEAF_40 (1 node)",
+    "evidence_refs": [
+     "GNOC:mô tả/where"
+    ],
+    "finding_ids": [
+     "docs:BRIEF_MOP_NODE_NOT_IN_WHERE:8c836b7bd3de"
+    ],
+    "key": "BRIEF_MOP_NODE_NOT_IN_WHERE",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "1 node trong MOP không được nêu ở phạm vi."
+   }
+  ],
+  "steps": [
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "DOCS",
+    "kind": "code",
+    "problems": [
+     "PARAMETERS_NOT_PROVIDED",
+     "ROLLBACK_REVIEW",
+     "TEST_COVERAGE_REVIEW",
+     "TEST_SCHEMA_UNKNOWN",
+     "BRIEF_MOP_NODE_NOT_IN_WHERE"
+    ],
+    "title": "Hồ sơ"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 170,
+     "warn": 71
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "MOP",
+    "kind": "code",
+    "problems": [
+     "SYNTAX_GRAMMAR",
+     "XCHK-NO-CHECKS"
+    ],
+    "title": "Kịch bản MOP"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 1,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "id": "IMPACT",
+    "kind": "code",
+    "problems": [],
+    "title": "Ảnh hưởng & lịch"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "RULES",
+    "kind": "code",
+    "problems": [],
+    "title": "QĐ 1703"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "NOT_RUN"
+    },
+    "id": "AI",
+    "kind": "llm",
+    "problems": [],
+    "title": "Rà soát AI"
+   }
+  ],
+  "version": 1
+ },
+ "parse_id": "10d3e1fc3a78867fcab16fce265ac810398a8502c49b0604d686175b11e96408"
+}

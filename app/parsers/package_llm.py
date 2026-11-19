@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from app.intake.models import LLMParseResult, LLMStepAnnotation
 from app.llm import gateway
 from app.llm.gateway import DEFAULT_BASE_URL, load_project_env, post_json
+from app.text import msg
 
 
 DEFAULT_MODEL = ""
@@ -117,25 +118,25 @@ def annotate_package_steps(commands: list[dict[str, Any]], progress=None, cache=
     steps = [item for item in commands if item.get("source_ref") and item.get("command")]
     total = len(steps)
     if not total:
-        return _failure("SKIPPED", model, 0, "Không có bước lệnh kèm source_ref để gửi LLM.")
+        return _failure("SKIPPED", model, 0, msg("parsers.package_llm.no_steps"))
     if not model:
-        return _failure("UNAVAILABLE", None, total, "Thiếu LLM_MODEL_NAME; dùng endpoint ID/hostname hiển thị trên Modal.")
+        return _failure("UNAVAILABLE", None, total, msg("parsers.package_llm.missing_model_name"))
 
     api_key = os.getenv("LLM_API_KEY", "").strip()
     base_url = os.getenv("LLM_BASE_URL", DEFAULT_BASE_URL).strip()
     if not api_key:
-        return _failure("UNAVAILABLE", model, total, "Thiếu LLM_API_KEY; parser rule vẫn được giữ nguyên.")
+        return _failure("UNAVAILABLE", model, total, msg("parsers.package_llm.missing_api_key"))
 
     host = urlparse(base_url).hostname or ""
     if host == "api.modal.com":
         return _failure(
             "UNAVAILABLE", model, total,
-            "LLM_BASE_URL đang trỏ tới api.modal.com, không phải URL inference của Modal; parser rule vẫn được giữ nguyên.",
+            msg("parsers.package_llm.base_url_is_modal_com"),
         )
     if host.endswith("modal.direct") and (not api_key.startswith("wk-") or ".ws-" not in api_key):
         return _failure(
             "UNAVAILABLE", model, total,
-            "Modal proxy token trong LLM_API_KEY chưa ở dạng token ID kèm token secret; parser rule vẫn được giữ nguyên.",
+            msg("parsers.package_llm.invalid_proxy_token"),
         )
 
     pending = steps  # Complete coverage; each provider request remains bounded.
@@ -150,7 +151,7 @@ def annotate_package_steps(commands: list[dict[str, Any]], progress=None, cache=
         start, chunk = item
         number = start // CHUNK_SIZE + 1
         if progress:
-            progress(f"Đang xử lý nhóm {number}/{len(chunks)}.", "INFO")
+            progress(msg("parsers.package_llm.progress_processing", number=number, total=len(chunks)), "INFO")
         prompt = _chunk_prompt(chunk)
         try:
             produce = lambda: _request_chunk(url, api_key, model, prompt, progress)  # noqa: E731
@@ -208,17 +209,17 @@ def annotate_package_steps(commands: list[dict[str, Any]], progress=None, cache=
                 seen.add(source_ref)
             missing = len(chunk) - len(seen)
             if missing:
-                warnings.append(f"Chunk {start // CHUNK_SIZE + 1}: {missing}/{len(chunk)} annotation bị thiếu hoặc không qua kiểm tra evidence.")
+                warnings.append(msg("parsers.package_llm.missing_annotations", chunk_no=start // CHUNK_SIZE + 1, missing=missing, total=len(chunk)))
         except httpx.HTTPStatusError as error:
             code = error.response.status_code
-            warnings.append(f"Modal trả HTTP {code}; chunk {start // CHUNK_SIZE + 1} chưa được chú giải.")
+            warnings.append(msg("parsers.package_llm.http_error", code=code, chunk_no=start // CHUNK_SIZE + 1))
             if code in {401, 403}:
                 break
         except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError, json.JSONDecodeError) as error:
-            warnings.append(f"Không xử lý được phản hồi LLM ở chunk {start // CHUNK_SIZE + 1} ({type(error).__name__}).")
+            warnings.append(msg("parsers.package_llm.response_parse_error", chunk_no=start // CHUNK_SIZE + 1, error_type=type(error).__name__))
 
         if progress:
-            progress(f"Đã xử lý nhóm {start // CHUNK_SIZE + 1}; tổng {len(annotations)}/{total} bước có chú giải hợp lệ.", "INFO")
+            progress(msg("parsers.package_llm.progress_processed", chunk_no=start // CHUNK_SIZE + 1, annotated=len(annotations), total=total), "INFO")
 
     status = "COMPLETE" if len(annotations) == total else "PARTIAL" if annotations else "FAILED"
     return LLMParseResult(

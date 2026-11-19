@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from app.advisor.coordination import OfflineCoordination, ScheduledCR
 from app.compat import gnoc_source
 from app.connectors.dcim import Inventory
+from app.text import msg
 
 VN = timezone(timedelta(hours=7))
 
@@ -32,5 +33,5 @@ def offline_coordination(inv: Inventory | None) -> OfflineCoordination | None:
         if start and end and end > start and targets:
             records.append(ScheduledCR(cr_id=cr_id, start_at=start, end_at=end, targets=sorted(set(targets)),
                                        evidence_refs=[f'GNOC:{cr_id}:start_at', f'GNOC:{cr_id}:end_at', f'GNOC:{cr_id}:nodes']))
-    return OfflineCoordination(source=gnoc_source.SOURCE_LABEL, version='gnoc-demo', scope='CR trên GNOC (dữ liệu demo)',
+    return OfflineCoordination(source=gnoc_source.SOURCE_LABEL, version='gnoc-demo', scope=msg('connectors.schedule.scope_label'),
                                coverage_complete=True, records=records)  # GNOC is the system of record for CR schedules

@@ -1,0 +1,465 @@
+{
+ "evaluation": {
+  "conclusion": {
+   "chair": {
+    "basis": [
+     "SGP9102POP02 (POP_ROUTER)"
+    ],
+    "label": "Ban Tổng Giám đốc TCT chủ trì",
+    "level": "BAN_TGD",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "thiết bị IP core lớp P, IGW, POP, RR",
+    "unresolved_nodes": []
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 1,
+    "questions": 1,
+    "warn": 11
+   },
+   "hint": "CONFIRM",
+   "label": "Cần BO xác nhận",
+   "notes": [],
+   "questions": [
+    {
+     "step": "RULES",
+     "text": "PILOT: Đã có xác nhận thử nghiệm thành công trên LAB?"
+    }
+   ],
+   "reasons": [
+    "Chồng chéo với CR_NORMAL_IP_20025603307 (dữ liệu giả lập, cần xác minh)",
+    "PILOT: Đã có xác nhận thử nghiệm thành công trên LAB?"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  },
+  "problems": [
+   {
+    "codes": [
+     "SCHEDULE_OVERLAP"
+    ],
+    "count": 1,
+    "demo_data": true,
+    "detail": "Trùng thời gian và thiết bị/dịch vụ: BGP khách hàng & transit quốc tế",
+    "evidence_refs": [
+     "GNOC:CR_NORMAL_IP_20025607719:start_at",
+     "GNOC:CR_NORMAL_IP_20025607719:end_at",
+     "GNOC:CR_NORMAL_IP_20025607719:nodes",
+     "GNOC:CR_NORMAL_IP_20025603307:start_at",
+     "GNOC:CR_NORMAL_IP_20025603307:end_at",
+     "GNOC:CR_NORMAL_IP_20025603307:nodes",
+     "DCIM:PVN9103PEC02",
+     "DCIM:link:PVN9103PEC02->svc_bgp_transit"
+    ],
+    "finding_ids": [
+     "coordination:CR_NORMAL_IP_20025603307"
+    ],
+    "key": "OVERLAP:CR_NORMAL_IP_20025603307",
+    "level": "BLOCK",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "IMPACT"
+    ],
+    "title": "Chồng chéo với CR_NORMAL_IP_20025603307"
+   },
+   {
+    "codes": [
+     "INCOMPLETE_STEP"
+    ],
+    "count": 5,
+    "demo_data": false,
+    "detail": "expected",
+    "evidence_refs": [
+     "Thực hiện thay đổi!D25",
+     "Thực hiện thay đổi!D193",
+     "Thực hiện thay đổi!K206",
+     "Thực hiện thay đổi!K207",
+     "Thực hiện thay đổi!K208"
+    ],
+    "finding_ids": [
+     "bo:artifact-933f89593e53a4c01266dc22:INCOMPLETE_STEP-23",
+     "bo:artifact-933f89593e53a4c01266dc22:INCOMPLETE_STEP-24",
+     "bo:artifact-933f89593e53a4c01266dc22:INCOMPLETE_STEP-98",
+     "bo:artifact-933f89593e53a4c01266dc22:INCOMPLETE_STEP-100",
+     "bo:artifact-933f89593e53a4c01266dc22:INCOMPLETE_STEP-102"
+    ],
+    "key": "INCOMPLETE_STEP",
+    "level": "WARN",
+    "node": "SGP9102POP02",
+    "nodes": [
+     "PVN9103PEC02",
+     "SGP9102POP02"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Bước còn dữ liệu chưa điền hoặc chưa xác định"
+   },
+   {
+    "codes": [
+     "XCHK-NO-CHECKS"
+    ],
+    "count": 2,
+    "demo_data": false,
+    "detail": "Node SGP9102POP02 có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này (health-check trước và health-check sau).",
+    "evidence_refs": [
+     "SGP9102POP02",
+     "PVN9103PEC02"
+    ],
+    "finding_ids": [
+     "xchk:artifact-933f89593e53a4c01266dc22:XCHK-NO-CHECKS:fac54587fc",
+     "xchk:artifact-933f89593e53a4c01266dc22:XCHK-NO-CHECKS:fb9b750cc1"
+    ],
+    "key": "XCHK-NO-CHECKS",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "SGP9102POP02 thiếu health-check trước và health-check sau"
+   },
+   {
+    "codes": [
+     "MISSING_PRECHECK"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "PVN9103.PECD.MX2020.02 — xem thêm các bước kiểm tra trong Execute và bổ sung phạm vi nếu cần.",
+    "evidence_refs": [
+     "MOP"
+    ],
+    "finding_ids": [
+     "bo:artifact-933f89593e53a4c01266dc22:MISSING_PRECHECK-128"
+    ],
+    "key": "MISSING_PRECHECK",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Node chưa có lệnh ở sheet check trước"
+   },
+   {
+    "codes": [
+     "PARAMETERS_NOT_PROVIDED"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Không có bảng tham số đầu vào; BO cần xác minh tính áp dụng.",
+    "evidence_refs": [
+     "938952_VNM.BO.IPBN.PE_GW.JUN_CIS.DECLARE CONNECTION VIETTEL_BICS ON SGP9102POP02 AND PVN9103PEC02.GUIDE.docx::938952_VNM.BO.IPBN.PE_GW.JUN_CIS.DECLARE CONNECTION VIETTEL_BICS ON SGP9102POP02 AND PVN9103PEC02.GUIDE.docx"
+    ],
+    "finding_ids": [
+     "docs:PARAMETERS_NOT_PROVIDED:8f485415dbe0"
+    ],
+    "key": "PARAMETERS_NOT_PROVIDED",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Nội dung GUIDE cần xác minh"
+   },
+   {
+    "codes": [
+     "MOP_NODE_SCOPE_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "PVN9103PEC02: node có 159 bước lệnh nhưng không có trong danh sách node khai báo (Affected Nodes).",
+    "evidence_refs": [
+     "93741849_VNM.BO.IPBN.PE_GW.JUN_CIS.DECLARE CONNECTION VIETTEL_BICS ON SGP9102POP02 AND PVN9103PEC02.xlsx::Kiểm tra trước thay đổi!D4"
+    ],
+    "finding_ids": [
+     "docs:MOP_NODE_SCOPE_REVIEW:f69ac9418c3a"
+    ],
+    "key": "MOP_NODE_SCOPE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "ROLLBACK_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "173 lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở Thực hiện thay đổi!D23); BO cần xác minh phương án chung hoặc ngoại lệ.",
+    "evidence_refs": [
+     "93741849_VNM.BO.IPBN.PE_GW.JUN_CIS.DECLARE CONNECTION VIETTEL_BICS ON SGP9102POP02 AND PVN9103PEC02.xlsx::Thực hiện thay đổi!D23"
+    ],
+    "finding_ids": [
+     "docs:ROLLBACK_REVIEW:4f3bd2370cf2"
+    ],
+    "key": "ROLLBACK_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_COVERAGE_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa liên kết chính xác yêu cầu test trong GUIDE với Formtest; cần BO xác minh, chưa kết luận thiếu test.",
+    "evidence_refs": [
+     "938952_VNM.BO.IPBN.PE_GW.JUN_CIS.DECLARE CONNECTION VIETTEL_BICS ON SGP9102POP02 AND PVN9103PEC02.GUIDE.docx::Table 1!R2C6"
+    ],
+    "finding_ids": [
+     "docs:TEST_COVERAGE_REVIEW:e13333fda1bd"
+    ],
+    "key": "TEST_COVERAGE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "MISSING_TEST"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa có file test trong thư mục CR.",
+    "evidence_refs": [
+     "Hồ sơ CR"
+    ],
+    "finding_ids": [
+     "docs:MISSING_TEST:ab72c5aaca9d"
+    ],
+    "key": "MISSING_TEST",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Thiếu file test"
+   },
+   {
+    "codes": [
+     "RISK-SERVICE-IMPACT"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "SGP9102POP02: `no interface TenGigE0/6/0/4` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+    "evidence_refs": [
+     "step-7d750ae08e21275d914e5c5d"
+    ],
+    "finding_ids": [
+     "risk:artifact-933f89593e53a4c01266dc22:RISK-SERVICE-IMPACT:step-7d750ae08e21275d914e5c5d"
+    ],
+    "key": "RISK-SERVICE-IMPACT",
+    "level": "WARN",
+    "node": "SGP9102POP02",
+    "nodes": [
+     "SGP9102POP02"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Lệnh có thể ảnh hưởng dịch vụ"
+   },
+   {
+    "codes": [
+     "IMPACT_SPOF_DISRUPTIVE"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "SGP9102POP02 không có node dự phòng mà bị tác động \"Có thể gián đoạn (shutdown/clear)\"; mọi dịch vụ phía sau chịu ảnh hưởng trực tiếp.",
+    "evidence_refs": [
+     "DCIM:SGP9102POP02"
+    ],
+    "finding_ids": [
+     "impact:SPOF_DISRUPTIVE:f194b0d68f"
+    ],
+    "key": "IMPACT_SPOF_DISRUPTIVE",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "IMPACT"
+    ],
+    "title": "Ảnh hưởng mạng: SGP9102POP02 không có node dự phòng mà bị tác động \"Có thể gián đoạn (shutdown/clear)\""
+   },
+   {
+    "codes": [
+     "IMPACT_CRITICAL_SERVICE"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Dịch vụ \"Kết nối quốc tế BICS\" (mức quan trọng Cao, 1 khách hàng) có thể gián đoạn.",
+    "evidence_refs": [
+     "DCIM:svc_bics"
+    ],
+    "finding_ids": [
+     "impact:CRITICAL_SERVICE:122feabbce"
+    ],
+    "key": "IMPACT_CRITICAL_SERVICE",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "IMPACT"
+    ],
+    "title": "Ảnh hưởng mạng: Dịch vụ \"Kết nối quốc tế BICS\" (mức quan trọng Cao, 1 khách hàng) có thể gián đoạn."
+   }
+  ],
+  "steps": [
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 5
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "DOCS",
+    "kind": "code",
+    "problems": [
+     "PARAMETERS_NOT_PROVIDED",
+     "MOP_NODE_SCOPE_REVIEW",
+     "ROLLBACK_REVIEW",
+     "TEST_COVERAGE_REVIEW",
+     "MISSING_TEST"
+    ],
+    "title": "Hồ sơ"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 49,
+     "warn": 9
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "MOP",
+    "kind": "code",
+    "problems": [
+     "INCOMPLETE_STEP",
+     "XCHK-NO-CHECKS",
+     "MISSING_PRECHECK",
+     "RISK-SERVICE-IMPACT"
+    ],
+    "title": "Kịch bản MOP"
+   },
+   {
+    "counts": {
+     "block": 1,
+     "info": 0,
+     "warn": 2
+    },
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo)."
+     ],
+     "status": "FULL"
+    },
+    "id": "IMPACT",
+    "kind": "code",
+    "problems": [
+     "OVERLAP:CR_NORMAL_IP_20025603307",
+     "IMPACT_SPOF_DISRUPTIVE",
+     "IMPACT_CRITICAL_SERVICE"
+    ],
+    "title": "Ảnh hưởng & lịch"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "PILOT: Đã có xác nhận thử nghiệm thành công trên LAB?"
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "RULES",
+    "kind": "code",
+    "problems": [],
+    "title": "QĐ 1703"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "NOT_RUN"
+    },
+    "id": "AI",
+    "kind": "llm",
+    "problems": [],
+    "title": "Rà soát AI"
+   }
+  ],
+  "version": 1
+ },
+ "parse_id": "0a667287d4844714a77da2c83e5078c1bd185c58c686ba075263374dd39717c9"
+}

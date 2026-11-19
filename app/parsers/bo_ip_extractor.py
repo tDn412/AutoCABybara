@@ -20,8 +20,9 @@ from app.rules.bo_ip_models import (
     CommandStep,
     StepActionType,
 )
+from app.text import msg, prompt, term, terms
 
-# Regex phát hiện template placeholder chưa điền biến
+# Regex to detect a template placeholder with an unfilled variable
 PLACEHOLDER_PATTERN = re.compile(
     r"(<[^>\n\r]{1,40}>|\[[a-zA-Z0-9_\-]{2,30}\]|\bx\.x\.x\.x\b|\bTODO\b|\bTBD\b|\bIP_GATEWAY\b|\bVLAN_ID\b|\bPORT_ID\b)",
     re.IGNORECASE,
@@ -31,7 +32,7 @@ EXCEL_FORMULA_ERRORS = {"#ref!", "#n/a", "#value!", "#name?", "#div/0!", "#null!
 
 
 def _load_env_if_needed():
-    """Tự động đọc .env nếu chưa có trong os.environ"""
+    """Automatically load .env if not already present in os.environ"""
     env_path = Path(".env")
     if env_path.exists():
         with open(env_path, encoding="utf-8") as f:
@@ -47,8 +48,8 @@ def _load_env_if_needed():
 
 def get_bo_ip_llm() -> ChatOpenAI:
     """
-    Khởi tạo LLM Client tương thích chuẩn OpenAI.
-    Mặc định kết nối tới Modal Shared Endpoint (hoặc Viettel On-Premise qua biến môi trường).
+    Initialize an OpenAI-compatible LLM client.
+    Defaults to the Modal Shared Endpoint (or Viettel On-Premise via environment variables).
     """
     _load_env_if_needed()
     base_url = os.getenv("LLM_BASE_URL", "https://api.modal.com/v1")
@@ -66,10 +67,10 @@ def get_bo_ip_llm() -> ChatOpenAI:
 
 def normalize_cell_str(val: Any) -> str:
     """
-    Chuẩn hóa chuỗi ô Excel an toàn:
-    - Chuyển đổi Unicode NFKC (chuẩn hóa En-dash, Em-dash sang hyphen, smart quotes, NBSP sang space).
-    - Strip sạch ngắt dòng \r\n, \r, \n, \t.
-    - Phát hiện và loại bỏ mã lỗi công thức Excel (#REF!, #N/A, #VALUE!).
+    Safely normalize an Excel cell string:
+    - Unicode NFKC normalization (folds en-dash, em-dash to hyphen, smart quotes, NBSP to space).
+    - Strip line breaks \r\n, \r, \n, \t.
+    - Detect and drop Excel formula error codes (#REF!, #N/A, #VALUE!).
     """
     if val is None:
         return ""
@@ -77,28 +78,28 @@ def normalize_cell_str(val: Any) -> str:
     if not raw:
         return ""
 
-    # Kiểm tra mã lỗi công thức
+    # Check for a formula error code
     if raw.lower() in EXCEL_FORMULA_ERRORS or raw.startswith("#"):
         return ""
 
-    # Chuẩn hóa Unicode NFKC
+    # Unicode NFKC normalization
     normalized = unicodedata.normalize("NFKC", raw)
-    # Thay thế các dạng ngắt dòng \r\n, \r, \n bằng space
+    # Replace line breaks \r\n, \r, \n with a space
     normalized = re.sub(r"[\r\n\t]+", " ", normalized).strip()
     return normalized
 
 
 def get_cell_value_merged_safe(sheet, row: int, col: int) -> Any:
     """
-    Đọc giá trị ô an toàn với Merged Cells trong openpyxl:
-    Nếu ô nằm trong vùng merge và có giá trị None, tự động tìm và trả về
-    giá trị của ô gốc (top-left cell) của vùng merge.
+    Safely read a cell value accounting for merged cells in openpyxl:
+    If the cell falls inside a merged range and its own value is None, automatically
+    find and return the value of that range's origin (top-left) cell.
     """
     val = sheet.cell(row, col).value
     if val is not None:
         return val
 
-    # Kiểm tra xem ô (row, col) có nằm trong vùng merged cell nào không
+    # Check whether cell (row, col) falls inside any merged-cell range
     for merged_range in sheet.merged_cells.ranges:
         if (
             merged_range.min_row <= row <= merged_range.max_row
@@ -112,9 +113,9 @@ def get_cell_value_merged_safe(sheet, row: int, col: int) -> Any:
 
 def extract_mop_metadata_sheets(mop_xlsx_path: str) -> Dict[str, Any]:
     """
-    Sử dụng Python openpyxl đọc trực tiếp các sheet quản trị & hậu cần:
-    Được gia cố chống Merged Cells, Header lệch dòng (quét tới dòng 35),
-    lỗi công thức #REF!, và phân tách IP chuẩn xác.
+    Use Python openpyxl to read the administrative/logistics sheets directly:
+    hardened against merged cells, header rows that drift (scans up to row 35),
+    #REF! formula errors, and extracts IP addresses accurately.
     """
     result: Dict[str, Any] = {
         "affected_nodes": [],
@@ -132,26 +133,26 @@ def extract_mop_metadata_sheets(mop_xlsx_path: str) -> Dict[str, Any]:
     except Exception:
         return result
 
-    # 1. Trích xuất Sheet: Affected Nodes / Node mạng AH
+    # 1. Extract sheet: Affected Nodes / "Node mang AH"
     node_sheet = next(
-        (wb[s] for s in wb.sheetnames if any(k in s.lower() for k in ["affected node", "node mạng ah", "node tac dong", "ds thiet bi"])),
+        (wb[s] for s in wb.sheetnames if any(k in s.lower() for k in terms("parsers.bo_ip_extractor.affected_node_sheet_keywords"))),
         None,
     )
     if node_sheet:
         h_row, node_col, reg_col, ip_col = None, None, None, None
-        # Quét sâu tới 35 dòng để không bị chặn bởi các banner / disclaimer phía trên
+        # Scan up to row 35 so banners/disclaimers above do not block detection
         max_search = min(35, node_sheet.max_row + 1)
         for r in range(1, max_search):
             row_vals = [
                 normalize_cell_str(get_cell_value_merged_safe(node_sheet, r, c)).lower()
                 for c in range(1, min(16, node_sheet.max_column + 1))
             ]
-            if any("tên node" in v or "stt" in v or "hostname" in v for v in row_vals):
+            if any(k in v for v in row_vals for k in terms("parsers.bo_ip_extractor.node_header_keywords")):
                 h_row = r
                 for c_idx, v in enumerate(row_vals, 1):
-                    if "tên node tác động" in v or ("tên node" in v and not node_col):
+                    if term("parsers.bo_ip_extractor.node_name_label") in v or (term("parsers.bo_ip_extractor.node_name_hint") in v and not node_col):
                         node_col = c_idx
-                    elif "khu vực" in v and not reg_col:
+                    elif term("parsers.bo_ip_extractor.region_hint") in v and not reg_col:
                         reg_col = c_idx
                     elif "ip" in v and not ip_col:
                         ip_col = c_idx
@@ -164,13 +165,13 @@ def extract_mop_metadata_sheets(mop_xlsx_path: str) -> Dict[str, Any]:
                 reg_raw = normalize_cell_str(get_cell_value_merged_safe(node_sheet, r, reg_col)) if reg_col else "KV1"
                 ip_raw = normalize_cell_str(get_cell_value_merged_safe(node_sheet, r, ip_col)) if ip_col else ""
 
-                if node_raw and node_raw.lower() not in ["none", "n/a", "tên node mạng ảnh hưởng"]:
-                    # Tách IP bằng regex 4 octet IPv4 chuẩn xác
+                if node_raw and node_raw.lower() not in terms("parsers.bo_ip_extractor.node_junk_values"):
+                    # Extract the IP with a strict 4-octet IPv4 regex
                     ip_match = re.search(r"(\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b)", node_raw)
                     if ip_match and not ip_raw:
                         ip_raw = ip_match.group(1)
-                        # Loại bỏ phần IP khỏi node name
-                        node_name = re.sub(r"[\s\-–—]+" + re.escape(ip_raw), "", node_raw).strip()
+                        # Strip the IP portion out of the node name
+                        node_name = re.sub(term("parsers.bo_ip_extractor.dash_class") + re.escape(ip_raw), "", node_raw).strip()
                     else:
                         node_name = node_raw
 
@@ -182,9 +183,9 @@ def extract_mop_metadata_sheets(mop_xlsx_path: str) -> Dict[str, Any]:
                         )
                     )
 
-    # 2. Trích xuất Sheet: Tools / Công cụ tác động
+    # 2. Extract sheet: Tools / change tools
     tool_sheet = next(
-        (wb[s] for s in wb.sheetnames if any(k in s.lower() for k in ["tool", "công cụ"])),
+        (wb[s] for s in wb.sheetnames if any(k in s.lower() for k in terms("parsers.bo_ip_extractor.tool_sheet_keywords"))),
         None,
     )
     if tool_sheet:
@@ -195,9 +196,9 @@ def extract_mop_metadata_sheets(mop_xlsx_path: str) -> Dict[str, Any]:
                     if val not in result["tools"]:
                         result["tools"].append(val)
 
-    # 3. Trích xuất Sheet: Change Executors / DS nhân sự tác động
+    # 3. Extract sheet: Change Executors / executing staff list
     exec_sheet = next(
-        (wb[s] for s in wb.sheetnames if any(k in s.lower() for k in ["executor", "nhân sự"])),
+        (wb[s] for s in wb.sheetnames if any(k in s.lower() for k in terms("parsers.bo_ip_extractor.executor_sheet_keywords"))),
         None,
     )
     if exec_sheet:
@@ -207,12 +208,12 @@ def extract_mop_metadata_sheets(mop_xlsx_path: str) -> Dict[str, Any]:
                 normalize_cell_str(get_cell_value_merged_safe(exec_sheet, r, c)).lower()
                 for c in range(1, min(10, exec_sheet.max_column + 1))
             ]
-            if any("họ và tên" in v or "họ tên" in v for v in row_vals):
+            if any(k in v for v in row_vals for k in terms("parsers.bo_ip_extractor.name_header_keywords")):
                 h_exec = r
                 for c_idx, v in enumerate(row_vals, 1):
-                    if "họ và tên" in v or "họ tên" in v:
+                    if any(k in v for k in terms("parsers.bo_ip_extractor.name_header_keywords")):
                         name_col = c_idx
-                    elif "vai trò" in v:
+                    elif term("parsers.bo_ip_extractor.role_hint") in v:
                         role_col = c_idx
                 break
 
@@ -222,8 +223,8 @@ def extract_mop_metadata_sheets(mop_xlsx_path: str) -> Dict[str, Any]:
 
         for r in range(start_r, min(start_r + 15, exec_sheet.max_row + 1)):
             name = normalize_cell_str(get_cell_value_merged_safe(exec_sheet, r, n_col))
-            role = normalize_cell_str(get_cell_value_merged_safe(exec_sheet, r, r_col)) or "Thực hiện"
-            if name and name not in ["-", "None", "Họ và tên"]:
+            role = normalize_cell_str(get_cell_value_merged_safe(exec_sheet, r, r_col)) or msg("parsers.bo_ip_extractor.default_role")
+            if name and name not in terms("parsers.bo_ip_extractor.name_junk_values"):
                 result["executors"].append(
                     ChangeExecutorInfo(
                         full_name=name,
@@ -231,9 +232,9 @@ def extract_mop_metadata_sheets(mop_xlsx_path: str) -> Dict[str, Any]:
                     )
                 )
 
-    # 4. Trích xuất Sheet: Materials & Devices / Vật tư thiết bị
+    # 4. Extract sheet: Materials & Devices
     mat_sheet = next(
-        (wb[s] for s in wb.sheetnames if any(k in s.lower() for k in ["material", "vật tư", "thiết bị"])),
+        (wb[s] for s in wb.sheetnames if any(k in s.lower() for k in terms("parsers.bo_ip_extractor.material_sheet_keywords"))),
         None,
     )
     if mat_sheet:
@@ -242,7 +243,7 @@ def extract_mop_metadata_sheets(mop_xlsx_path: str) -> Dict[str, Any]:
             vendor = normalize_cell_str(get_cell_value_merged_safe(mat_sheet, r, 3))
             qty = normalize_cell_str(get_cell_value_merged_safe(mat_sheet, r, 4))
             purpose = normalize_cell_str(get_cell_value_merged_safe(mat_sheet, r, 5))
-            if dev_name and dev_name.lower() not in ["-", "none", "tên thiết bị", "n/a"]:
+            if dev_name and dev_name.lower() not in terms("parsers.bo_ip_extractor.device_junk_values"):
                 result["materials"].append(
                     MaterialInfo(
                         device_name=dev_name,
@@ -252,16 +253,16 @@ def extract_mop_metadata_sheets(mop_xlsx_path: str) -> Dict[str, Any]:
                     )
                 )
 
-    # 5. Trích xuất Sheet: IP KPI checking
+    # 5. Extract sheet: IP KPI checking
     kpi_sheet = next(
-        (wb[s] for s in wb.sheetnames if any(k in s.lower() for k in ["kpi", "chỉ tiêu"])),
+        (wb[s] for s in wb.sheetnames if any(k in s.lower() for k in terms("parsers.bo_ip_extractor.kpi_sheet_keywords"))),
         None,
     )
     if kpi_sheet:
         for r in range(2, min(20, kpi_sheet.max_row + 1)):
             content = normalize_cell_str(get_cell_value_merged_safe(kpi_sheet, r, 3))
             req = normalize_cell_str(get_cell_value_merged_safe(kpi_sheet, r, 6))
-            if content and content.lower() not in ["none", "nội dung thực hiện"]:
+            if content and content.lower() not in terms("parsers.bo_ip_extractor.kpi_junk_values"):
                 summary = f"{content}: {req}" if req else content
                 if summary not in result["kpi_thresholds"]:
                     result["kpi_thresholds"].append(summary[:140])
@@ -275,20 +276,20 @@ def extract_raw_mop_context(
     max_total_rows: int = 300,
 ) -> str:
     """
-    Trích xuất thông minh không cắt cụt (Smart Row Compacting):
-    - Đọc toàn bộ các dòng của sheet Execute / Check Before Change (lên tới 300 dòng).
-    - Lọc bỏ dòng trống, dòng chỉ chứa 'OK'/'NOK', hoặc tiêu đề lặp.
-    - Chuẩn hóa Unicode và ngắt dòng.
+    Smart extraction without truncation (smart row compacting):
+    - Reads all rows of the Execute / Check Before Change sheets (up to 300 rows).
+    - Filters out blank rows, rows containing only 'OK'/'NOK', or repeated headers.
+    - Normalizes Unicode and line breaks.
     """
     sections = []
 
-    # 1. Đọc MOP Excel
+    # 1. Read the MOP Excel file
     if os.path.exists(mop_xlsx_path):
         try:
             wb = openpyxl.load_workbook(mop_xlsx_path, data_only=True)
             target_sheets = [
                 s for s in wb.sheetnames
-                if any(k in s.lower() for k in ["execute", "thực hiện thay đổi", "check before", "kiểm tra trước", "check after", "kiểm tra sau"])
+                if any(k in s.lower() for k in terms("parsers.bo_ip_extractor.context_sheet_keywords"))
             ]
             if not target_sheets:
                 target_sheets = wb.sheetnames[:2]
@@ -308,7 +309,7 @@ def extract_raw_mop_context(
                     ]
                     non_empty = [c for c in raw_cells if c]
 
-                    # Bỏ qua các dòng chỉ chứa cờ trạng thái hoặc số STT đơn độc
+                    # Skip rows that only contain a status flag or a lone sequence number
                     if not non_empty:
                         continue
                     if len(non_empty) == 1 and (
@@ -320,11 +321,11 @@ def extract_raw_mop_context(
                     excel_content.append(f"Row {r}: " + " | ".join(non_empty))
                     row_count += 1
 
-            sections.append("=== DỮ LIỆU BƯỚC THAO TÁC MOP EXCEL ===\n" + "\n".join(excel_content))
+            sections.append(msg("parsers.bo_ip_extractor.mop_excel_header") + "\n" + "\n".join(excel_content))
         except Exception as e:
-            sections.append(f"=== LỖI ĐỌC MOP EXCEL: {e} ===")
+            sections.append(msg("parsers.bo_ip_extractor.mop_excel_error", error=e))
 
-    # 2. Đọc GUIDE Word
+    # 2. Read the GUIDE Word file
     if os.path.exists(guide_docx_path):
         try:
             doc = docx.Document(guide_docx_path)
@@ -335,22 +336,22 @@ def extract_raw_mop_context(
                     guide_content.append(text)
 
             for t_idx, table in enumerate(doc.tables):
-                guide_content.append(f"\n--- Bảng {t_idx} trong GUIDE ---")
+                guide_content.append(msg("parsers.bo_ip_extractor.guide_table_header", index=t_idx))
                 for row in table.rows:
                     row_cells = [normalize_cell_str(c.text) for c in row.cells]
                     row_str = " | ".join(c for c in row_cells if c)
                     if row_str.strip():
                         guide_content.append(row_str)
 
-            sections.append("=== NỘI DUNG HƯỚNG DẪN GUIDE DOCX ===\n" + "\n".join(guide_content))
+            sections.append(msg("parsers.bo_ip_extractor.guide_docx_header") + "\n" + "\n".join(guide_content))
         except Exception as e:
-            sections.append(f"=== LỖI ĐỌC GUIDE DOCX: {e} ===")
+            sections.append(msg("parsers.bo_ip_extractor.guide_docx_error", error=e))
 
     return "\n\n".join(sections)
 
 
 def _clean_thinking_tags(text: str) -> str:
-    """Xóa bỏ các thẻ <think>...</think> nếu model trả về reasoning tokens"""
+    """Strip <think>...</think> tags if the model returns reasoning tokens"""
     if hasattr(text, "content"):
         raw = text.content
     else:
@@ -366,70 +367,37 @@ def extract_bo_ip_cr(
     llm: Optional[ChatOpenAI] = None,
 ) -> BOIPNormalizedCR:
     """
-    Bóc tách toàn diện và gia cố an toàn cho hồ sơ CR Manual BO IP.
-    Kết hợp Python Openpyxl an toàn + LangChain DeepSeek + Bộ lọc Placeholder.
+    Comprehensive, hardened extraction for a Manual BO IP CR package.
+    Combines safe Python openpyxl parsing + LangChain DeepSeek + a placeholder filter.
     """
-    # 1. Trích xuất metadata từ các sheet quản trị bằng Python
+    # 1. Extract metadata from the administrative sheets with Python
     metadata = extract_mop_metadata_sheets(mop_xlsx_path)
 
-    # 2. Chuẩn bị ngữ cảnh cho LLM bóc tách các lệnh CLI và ngữ nghĩa
+    # 2. Prepare context for the LLM to extract CLI commands and semantics
     raw_context = extract_raw_mop_context(mop_xlsx_path, guide_docx_path)
     if not raw_context.strip():
-        raise ValueError(f"Không thể trích xuất nội dung từ: {mop_xlsx_path} hoặc {guide_docx_path}")
+        raise ValueError(msg("parsers.bo_ip_extractor.extraction_failed", mop_path=mop_xlsx_path, guide_path=guide_docx_path))
 
     llm_client = llm or get_bo_ip_llm()
     parser = JsonOutputParser(pydantic_object=BOIPNormalizedCR)
 
-    prompt = ChatPromptTemplate.from_messages([
+    prompt_template = ChatPromptTemplate.from_messages([
         (
             "system",
-            """Bạn là Chuyên gia Kỹ thuật và Đánh giá Thay đổi (CAB) Mảng IP thuộc Trung tâm Vận hành Khai thác Toàn cầu (TT VHKTTC) - Viettel VTNet.
-Nhiệm vụ của bạn là phân tích nội dung kịch bản thô trích xuất từ file MOP Excel và file Hướng dẫn GUIDE Word của một Change Request (CR) Manual, sau đó chuẩn hóa thành dữ liệu có cấu trúc.
-
-HÃY TUÂN THỦ CÁC QUY TẮC PHÂN TÍCH CHUYÊN GIA SAU:
-1. ĐÁNH GIÁ ẢNH HƯỞNG DỊCH VỤ (has_service_impact):
-   - Nếu ghi: "Không", "Không ảnh hưởng", "Không ảnh hưởng DV", "Dự kiến không ảnh hưởng" -> has_service_impact = False
-   - Nếu ghi: "Ảnh hưởng dịch vụ trong lúc cắt chuyển", "Mất kết nối tạm thời", "Nháy link" -> has_service_impact = True kèm mô tả chi tiết.
-
-2. ĐÁNH GIÁ THAO TÁC REBOOT & CÔ LẬP (has_reboot & has_isolation_before_reboot):
-   - Tìm xem kịch bản có lệnh reload, reboot, restart node hoặc card không -> has_reboot = True.
-   - NẾU CÓ REBOOT: Bắt buộc kiểm tra xem trong các bước TRƯỚC lệnh reboot có lệnh shutdown interface uplink (Port-channel, TenGigE, ge-...) để cô lập thiết bị không -> has_isolation_before_reboot = True.
-
-3. ĐÁNH GIÁ TIỀN KIỂM VÀ HẬU KIỂM (has_pre_check & has_post_check):
-   - has_pre_check = True nếu có các lệnh kiểm tra sức khỏe thiết bị trước khi thay đổi (show processes cpu, display alarm, show interface...).
-   - has_post_check = True nếu có các lệnh kiểm tra xác nhận sau khi tác động.
-
-4. PHÁT HIỆN BIẾN CHƯA ĐIỀN (has_unfilled_placeholders):
-   - Tìm xem trong các câu lệnh có chứa placeholder bị bỏ quên chưa thay thế biến không: dạng <...>, [...], x.x.x.x, TODO, TBD...
-   - Nếu có: has_unfilled_placeholders = True và liệt kê vào unfilled_placeholders_list.
-
-5. KHUNG GIỜ TÁC ĐỘNG THỰC TẾ:
-   - Trích xuất planned_start_time (VD: '00:00:00') và planned_end_time (VD: '03:30:00') từ tài liệu nếu có.
-
-6. XÁC NHẬN LÃNH ĐẠO PHÒNG DUYỆT (approver_lead):
-   - Trích xuất username hoặc email của Lãnh đạo phòng duyệt nếu có trong tài liệu (chuẩn hóa về chữ thường).
-   - NẾU TÀI LIỆU ĐỂ TRỐNG HOẶC KHÔNG CÓ: Bắt buộc trả về null. TUYỆT ĐỐI KHÔNG TỰ BỊA RA TÊN NGƯỜI DUYỆT.
-
-7. BÓC TÁCH BƯỚC LỆNH (execute_steps):
-   - Phân loại action_type: PRE_CHECK, POST_CHECK, CONFIG, ISOLATION (shutdown uplink), RESTORE (no shutdown), REBOOT.
-   - Ghép đúng lệnh Rollback tương ứng ở cột đối diện.
-
-OUTPUT BẮT BUỘC THEO JSON SCHEMA SAU:
-{format_instructions}
-"""
+            prompt("bo_ip_cr_extraction_system")
         ),
-        ("user", "NỘI DUNG TÀI LIỆU MOP & GUIDE THÔ:\n{raw_content}")
+        ("user", prompt("bo_ip_cr_extraction_user"))
     ])
 
     cleaner = RunnableLambda(_clean_thinking_tags)
-    chain = prompt | llm_client | cleaner | parser
+    chain = prompt_template | llm_client | cleaner | parser
 
     result_dict = chain.invoke({
         "raw_content": raw_context,
         "format_instructions": parser.get_format_instructions(),
     })
 
-    # 3. Vệ sinh danh sách execute_steps phòng trường hợp output bị cắt hoặc có bước rác
+    # 3. Sanitize execute_steps in case the output was truncated or has junk steps
     raw_steps = result_dict.get("execute_steps", [])
     clean_steps = []
     if isinstance(raw_steps, list):
@@ -446,7 +414,7 @@ OUTPUT BẮT BUỘC THEO JSON SCHEMA SAU:
                 clean_steps.append(s)
         result_dict["execute_steps"] = clean_steps
 
-    # 4. Tạo đối tượng Pydantic và gắn metadata từ các sheet quản trị
+    # 4. Build the Pydantic object and attach metadata from the administrative sheets
     normalized_cr = BOIPNormalizedCR(**result_dict)
     normalized_cr.affected_nodes = metadata.get("affected_nodes", [])
     normalized_cr.tools = metadata.get("tools", [])
@@ -456,7 +424,7 @@ OUTPUT BẮT BUỘC THEO JSON SCHEMA SAU:
     normalized_cr.raw_mop_path = mop_xlsx_path
     normalized_cr.raw_guide_path = guide_docx_path
 
-    # 4. Lớp bảo vệ bổ sung (Defense-in-depth): Dùng Regex Python quét độc lập Placeholders
+    # 4. Extra defense-in-depth layer: scan independently for placeholders with a Python regex
     found_placeholders = set(normalized_cr.unfilled_placeholders_list)
     for step in normalized_cr.execute_steps:
         matches = PLACEHOLDER_PATTERN.findall(step.command)

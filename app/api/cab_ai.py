@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from app.advisor import decision_opinion, opinion_experiments
 from app.api import cab_common as common
 from app.api.cab_schemas import AIFeedbackRequest, CriteriaVoteRequest, Saved
+from app.text import msg
 
 router = APIRouter(tags=["cab-studio-ai"])
 
@@ -26,7 +27,7 @@ def ask_llm_opinion(cr_id: str, request: Request, strategy: str = Query("structu
     try:
         text, revision = common._opinion_source(cr_id, request)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Không tìm thấy CR.") from exc
+        raise HTTPException(status_code=404, detail=msg("api.common.cr_not_found")) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     store = decision_opinion.OpinionStore(common._cr_repository(request).path)
@@ -44,19 +45,19 @@ def ask_llm_opinion(cr_id: str, request: Request, strategy: str = Query("structu
 
 @router.post("/api/crs/{cr_id}/criteria-vote", response_model=dict[str, Any])
 async def criteria_vote(cr_id: str, body: CriteriaVoteRequest, request: Request):
-    """BO answers one criterion for this CR (Bắt buộc / Không áp dụng / Tùy). Latest answer per CR counts once. Returns the updated queue."""
+    """BO answers one criterion for this CR (Required / Not applicable / Contextual). Latest answer per CR counts once. Returns the updated queue."""
     common._check_post_origin(request)
     try:
         common._cr_repository(request).get_studio_cr(cr_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Không tìm thấy CR.") from exc
+        raise HTTPException(status_code=404, detail=msg("api.common.cr_not_found")) from exc
     store = common._criteria_store(request)
     try:
         store.vote(body.criterion_id, cr_id, body.choice, body.actor, body.advisory_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Không tìm thấy tiêu chí.") from exc
+        raise HTTPException(status_code=404, detail=msg("api.common.criterion_not_found")) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="choice phải là REQUIRED, NOT_APPLICABLE hoặc CONTEXTUAL.") from exc
+        raise HTTPException(status_code=400, detail=msg("api.cab_ai.invalid_choice")) from exc
     return common._detail(cr_id, request)["autocab"]["criteria_queue"]
 
 
@@ -74,10 +75,10 @@ async def ai_feedback(cr_id: str, body: AIFeedbackRequest, request: Request):
     try:
         common._cr_repository(request).get_studio_cr(cr_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Không tìm thấy CR.") from exc
+        raise HTTPException(status_code=404, detail=msg("api.common.cr_not_found")) from exc
     advisory_id, finding_id = body.advisory_id, body.finding_id
     if not advisory_id or not finding_id.startswith("ai:") or body.verdict not in ("TRUE", "FALSE"):
-        raise HTTPException(status_code=400, detail="Cần advisory_id, finding_id (ai:…) và verdict TRUE hoặc FALSE.")
+        raise HTTPException(status_code=400, detail=msg("api.cab_ai.vote_fields_required"))
     decision_opinion.FeedbackStore(common._cr_repository(request).path).add(cr_id, advisory_id, finding_id, body.verdict, body.actor, body.note)
     return {"saved": True}
 

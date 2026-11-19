@@ -1,0 +1,1428 @@
+# User-facing Vietnamese text (conclusions, rule messages, step labels,
+# brief headings...), keyed by English id. Loaded once by app/text/__init__.py
+# (see that module's docstring). Placeholders use str.format syntax: "{name}",
+# "{amount:.1f}", "{obj.attr}" -- callers pass the values as keyword args to
+# app.text.msg(key, **kwargs).
+#
+# Grouped by the app/ package that owns each key. Add new keys next to their
+# group; do not reorder/rename existing keys without checking every caller.
+
+# --- app/rules/ (Decision 1703 deterministic engine) ---------------------
+
+"role.executor_default" = "Thực hiện"
+
+"evidence.t1_start" = "Thời gian bắt đầu T1: {t1}"
+
+"rule.time_seq_01.message" = "Sai lệch thứ tự thời gian mốc tác động! Bắt buộc: T0 <= T1 < T2 < T3."
+"rule.time_seq_01.ref" = "Phụ lục II, Mục 6 & Mục 3"
+"rule.time_seq_01.passed" = "RULE-TIME-SEQ-01 (Tiến trình thời gian T0 <= T1 < T2 < T3 hợp lệ)"
+
+"rule.electro_power_night.message" = "Tác động nguồn tại tổng trạm bắt buộc phải thực hiện ban đêm, không có ngoại lệ cho bất cứ trường hợp nào!"
+"rule.electro_power_night.evidence" = "Thời gian bắt đầu T1: {t1} (nằm trong khung giờ ban ngày 05:00 - 23:00)"
+"rule.electro_power_night.ref" = "Phụ lục III, Mục 1 (Gạch đầu dòng 10) & Mục 7 (STT 1)"
+"rule.electro_power_night.passed" = "RULE-ELECTRO-POWER-NIGHT (Tác động cơ điện thực hiện ban đêm)"
+
+"rule.ip_pe_juniper_2g.message" = "Khai báo mới trên PE Juniper làm nháy toàn bộ dịch vụ 2G, bắt buộc phải thực hiện ban đêm!"
+"rule.ip_pe_juniper_2g.ref" = "Phụ lục III, Mục 4, STT 3"
+
+"rule.gen_03.message" = "Tác động vào ban ngày chỉ cho phép khi node mạng đã được cô lập hoàn toàn khỏi mạng lưới (không tải)!"
+"rule.gen_03.evidence_fail" = "T1: {t1} nhưng is_isolated_no_load = False"
+"rule.gen_03.ref" = "Phụ lục III, Mục 1, Gạch đầu dòng 7"
+"rule.gen_03.passed_isolated" = "RULE-GEN-03 (Tác động ban ngày trên thiết bị đã cô lập không tải)"
+"rule.gen_03.rec_isolated" = "Lưu ý: CR thực hiện ban ngày trên node mạng đã cô lập không tải."
+"rule.gen_03.passed_nighttime" = "RULE-GEN-03 (Bắt đầu lúc {t1}, ngoài khung ban ngày 05:00–23:00)"
+
+"rule.time_core_rehearsal.message" = "Diễn tập mạng Core bắt buộc phải thực hiện sau 01:00 sáng!"
+"rule.time_core_rehearsal.ref" = "Phụ lục III, Mục 1, Gạch đầu dòng 5"
+"rule.time_core_rehearsal.passed" = "RULE-TIME-CORE-REHEARSAL (Diễn tập mạng Core sau 01:00)"
+
+"rule.time_core_high.message" = "Bảo dưỡng Core nguy cơ cao bắt buộc phải hoàn thành trước 01:30 sáng!"
+"rule.time_core_high.evidence" = "Thời gian hoàn thành T3: {t3} vượt quá mốc 01:30"
+"rule.time_core_high.ref" = "Phụ lục III, Mục 3, STT 1.1"
+"rule.time_core_high.passed" = "RULE-TIME-CORE-HIGH (Core nguy cơ cao hoàn thành trước 01:30)"
+
+"rule.vendor_nokia_bsc.message" = "Tác động phần cứng/node Nokia BSC/RNC bắt buộc hoàn thành trước 01:00 sáng do thời gian ỨCTT kéo dài!"
+"rule.vendor_nokia_bsc.evidence" = "Thời gian kết thúc T3: {t3} vượt quá mốc 01:00"
+"rule.vendor_nokia_bsc.ref" = "Phụ lục III, Mục 3, STT 10"
+
+"rule.time_ocs_maintenance.message" = "Bảo dưỡng thiết bị hệ thống OCS bắt buộc phải hoàn thành trước 01:30 sáng!"
+"rule.time_ocs_maintenance.evidence" = "Thời gian kết thúc T3: {t3} vượt quá mốc 01:30"
+"rule.time_ocs_maintenance.ref" = "Phụ lục III, Mục 2, STT 1"
+"rule.time_ocs_maintenance.passed" = "RULE-TIME-OCS-MAINTENANCE (Bảo dưỡng OCS xong trước 01:30)"
+
+"rule.time_it_critical.message" = "Tác động vào hệ thống CNTT đặc biệt quan trọng bắt buộc hoàn thành trước 03:30 sáng!"
+"rule.time_it_critical.evidence" = "Thời gian kết thúc T3: {t3} vượt quá mốc 03:30"
+"rule.time_it_critical.ref" = "Phụ lục III, Mục 1 (Gạch 6) & Mục 2 (Dòng cuối)"
+"rule.time_it_critical.passed" = "RULE-TIME-IT-CRITICAL (CNTT quan trọng hoàn thành trước 03:30)"
+
+"rule.time_tv_reboot.message" = "Reboot thiết bị truyền hình phải bắt đầu từ 01:00 và hoàn thành trước 02:30 sáng!"
+"rule.time_tv_reboot.evidence" = "Khung giờ: {t1} - {t3}"
+"rule.time_tv_reboot.ref" = "Phụ lục III, Mục 4, STT 2"
+"rule.time_tv_reboot.passed" = "RULE-TIME-TV-REBOOT (Khung giờ truyền hình 01:00 - 02:30 chuẩn)"
+
+"rule.blackout_billing.message" = "Đêm chặn cắt cước (ngày 10, 15, 20, 21, 25, 28, áp chót): Nghiêm cấm tác động vào hệ thống AAA, BRAS!"
+"rule.blackout_billing.evidence" = "Ngày tác động: {date} (Ngày {day} của tháng)"
+"rule.blackout_billing.ref" = "Phụ lục III, Mục 4, STT 22"
+"rule.blackout_billing_warning.message" = "Đêm chặn cắt cước: Hạn chế tác động vào Bankplus, Payment, ProBSS, Toll, DCN. Bắt buộc xin phép Lãnh đạo cấp cao."
+"rule.blackout_billing_warning.evidence" = "Ngày tác động: {date}"
+"rule.blackout_billing_warning.ref" = "Phụ lục III, Mục 2, STT 5"
+"rule.blackout_billing.rec" = "Lưu ý: Ngày {day} là chu kỳ chặn cắt cước. Không gây gián đoạn các luồng thanh toán / cước."
+"rule.blackout_billing.passed" = "RULE-BLACKOUT-BILLING (Không trùng đêm chặn cắt cước)"
+
+"rule.concurrency_agg_ct.message_base" = "Tác động đồng thời node AGG, CT vượt quá 10% tổng số node trong khu vực"
+"rule.concurrency_agg_ct.ref" = "Phụ lục III, Mục 4, STT 11"
+"rule.concurrency_wireless_bsc.message_base" = "Tác động tham số BSC/RNC tại một thời điểm vượt quá 10% số node trong khu vực phục vụ"
+"rule.concurrency_wireless_bsc.ref" = "Phụ lục III, Mục 6, STT 5"
+"rule.concurrency.evidence" = "Tác động {concurrent}/{total} nodes tại khu vực {region}"
+"rule.concurrency.passed" = "{rule_id} (Tỷ lệ đồng thời {label} {ratio:.1f}% < 10%)"
+
+"rule.gen_01_pair.message" = "Quy tắc 1 Node: Nghiêm cấm tác động đồng thời cả 2 node trong cặp Active/Standby! Bắt buộc làm 1 node, theo dõi rồi mới làm node còn lại (khác ngày)."
+"rule.gen_01_pair.evidence" = "Tác động đồng thời cả 2 node: {nodes}"
+"rule.gen_01_pair.ref" = "Phụ lục III, Mục 1, Gạch đầu dòng 2"
+"rule.gen_01_pair.passed" = "RULE-GEN-01-PAIR (Tác động tuần tự từng node trong cặp dự phòng)"
+"rule.gen_01_switchover.message" = "Tác động ảnh hưởng cặp Active/Standby bắt buộc phải thực hiện switchover để kiểm tra chức năng dự phòng hoạt động tốt."
+"rule.gen_01_switchover.evidence" = "Chưa đánh dấu hoàn thành switchover test"
+"rule.gen_01_switchover.ref" = "Phụ lục III, Mục 1, Gạch đầu dòng 1"
+"rule.gen_01_switchover.passed" = "RULE-GEN-01-SWITCHOVER (Đã hoàn thành switchover test)"
+
+"rule.gen_02.message" = "Tác động thử nghiệm / lần đầu bắt buộc phải có xác nhận đã thử nghiệm thành công trên LAB!"
+"rule.gen_02.evidence" = "CR ID: {cr_id} đánh dấu lần đầu nhưng has_lab_verification = False"
+"rule.gen_02.ref" = "Phụ lục III, Mục 1, Gạch đầu dòng 14"
+"rule.gen_02.passed" = "RULE-GEN-02 (Đã có xác nhận thử nghiệm trên LAB)"
+
+"rule.core_first_scale.message" = "Tác động vào mạng Core thử nghiệm lần đầu không được ảnh hưởng quá 1 triệu thuê bao ({subs} > 1,000,000)!"
+"rule.core_first_scale.evidence" = "Thuê bao ảnh hưởng: {subs}"
+"rule.core_first_scale.ref" = "Phụ lục III, Mục 1, Gạch đầu dòng 8"
+
+"rule.scale_risk_level.message" = "Tác động vào mạng Core hoặc ảnh hưởng trên 1 triệu thuê bao bắt buộc phải xếp từ Mức rủi ro 3 trở lên (không được để Mức 4)!"
+"rule.scale_risk_level.evidence" = "Mức rủi ro hiện tại: {level}"
+"rule.scale_risk_level.ref" = "Phụ lục III, Mục 1, Gạch đầu dòng 9"
+"rule.scale_risk_level.passed" = "RULE-SCALE-RISK-LEVEL (Mức rủi ro phù hợp quy mô thuê bao)"
+
+"rule.rollback_ocs_rating.message" = "Kịch bản rollback cấu hình Rating/Chính sách cước OCS bắt buộc phải hoàn thành trong tối đa 10 phút ({minutes}p > 10p)!"
+"rule.rollback_ocs_rating.evidence" = "Thời gian rollback ước tính: {minutes} phút"
+"rule.rollback_ocs_rating.ref" = "Phụ lục II, Mục 6.1 (TH1) & Mục 6.4"
+"rule.rollback_ocs_rating.passed" = "RULE-ROLLBACK-OCS-RATING (Rollback OCS rating <= 10 phút)"
+"rule.rollback_bankplus.message" = "Thời gian rollback Bankplus / VTPay bắt buộc phải đảm bảo khôi phục dịch vụ tối đa 30 phút ({minutes}p > 30p)!"
+"rule.rollback_bankplus.evidence" = "Thời gian rollback: {minutes} phút"
+"rule.rollback_bankplus.ref" = "Phụ lục III, Mục 2, STT 4"
+"rule.rollback_bankplus.passed" = "RULE-ROLLBACK-BANKPLUS (Rollback Bankplus/VTPay <= 30 phút)"
+
+"rule.core_uctt_wo.message" = "Tác động có sử dụng đến tài nguyên phục vụ ỨCTT nhưng chưa có Work Order (WO) cho Tổng trạm!"
+"rule.core_uctt_wo.ref" = "Phụ lục II, Mục 9"
+"rule.core_uctt_wo.passed" = "RULE-CORE-UCTT-WO (Đã có WO cho Tổng trạm)"
+"rule.core_sizing_doc.message" = "Tác động làm thay đổi Sizing hệ thống (tăng/giảm cấu hình, node mạng, cluster) nhưng chưa có bản ký giữa đơn vị phát triển và đơn vị quy hoạch thiết kế (TTKTTC - VTNet)!"
+"rule.core_sizing_doc.ref" = "Phụ lục II, Mục 10"
+"rule.core_sizing_doc.passed" = "RULE-CORE-SIZING-DOC (Đã có văn bản ký duyệt Sizing từ TTKTTC)"
+"rule.core_openstack.rec" = "Lưu ý CAB: CR tác động vào hạ tầng Cloud OpenStack ({impacts}). Cần đánh giá kỹ ảnh hưởng dịch vụ theo Mục 11."
+"rule.core_ecab_contact.message" = "CR bắt buộc phải thành công (xử lý sự cố, chỉ đạo...) nhưng chưa ghi chú đầu mối BO ECAB để liên hệ khi phát sinh lỗi!"
+"rule.core_ecab_contact.ref" = "Phụ lục II, Mục 12"
+"rule.core_ecab_contact.passed" = "RULE-CORE-ECAB-CONTACT (Đã chỉ định đầu mối BO ECAB: {contact})"
+
+"rule.ocs_6_1.ref" = "Phụ lục II, Mục 6.1"
+"rule.ocs_6_1.evidence_fallback" = "Checklist 6.1: {item}"
+"rule.ocs_6_1.passed" = "RULE-OCS-6.1 ({item}: {message})"
+"rule.ocs_6_1.rec_th2" = "Lưu ý: CR thuộc TH2 Đổ tải, cắt chuyển OCS bắt buộc phải có phê duyệt của Lãnh đạo Phòng BO theo Mục 6.1 STT 5."
+
+"decision.rejected_level" = "BỊ CHẶN (Vi phạm quy định an toàn CAB - Yêu cầu sửa đổi CR trước khi đánh giá lại)"
+"decision.level1" = "Ban Tổng Giám đốc Tổng Công ty (Phó Tổng Giám đốc Lê Quang Hiếu) chủ trì & phê duyệt"
+"decision.level2" = "Ban Giám đốc Trung tâm Vận hành Khai thác Toàn cầu chủ trì & phê duyệt"
+"decision.room_lead_ocs_th2" = "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt (Bắt buộc theo Mục 6.1 TH2 Đổ tải)"
+"decision.room_lead" = "Lãnh đạo Phòng BO chuyên mảng (Trưởng/Phó phòng BO/BO3) chủ trì & phê duyệt"
+"decision.approved" = "Phê duyệt danh sách thường trình (Đã đạt đầy đủ điều kiện an toàn CAB)"
+
+"minutes.status_blocked" = "TỪ CHỐI / CẦN KHẮC PHỤC"
+"minutes.status_ok" = "THẨM ĐỊNH ĐẠT YÊU CẦU"
+"minutes.default_region" = "Toàn mạng"
+"minutes.header_title" = "           TỔNG CÔNG TY MẠNG LƯỚI VIETTEL - TRÍCH YẾU BIÊN BẢN HỌP CAB          "
+"minutes.header_subtitle" = "                  (Thẩm định theo Quyết định số 1703/QĐ-VTNet)                  "
+"minutes.line_cr_info" = "1. THÔNG TIN CR: [{cr_id}] - {title}"
+"minutes.line_domain" = "   - Phân mảng nghiệp vụ : {domain}"
+"minutes.line_nodes" = "   - Thiết bị tác động   : {nodes}"
+"minutes.line_region" = "   - Khu vực / Vùng      : {region}"
+"minutes.line_risk" = "   - Mức độ rủi ro       : {risk}"
+"minutes.line_section2" = "2. TIẾN TRÌNH THỜI GIAN:"
+"minutes.line_t0" = "   - T0 (Sắp lịch)       : {t0}"
+"minutes.line_t1" = "   - T1 (Bắt đầu)        : {t1}"
+"minutes.line_t2" = "   - T2 (Xong post-check): {t2}"
+"minutes.line_t3" = "   - T3 (Hoàn thành/RB)  : {t3}"
+"minutes.line_conclusion" = "3. KẾT LUẬN CAB          : {decision} ({status})"
+"minutes.line_approval_level" = "   - Cấp thẩm quyền duyệt: {level}"
+"minutes.line_violations_header" = "4. CÁC VI PHẠM & CẢNH BÁO AN TOÀN:"
+"minutes.line_evidence" = "       + Bằng chứng: {evidence} (Căn cứ: {ref})"
+"minutes.line_all_passed" = "4. TỔNG HỢP KIỂM SOÁT AN TOÀN: 100% điều kiện đạt chuẩn."
+
+# --- app/mop/ (MOP linter: command risk, copilot, crosscheck, OCS evaluator) ---
+
+"mop.command_risk.write_in_check_title" = "Lệnh ghi/thay đổi nằm trong pha kiểm tra"
+"mop.command_risk.write_in_check_detail" = "{where}`{command}` ({kind}) không được nằm trong pha Check Before/After. Chuyển sang pha thực thi hoặc thay bằng lệnh show."
+"mop.command_risk.no_isolation_title" = "Reload/reboot khi chưa cô lập lưu lượng"
+"mop.command_risk.no_isolation_detail" = "{where}`{command}` chạy nhưng trước đó chưa có bước cô lập (shutdown cổng, overload/cost cao) trên cùng node. Thêm bước cô lập trước."
+"mop.command_risk.destructive_title" = "Lệnh phá huỷ cấu hình/dữ liệu"
+"mop.command_risk.destructive_detail" = "{where}`{command}` xoá cấu hình hoặc dữ liệu thiết bị. Cần giải trình và sao lưu trước khi chạy."
+"mop.command_risk.broad_scope_title" = "Lệnh tác động phạm vi rộng"
+"mop.command_risk.broad_scope_detail" = "{where}`{command}` áp dụng cho toàn bộ (all/*). Thu hẹp về đúng neighbor/interface cần thay đổi."
+"mop.command_risk.service_impact_title" = "Lệnh có thể ảnh hưởng dịch vụ"
+"mop.command_risk.service_impact_detail" = "{where}`{command}` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng."
+"mop.command_risk.unclassified_title" = "Lệnh chưa phân loại"
+"mop.command_risk.unclassified_detail" = "{where}`{command}` không có trong danh mục rủi ro; kỹ sư cần xem thủ công (không mặc định là an toàn)."
+
+"mop.copilot.summary_unavailable" = "🚨 CẢNH BÁO NGUY CƠ OUTAGE: Thay đổi '{cr_id}' trên tài nguyên '{target_id}' gây mất hoàn toàn khả năng phục vụ của {affected_count} dịch vụ trọng yếu. Hội đồng CAB/BO cần DỪNG PHÊ DUYỆT hoặc yêu cầu dãn cách lịch thi công."
+"mop.copilot.summary_degraded" = "⚠️ SUY GIẢM DỰ PHÒNG AN TOÀN: Thay đổi '{cr_id}' trên '{target_id}' làm giảm mức độ dự phòng nhưng các dịch vụ ({affected_names}) vẫn duy trì hoạt động thông suốt nhờ cơ chế Multipath/Quorum. Khuyến nghị: CHO PHÉP THI CÔNG theo đúng khung giờ đã đăng ký."
+"mop.copilot.summary_safe" = "✅ AN TOÀN TUYỆT ĐỐI: Thay đổi '{cr_id}' độc lập, không gây suy giảm hay gián đoạn dịch vụ."
+"mop.copilot.all_services_fallback" = "Toàn bộ"
+"mop.copilot.root_cause_ports" = "Tác động vào cổng quang SAN Switch: {names}."
+"mop.copilot.root_cause_hosts" = "Máy chủ vật lý bị can thiệp: {names}."
+"mop.copilot.root_cause_default" = "Hành động '{action}' trực tiếp lên đối tượng '{target_id}'."
+"mop.copilot.quorum_service_line" = "Dịch vụ '{name}': {reason}."
+"mop.copilot.quorum_none" = "Không có dịch vụ Quorum phân tán nào bị đe dọa."
+"mop.copilot.storage_unavailable" = "Toàn bộ các đường cáp quang kết nối tới tủ đĩa (cả Fabric A và Fabric B) đều bị mất tín hiệu. Hệ điều hành máy chủ sẽ bị khóa I/O (Read-Only filesystem lock), gây treo toàn bộ máy ảo bên trên."
+"mop.copilot.storage_degraded" = "Đường truyền quang Fabric A bị ngắt nhưng Linux DM-Multipath đã tự động chuyển hướng I/O sang Fabric B. Không xảy ra nghẽn hoặc mất dữ liệu."
+"mop.copilot.storage_none" = "Thay đổi không tác động trực tiếp lên hệ thống lưu trữ SAN Storage."
+"mop.copilot.bo_advice_unavailable" = "1. Từ chối phê duyệt (REJECT) hoặc yêu cầu dãn lịch sang ca tiếp theo.\n2. Kiểm tra xem có CR nào khác đang bảo dưỡng đối ứng trên cùng khung giờ không.\n3. Yêu cầu chuyển vùng máy ảo (vMotion/Evacuation) trước khi thực hiện."
+"mop.copilot.bo_advice_degraded" = "1. Phê duyệt có điều kiện (CONDITIONAL_APPROVE).\n2. Yêu cầu kỹ sư đo kiểm công suất quang Rx cổng dự phòng trước khi bắt đầu.\n3. Giới hạn thời gian thi công không quá 60 phút."
+"mop.copilot.bo_advice_safe" = "Phê duyệt tự động (AUTO_APPROVE)."
+"mop.copilot.rollback_portenable" = "portenable {port}  # Kích hoạt lại cổng quang SAN"
+"mop.copilot.rollback_systemctl_start" = "systemctl start {svc}  # Khôi phục dịch vụ"
+"mop.copilot.rollback_iptables" = "{cmd}  # Hoàn trả rule firewall"
+"mop.copilot.rollback_default_plan" = "Phương án ứng cứu đề xuất:\n1. Khôi phục cấu hình switch/server từ bản backup trước thi công.\n2. Kích hoạt lại card mạng/cổng quang vật lý.\n3. Kiểm tra tính thông suốt đường truyền: 'multipath -ll' và 'ping -c 4 <GATEWAY>'."
+"mop.copilot.rollback_generated_header" = "Phương án ứng cứu tự động sinh (Inverse Commands):"
+
+"mop.ocs_models.subsystem_label" = "6.1. OCS triển khai mới"
+
+# --- app/mop/ocs_evaluator.py ---
+
+"mop.ocs_evaluator.item_time_sequence" = "Tiến trình thời gian (T0-T3)"
+"mop.ocs_evaluator.time_sequence_fail_message" = "Sai lệch thứ tự thời gian! Bắt buộc: T0 <= T1 < T2 < T3."
+"mop.ocs_evaluator.time_sequence_pass_message" = "Thứ tự thời gian T0 <= T1 < T2 < T3 chuẩn xác."
+"mop.ocs_evaluator.time_sequence_pass_evidence" = "Cửa sổ tác động: {delta_window} phút (Thực thi: {delta_exec}p, Dự phòng: {delta_rollback}p)"
+
+"mop.ocs_evaluator.item_offpeak" = "Khung giờ thấp điểm viễn thông"
+"mop.ocs_evaluator.offpeak_fail_message" = "Thời gian bắt đầu T1 ({t1}) nằm ngoài khung giờ vàng (00:00 - 05:00 sáng)."
+"mop.ocs_evaluator.offpeak_fail_evidence" = "Cần giải trình bổ sung với Ban Giám đốc Trung tâm Vận hành."
+"mop.ocs_evaluator.offpeak_pass_message" = "T1 ({t1}) nằm trong khung giờ thấp điểm an toàn mạng lưới."
+
+"mop.ocs_evaluator.item_rollback_buffer" = "Thời gian dự phòng Rollback (T3 - T2)"
+"mop.ocs_evaluator.rollback_buffer_fail_message" = "Khoảng thời gian dự phòng ứng cứu T3 - T2 ({delta_rollback} phút) nhỏ hơn ngưỡng bắt buộc 10 phút!"
+"mop.ocs_evaluator.rollback_buffer_fail_evidence" = "T2={t2}, T3={t3} => Đệm rollback chỉ có {delta_rollback} phút."
+"mop.ocs_evaluator.rollback_buffer_pass_message" = "Thời gian dự phòng hoàn trả đạt chuẩn ({delta_rollback} phút >= 10 phút)."
+
+"mop.ocs_evaluator.item_th1_checklist" = "Checklist TH1 Rating"
+"mop.ocs_evaluator.th1_checklist_fail_message" = "Thiếu dữ liệu chi tiết cho kịch bản TH1 Khai báo cấu hình rating."
+
+"mop.ocs_evaluator.item_th1_cross_impact" = "Ảnh hưởng chéo Object Rating"
+"mop.ocs_evaluator.th1_cross_impact_fail_message" = "Object thay đổi gây ảnh hưởng đến gói cước khác! Bắt buộc phải tách Object độc lập."
+"mop.ocs_evaluator.th1_cross_impact_fail_evidence" = "Object trùng lặp: {shared_objects}"
+"mop.ocs_evaluator.unspecified_objects" = "Chưa định danh"
+"mop.ocs_evaluator.th1_cross_impact_pass_message" = "Các Object thay đổi hoàn toàn độc lập, không ảnh hưởng đến các gói cước đang chạy."
+
+"mop.ocs_evaluator.item_th1_logic" = "Logic khai báo nghiệp vụ"
+"mop.ocs_evaluator.th1_logic_fail_message" = "Logic khai báo chưa đáp ứng yêu cầu bài toán nghiệp vụ."
+"mop.ocs_evaluator.th1_logic_pass_message" = "Logic tính cước đã được thẩm định đúng theo tài liệu yêu cầu (BRD)."
+
+"mop.ocs_evaluator.item_th1_business_test" = "Thông báo test nghiệp vụ"
+"mop.ocs_evaluator.th1_business_test_fail_message" = "Chưa thông báo cho đội kiểm thử nghiệp vụ / QA-UAT tham gia xác nhận."
+"mop.ocs_evaluator.th1_business_test_pass_message" = "Đã có biên bản bàn giao và thông báo cho đội test nghiệp vụ."
+
+"mop.ocs_evaluator.item_th1_guideline" = "Tuân thủ Hướng dẫn vận hành"
+"mop.ocs_evaluator.th1_guideline_fail_message" = "Chưa tuân thủ đầy đủ Hướng dẫn vận hành tiêu chuẩn (SOP)."
+"mop.ocs_evaluator.th1_guideline_pass_message" = "Thực hiện đúng theo quy trình Hướng dẫn cấu hình chuẩn."
+
+"mop.ocs_evaluator.item_th1_rollback" = "Kịch bản Rollback TH1 (<= 10 phút)"
+"mop.ocs_evaluator.th1_rollback_fail_message" = "Kịch bản rollback không đảm bảo hoàn tất trong 10 phút (Ước tính: {minutes} phút)."
+"mop.ocs_evaluator.th1_rollback_fail_evidence" = "Yêu cầu tối ưu script khôi phục hoặc chuẩn bị bản backup snapshot DB."
+"mop.ocs_evaluator.th1_rollback_pass_message" = "Kịch bản rollback đầy đủ, thời gian khôi phục ước tính: {minutes} phút (<= 10p)."
+
+"mop.ocs_evaluator.item_th2_checklist" = "Checklist TH2 Đổ tải / Cắt chuyển"
+"mop.ocs_evaluator.th2_checklist_fail_message" = "Thiếu dữ liệu chi tiết cho kịch bản TH2 Đổ tải, cắt chuyển."
+
+"mop.ocs_evaluator.item_th2_rollback_plan" = "Phương án Rollback Cắt chuyển"
+"mop.ocs_evaluator.th2_rollback_plan_fail_message" = "Chưa có phương án rollback cho quá trình cắt chuyển / chuyển dịch tải!"
+"mop.ocs_evaluator.th2_rollback_plan_pass_message" = "Đã có phương án hoàn trả luồng lưu lượng (Revert routing/DRA)."
+
+"mop.ocs_evaluator.item_th2_pilot" = "Thử nghiệm trước (Pilot)"
+"mop.ocs_evaluator.th2_pilot_fail_message" = "Chưa thử nghiệm trên tập thuê bao hoa tiêu (Pilot subset). Cần giám sát chặt."
+"mop.ocs_evaluator.th2_pilot_pass_message" = "Đã thử nghiệm thành công trên cụm pilot."
+
+"mop.ocs_evaluator.item_th2_testbed" = "Đo kiểm trên Testbed"
+"mop.ocs_evaluator.th2_testbed_fail_message" = "Bắt buộc phải đo kiểm tải và chức năng trên môi trường Testbed/Staging trước khi tác động!"
+"mop.ocs_evaluator.th2_testbed_pass_message" = "Đã nghiệm thu đo kiểm trên Testbed."
+"mop.ocs_evaluator.th2_testbed_pass_evidence_fallback" = "Log testbed đính kèm MOP"
+
+"mop.ocs_evaluator.item_th2_runbook" = "Runbook phối hợp liên hệ thống"
+"mop.ocs_evaluator.th2_runbook_fail_message" = "Thiếu kịch bản Runbook phối hợp giữa các hệ thống (OCS, DRA, BSS, CRM) và liên kết CR!"
+"mop.ocs_evaluator.th2_runbook_pass_message" = "Đã có Runbook đồng bộ đa hệ thống."
+"mop.ocs_evaluator.th2_runbook_pass_evidence" = "CR liên quan: {cr_ids}"
+"mop.ocs_evaluator.th2_runbook_matched" = "Đã khớp"
+
+"mop.ocs_evaluator.item_th2_service_impact" = "Phương án đảm bảo dịch vụ"
+"mop.ocs_evaluator.th2_service_impact_fail_message" = "Phương án thực hiện chưa chứng minh được khả năng bảo toàn dịch vụ (Zero Outage)."
+"mop.ocs_evaluator.th2_service_impact_pass_message" = "Phương án chuyển mạch bảo toàn phiên cước đang hoạt động."
+
+"mop.ocs_evaluator.item_th2_room_lead" = "Phê duyệt của Lãnh đạo phòng"
+"mop.ocs_evaluator.requires_lead_approval_prefix" = "Cần Lãnh đạo phòng phê duyệt"
+"mop.ocs_evaluator.th2_room_lead_warn_message" = "Cần Lãnh đạo phòng phê duyệt (Chưa có chữ ký duyệt của Trưởng/Phó phòng cho kịch bản TH2)."
+"mop.ocs_evaluator.th2_room_lead_warn_evidence" = "Chuyển tiếp trạng thái: REQUIRES_ROOM_LEAD_APPROVAL"
+"mop.ocs_evaluator.th2_room_lead_pass_message" = "Đã có xác nhận phê duyệt trực tiếp của Lãnh đạo phòng."
+
+"mop.ocs_evaluator.item_quality_error_code" = "Checklist Thăng giáng mã lỗi (Trang 8)"
+"mop.ocs_evaluator.quality_error_code_fail_message" = "Bắt buộc phải có Checklist giám sát thăng giáng mã lỗi Diameter (Gy/Ro) trước và sau tác động!"
+"mop.ocs_evaluator.quality_error_code_pass_message" = "Đã thiết lập baseline theo dõi thăng giáng mã lỗi Diameter."
+"mop.ocs_evaluator.quality_error_code_pass_evidence" = "Baseline lỗi hiện tại: {rate}%"
+"mop.ocs_evaluator.quality_error_code_evidence_fallback" = "Đã kết nối Prometheus API"
+
+"mop.ocs_evaluator.item_quality_service_detail" = "Chi tiết ảnh hưởng dịch vụ"
+"mop.ocs_evaluator.quality_service_detail_warn_message" = "Có ảnh hưởng dịch vụ cục bộ: {detail}"
+"mop.ocs_evaluator.quality_service_detail_pass_message" = "Không gây gián đoạn hoặc suy giảm dịch vụ của khách hàng."
+
+"mop.ocs_evaluator.item_quality_sizing" = "Chứng minh Sizing & Capacity (Trang 8)"
+"mop.ocs_evaluator.quality_sizing_fail_message" = "Tác động có ảnh hưởng đến sizing nhưng KHÔNG có kết quả đo test TPS/CPU chứng minh!"
+"mop.ocs_evaluator.quality_sizing_fail_evidence" = "Quy tắc CAB: Mọi thay đổi sizing phải được chứng minh bằng kết quả đo cụ thể."
+"mop.ocs_evaluator.quality_sizing_pass_message" = "Đã chứng minh sizing bằng kết quả benchmark đo tải cụ thể."
+"mop.ocs_evaluator.quality_sizing_pass_evidence_fallback" = "Đã có báo cáo TPS Seagull/Locust"
+"mop.ocs_evaluator.quality_sizing_notaffected_message" = "Tác động không làm thay đổi sizing kiến trúc hay tiêu tốn thêm tài nguyên máy chủ."
+
+"mop.ocs_evaluator.item_quality_kpi" = "Giám sát KPI & Hướng dẫn xử lý sự cố"
+"mop.ocs_evaluator.quality_kpi_fail_message" = "Chưa có phương án cập nhật cảnh báo giám sát, ngưỡng KPI và tài liệu xử lý sự cố (Runbook) cho trực ca."
+"mop.ocs_evaluator.quality_kpi_pass_message" = "Đã chuẩn bị sẵn phương án giám sát KPI, cảnh báo và hướng dẫn xử lý lỗi cho NOC/BO."
+
+"mop.ocs_evaluator.item_quality_test_coverage" = "Độ bao phủ Kịch bản Test dịch vụ"
+"mop.ocs_evaluator.quality_test_coverage_fail_message" = "Kịch bản kiểm thử KHÔNG đảm bảo bao phủ đầy đủ các dịch vụ (Voice, SMS, Data 4G/5G, VAS, Roaming)!"
+"mop.ocs_evaluator.quality_test_coverage_pass_message" = "Kịch bản test đảm bảo 100% các dịch vụ trọng yếu theo phụ lục testcase."
+
+"mop.ocs_evaluator.conclusion_label_rejected" = "KHÔNG ĐẠT (TỪ CHỐI TÁC ĐỘNG)"
+"mop.ocs_evaluator.summary_reason_rejected" = "Tồn tại điều kiện không đạt hoặc vi phạm nghiêm trọng an toàn OCS."
+"mop.ocs_evaluator.conclusion_label_requires_lead" = "CHỜ LÃNH ĐẠO PHÒNG PHÊ DUYỆT (TH2 ĐỔ TẢI)"
+"mop.ocs_evaluator.summary_reason_requires_lead" = "Tác động đạt toàn bộ chỉ tiêu kỹ thuật nhưng bắt buộc có phê duyệt số của Lãnh đạo phòng."
+"mop.ocs_evaluator.conclusion_label_approved" = "ĐẠT (KHUYẾN NGHỊ TỰ ĐỘNG PHÊ DUYỆT)"
+"mop.ocs_evaluator.summary_reason_approved" = "Đạt 100% các tiêu chí an toàn, thời gian, rollback và kiểm soát mã lỗi theo checklist 6.1."
+
+"mop.ocs_evaluator.scenario_name_th1" = "TH1: Khai báo cấu hình Rating"
+"mop.ocs_evaluator.scenario_name_th2" = "TH2: Đổ tải, cắt chuyển lưu lượng"
+
+"mop.ocs_evaluator.minutes_header" = "=== TRÍCH YẾU BIÊN BẢN HỌP HỘI ĐỒNG CAB OCS ==="
+"mop.ocs_evaluator.minutes_cr_info" = "Mã CR: {cr_id} | Tên: {title}"
+"mop.ocs_evaluator.minutes_subsystem" = "Phân hệ: {subsystem} ({scenario_name})"
+"mop.ocs_evaluator.minutes_window" = "Cửa sổ tác động: T1 ({t1}) -> T3 ({t3}) | Tổng: {delta_window}p (Thực thi: {delta_exec}p, Rollback: {delta_rollback}p)"
+"mop.ocs_evaluator.minutes_safety_index" = "Chỉ số an toàn: Đạt {passed_count}/{total} tiêu chí (Cảnh báo: {warn_count}, Vi phạm: {fail_count})"
+"mop.ocs_evaluator.minutes_conclusion" = "KẾT LUẬN CỦA CAB: {conclusion_label}"
+"mop.ocs_evaluator.minutes_fail_header" = "\n[CÁC ĐIỂM CHƯA ĐẠT CẦN KHẮC PHỤC TRƯỚC KHI TRÌNH LẠI]:"
+"mop.ocs_evaluator.minutes_fail_line" = "- {item}: {message} ({evidence})"
+"mop.ocs_evaluator.minutes_fail_evidence_fallback" = "Thiếu minh chứng"
+"mop.ocs_evaluator.minutes_lead_note" = "\n[GHI CHÚ HỘI ĐỒNG]: Kỹ thuật đạt chuẩn. Yêu cầu gửi phiếu xin chữ ký số của Trưởng phòng."
+
+"mop.ocs_evaluator.preset1_title" = "Khai báo gói cước 5G FastData Ultra (Rating Engine)"
+"mop.ocs_evaluator.preset1_sizing_evidence" = "Tải rating bổ sung tăng < 1.2% CPU blade"
+"mop.ocs_evaluator.preset2_title" = "Sửa ma trận cước giờ cao điểm (Chưa cô lập Object)"
+"mop.ocs_evaluator.preset2_service_impact_detail" = "Nguy cơ trừ cước nhầm gói combo V90"
+"mop.ocs_evaluator.preset3_title" = "Đổ tải chuyển dịch dải thuê bao sang cụm OCS Shard 04"
+"mop.ocs_evaluator.preset3_sizing_evidence" = "Testbed đạt 45.000 TPS tại 99th latency < 8ms"
+
+# --- app/mop/crosscheck.py ---
+
+"mop.crosscheck.label_before" = "KIỂM TRA TRƯỚC"
+"mop.crosscheck.label_change" = "THAY ĐỔI (theo thứ tự)"
+"mop.crosscheck.label_rollback" = "ROLLBACK (theo thứ tự)"
+"mop.crosscheck.label_after" = "KIỂM TRA SAU"
+"mop.crosscheck.label_empty" = "(không có)"
+"mop.crosscheck.label_default_table" = "bảng định tuyến mặc định"
+"mop.crosscheck.label_default_table_short" = "bảng mặc định"
+"mop.crosscheck.and_connector" = " và "
+
+"mop.crosscheck.healthcheck_before_label" = "health-check trước"
+"mop.crosscheck.healthcheck_after_label" = "health-check sau"
+"mop.crosscheck.no_checks_title" = "{node} thiếu {missing}"
+"mop.crosscheck.no_checks_detail" = "Node {node} có trong CR nhưng sheet Check Before/After không có lệnh đọc (show/get/display) cho node này ({missing})."
+
+"mop.crosscheck.after_vrf_typo_suffix" = " (nghi gõ nhầm {vrf} ↔ {typo})"
+"mop.crosscheck.after_vrf_fix_typo" = "VRF dùng khi thay đổi ({vrf}) chỉ khác một ký tự so với VRF ở các bước kiểm tra ({typo}): nhiều khả năng gõ nhầm. "
+"mop.crosscheck.after_vrf_fix_typo_cont" = "Sửa `{command}` ({source}) cho khớp, hoặc sửa các lệnh kiểm tra nếu {vrf} mới là đúng."
+"mop.crosscheck.after_vrf_fix_other" = "Các lệnh kiểm tra sau xem {seen}. Kiểm tra lại VRF của lệnh thay đổi hoặc của lệnh kiểm tra."
+"mop.crosscheck.after_vrf_context_note" = ", ngữ cảnh do `{command}` ({source}) đặt"
+"mop.crosscheck.after_vrf_detail" = "Thay đổi {count} tuyến ({wrong}) trong {where} tại {cells}{context_note}; kiểm tra sau ({refs}) lại xem bảng/VRF khác. {fix}"
+"mop.crosscheck.after_vrf_title" = "{node}: thay đổi ở {where} nhưng kiểm tra sau xem VRF khác"
+
+"mop.crosscheck.no_targeted_postcheck_title" = "{node}: không có lệnh kiểm tra sau xem tuyến {prefix} ({vrf})"
+"mop.crosscheck.no_targeted_postcheck_detail" = "CR đổi tuyến {prefix} trong {where} nhưng kiểm tra sau chỉ có các lệnh chung, không lệnh nào xem tuyến này hoặc bảng định tuyến đó."
+
+"mop.crosscheck.expected_nexthop_after_title" = "{node}: kỳ vọng next-hop {hop} nhưng lệnh thêm route dùng {hops}"
+"mop.crosscheck.expected_nexthop_after_detail" = "Kết quả mong muốn của bước kiểm tra sau ({source}) là \"{expected}\", trong khi node này được cấu hình next-hop {hops}; có thể sao chép nhầm từ node anh em."
+"mop.crosscheck.expected_nexthop_before_title" = "{node}: kiểm tra trước kỳ vọng next-hop {hop} không nằm trong tuyến bị xoá"
+"mop.crosscheck.expected_nexthop_before_detail" = "Kỳ vọng \"{expected}\" không khớp các next-hop bị xoá ({hops})."
+
+"mop.crosscheck.rollback_repeats_title" = "{node}: rollback chạy lại đúng lệnh thay đổi `{command}`"
+"mop.crosscheck.rollback_repeats_detail" = "{same_source} lặp lại `{command}` của {change_source} thay vì đảo ngược nó; nếu tác động lỗi, rollback không khôi phục được trạng thái cũ. Lệnh hoàn tác đúng: `{inverse}`."
+
+"mop.crosscheck.rollback_asym_title" = "{node}: lệnh `{command}` chưa có lệnh hoàn tác tương ứng trong rollback"
+"mop.crosscheck.rollback_asym_detail" = "Không tìm thấy lệnh đảo ngược của `{command}` trong cột rollback của {node}."
+
+"mop.crosscheck.remove_before_add_title" = "{node}: xoá tuyến cũ trước khi thêm tuyến mới ({prefix}, {vrf})"
+"mop.crosscheck.remove_before_add_detail" = "`{first}` chạy trước `{second}`: giữa hai lệnh prefix {prefix} có thể không có đường đi. Nên thêm tuyến mới trước rồi mới xoá tuyến cũ."
+
+"mop.crosscheck.rollback_order_title" = "{node}: rollback xoá tuyến trước khi khôi phục tuyến cũ ({prefix}, {vrf})"
+"mop.crosscheck.rollback_order_detail" = "Trong cột rollback, `{first}` chạy trước `{second}`; nên khôi phục tuyến cũ trước rồi mới xoá tuyến mới."
+
+"mop.crosscheck.no_targeted_precheck_title" = "{node}: không có lệnh kiểm tra trạng thái tuyến {prefix} trước khi đổi ({vrf})"
+"mop.crosscheck.no_targeted_precheck_detail" = "CR đổi tuyến {prefix} ({vrf_label}) nhưng không có lệnh show nào xem tuyến này trước khi thay đổi, nên không có đường cơ sở để so sánh hay rollback."
+
+"mop.crosscheck.placeholder_title" = "{node}: tham số mẫu chưa thay trong lệnh"
+"mop.crosscheck.placeholder_detail" = "`{command}` ({source}) còn giá trị mẫu (<...>, [..], x.x.x.x); lệnh sẽ không chạy đúng."
+
+"mop.crosscheck.manual_step_title" = "{node}: bước thủ công không rõ trong phần thay đổi"
+"mop.crosscheck.manual_step_detail" = "\"{command}\" ({source}) không phải lệnh CLI chạy được trên thiết bị (bước thủ công/ghi chú); không có cách kiểm chứng kết quả và không có bước hoàn tác."
+
+"mop.crosscheck.test_unparsed_title" = "Hệ thống chưa đọc được ca test trong {filename}"
+"mop.crosscheck.test_unparsed_detail" = "Parser chưa nhận dạng cấu trúc bảng của file test ({warnings}); cần BO xem trực tiếp."
+"mop.crosscheck.test_unparsed_default_filename" = "file test"
+
+"mop.crosscheck.test_not_about_change_title" = "Ca test dịch vụ không nhắc tới prefix đã thay đổi"
+"mop.crosscheck.test_not_about_change_detail" = "CR thay đổi tuyến {prefixes} nhưng các ca test không nhắc tới prefix này; nếu đây là ca mẫu dùng chung, cần bổ sung ít nhất một bước kiểm tra đường tới prefix."
+
+"mop.crosscheck.impact_claim_title" = "Mô tả 'không ảnh hưởng dịch vụ' nhưng CR xoá/thay tuyến đang chạy"
+"mop.crosscheck.impact_claim_detail" = "GUIDE ghi không ảnh hưởng dịch vụ, trong khi có {count} lệnh xoá tuyến đang chạy; cần giải thích vì sao không gián đoạn."
+
+# --- app/mop/parser.py ---
+
+"mop.parser.docx_invalid_error" = "DOCX không hợp lệ hoặc thiếu word/document.xml"
+"mop.parser.default_workbook_title" = "Kịch bản MOP tác động mạng lưới"
+"mop.parser.excel_fallback_text" = "Phân tích tệp Excel thông qua fallback"
+"mop.parser.default_area" = "Toàn quốc"
+"mop.parser.default_kpi_threshold" = "Ổn định"
+
+# --- app/cr/repository.py ---
+
+"cr.repository.status_unverified" = "Chưa xác minh"
+"cr.repository.duplicate_snapshot_id" = "Snapshot ID trùng nhưng nội dung hồ sơ khác nhau."
+"cr.repository.cr_not_found" = "Không tìm thấy CR."
+"cr.repository.stale_run" = "Có lần chạy mới. Tải lại hồ sơ trước khi ghi nhận."
+
+# --- app/cr/detail.py ---
+
+"cr.detail.guide_notice" = "Tài liệu tham khảo trong thư mục."
+"cr.detail.source_sync_error" = "Lỗi đồng bộ nguồn: {error}"
+
+# --- app/cr/general_info.py ---
+
+"cr.general_info.condense_interrupted" = "Tóm tắt AI bị gián đoạn; có thể chạy lại."
+"cr.general_info.llm_not_configured" = "Chưa cấu hình LLM; dùng bản tóm tắt theo quy tắc."
+"cr.general_info.no_content" = "Không có nội dung để tóm tắt."
+"cr.general_info.no_valid_sentences" = "Không có câu tóm tắt nào có dẫn chứng hợp lệ; giữ bản theo quy tắc."
+"cr.general_info.llm_call_failed" = "Không gọi được LLM ({error_type}); giữ bản theo quy tắc."
+
+# --- app/cr/brief.py ---
+
+"cr.brief.label_what" = "What · Làm gì"
+"cr.brief.label_why" = "Why · Vì sao"
+"cr.brief.label_when" = "When · Khi nào"
+"cr.brief.label_where" = "Where · Ở đâu"
+"cr.brief.label_who" = "Who · Ai"
+"cr.brief.label_how" = "How · Thế nào"
+"cr.brief.missing_text" = "Chưa có thông tin."
+"cr.brief.dash_range" = "{a}–{b}"
+"cr.brief.node_more_groups" = " và {count} nhóm khác"
+"cr.brief.missing_section" = "Mô tả thiếu mục {label}."
+"cr.brief.when_text_vs_window" = "Mô tả ghi {desc_start}–{desc_end} nhưng cửa sổ CR là {cr_start}–{cr_end}."
+"cr.brief.cr_window_evidence" = "Thời gian CR: {start} – {end}"
+"cr.brief.exec_outside_window" = "Thời gian thực thi nằm ngoài cửa sổ CR."
+"cr.brief.exec_window_evidence" = "Thực thi: {start} – {end}"
+"cr.brief.cr_window_evidence_short" = "CR: {start} – {end}"
+"cr.brief.impact_text_vs_level" = "Mô tả ghi không ảnh hưởng dịch vụ nhưng Mức độ ảnh hưởng là \"{level}\"; cần BO xác nhận."
+"cr.brief.impact_level_evidence" = "Mức độ ảnh hưởng: {level}"
+"cr.brief.impact_text_vs_flag" = "Mô tả ghi không ảnh hưởng dịch vụ nhưng ô Có ảnh hưởng dịch vụ chọn Có."
+"cr.brief.service_impact_yes" = "Có ảnh hưởng dịch vụ: Có"
+"cr.brief.why_directive_only" = "Lý do chỉ nêu chỉ đạo/yêu cầu, chưa có lý do kỹ thuật hay nghiệp vụ."
+"cr.brief.where_node_not_in_mop" = "{count} node trong mô tả không có trong MOP."
+"cr.brief.mop_node_not_in_where" = "{count} node trong MOP không được nêu ở phạm vi."
+"cr.brief.fact_task" = "Đầu việc: {task}"
+"cr.brief.fact_process" = "Quy trình: {process}"
+"cr.brief.fact_cr_window" = "Cửa sổ CR: {window}"
+"cr.brief.fact_exec_window" = "Thực thi: {window}"
+"cr.brief.fact_impact_type" = "Loại tác động: {impact_type}"
+"cr.brief.fact_service_impact" = "Có ảnh hưởng dịch vụ: {value}"
+"cr.brief.fact_mop_node_count" = "MOP tác động {count} node"
+"cr.brief.fact_executor" = "Thực hiện: {value}"
+"cr.brief.fact_creator" = "Tạo CR: {value}"
+"cr.brief.markdown_heading" = "## Tóm tắt 5W1H"
+"cr.brief.not_available_note" = "Chưa nhập thông tin chung từ GNOC."
+"cr.brief.origin_gnoc_api" = "Nguồn: lấy tự động từ {entered_by}."
+"cr.brief.origin_bo_entered" = "Nguồn: thông tin GNOC do {entered_by} nhập lúc {entered_at}."
+"cr.brief.tag_condensed" = " (AI tóm tắt, có dẫn chứng)"
+"cr.brief.tag_missing" = " (thiếu)"
+"cr.brief.review_heading" = "### Cần xem lại"
+
+# --- app/parsers/manual_contract.py ---
+
+"parsers.manual_contract.missing_command_result_header" = "{sheet}: thiếu tiêu đề lệnh/kết quả mong muốn"
+"parsers.manual_contract.office_archive_too_large" = "File Office vượt giới hạn giải nén 80 MB."
+"parsers.manual_contract.office_archive_invalid" = "File không phải tài liệu Office hợp lệ."
+"parsers.manual_contract.workbook_load_failed" = "Không đọc được workbook."
+"parsers.manual_contract.sheet_too_large" = "{sheet}: vượt giới hạn 5.000 dòng / 256 cột."
+"parsers.manual_contract.duplicate_header" = "Tiêu đề cột bị trùng: {duplicates}"
+"parsers.manual_contract.sheet_unrecognized" = "{sheet}: chưa nhận diện cấu trúc bảng; chưa trích xuất sheet này."
+"parsers.manual_contract.multiple_form_types" = "Workbook chứa nhiều loại biểu mẫu; cần tách thành các file riêng."
+"parsers.manual_contract.docx_invalid" = "DOCX thiếu hoặc hỏng word/document.xml."
+
+# --- app/parsers/manual_package.py ---
+
+"parsers.manual_package.unknown_phase" = "Chưa xác định giai đoạn của bước lệnh."
+"parsers.manual_package.empty_mop" = "MOP không có bước lệnh."
+"parsers.manual_package.missing_nodes" = "Chưa có node đích cụ thể."
+"parsers.manual_package.incomplete_mop_field" = "{field}: chưa có giá trị cụ thể."
+"parsers.manual_package.guide_unrecognized" = "Chưa nhận diện cấu trúc GUIDE."
+"parsers.manual_package.empty_guide" = "GUIDE chỉ có tiêu đề, chưa có dữ liệu."
+"parsers.manual_package.parameters_not_provided" = "Không có bảng tham số đầu vào; BO cần xác minh tính áp dụng."
+"parsers.manual_package.purpose_mismatch" = "Loại tài liệu không khớp cấu trúc bảng."
+"parsers.manual_package.test_not_run" = "Chưa có kết quả thực tế; đây là kế hoạch kiểm tra."
+"parsers.manual_package.empty_table" = "Bảng không có dòng dữ liệu."
+"parsers.manual_package.no_parser_for_purpose" = "Chưa có parser cho loại tài liệu này."
+"parsers.manual_package.device_scope_review" = "Thiết bị {token} chưa khớp node MOP; cần BO xác minh tên/IP."
+"parsers.manual_package.unresolved_parameter_value" = "Tham số chưa có giá trị cụ thể."
+"parsers.manual_package.test_coverage_review" = "Chưa liên kết chính xác yêu cầu test trong GUIDE với Formtest; cần BO xác minh, chưa kết luận thiếu test."
+"parsers.manual_package.checklist_scope_review" = "{node}: chưa khớp node MOP; có thể là máy kiểm tra ngoài phạm vi tác động."
+"parsers.manual_package.unresolved_parameter_command" = "Lệnh còn tham số hoặc nội dung mẫu chưa điền."
+"parsers.manual_package.mop_node_scope_review" = "{node}: node có {count} bước lệnh nhưng không có trong danh sách node khai báo (Affected Nodes)."
+"parsers.manual_package.rollback_review" = "{count} lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở {first}); BO cần xác minh phương án chung hoặc ngoại lệ."
+
+# --- app/parsers/bo_ip_extractor.py ---
+
+"parsers.bo_ip_extractor.default_role" = "Thực hiện"
+"parsers.bo_ip_extractor.mop_excel_header" = "=== DỮ LIỆU BƯỚC THAO TÁC MOP EXCEL ==="
+"parsers.bo_ip_extractor.mop_excel_error" = "=== LỖI ĐỌC MOP EXCEL: {error} ==="
+"parsers.bo_ip_extractor.guide_table_header" = "\n--- Bảng {index} trong GUIDE ---"
+"parsers.bo_ip_extractor.guide_docx_header" = "=== NỘI DUNG HƯỚNG DẪN GUIDE DOCX ==="
+"parsers.bo_ip_extractor.guide_docx_error" = "=== LỖI ĐỌC GUIDE DOCX: {error} ==="
+"parsers.bo_ip_extractor.extraction_failed" = "Không thể trích xuất nội dung từ: {mop_path} hoặc {guide_path}"
+
+# --- app/parsers/package_llm.py ---
+
+"parsers.package_llm.no_steps" = "Không có bước lệnh kèm source_ref để gửi LLM."
+"parsers.package_llm.missing_model_name" = "Thiếu LLM_MODEL_NAME; dùng endpoint ID/hostname hiển thị trên Modal."
+"parsers.package_llm.missing_api_key" = "Thiếu LLM_API_KEY; parser rule vẫn được giữ nguyên."
+"parsers.package_llm.base_url_is_modal_com" = "LLM_BASE_URL đang trỏ tới api.modal.com, không phải URL inference của Modal; parser rule vẫn được giữ nguyên."
+"parsers.package_llm.invalid_proxy_token" = "Modal proxy token trong LLM_API_KEY chưa ở dạng token ID kèm token secret; parser rule vẫn được giữ nguyên."
+"parsers.package_llm.progress_processing" = "Đang xử lý nhóm {number}/{total}."
+"parsers.package_llm.missing_annotations" = "Chunk {chunk_no}: {missing}/{total} annotation bị thiếu hoặc không qua kiểm tra evidence."
+"parsers.package_llm.http_error" = "Modal trả HTTP {code}; chunk {chunk_no} chưa được chú giải."
+"parsers.package_llm.response_parse_error" = "Không xử lý được phản hồi LLM ở chunk {chunk_no} ({error_type})."
+"parsers.package_llm.progress_processed" = "Đã xử lý nhóm {chunk_no}; tổng {annotated}/{total} bước có chú giải hợp lệ."
+
+# --- app/compat/gnoc_source.py ---
+
+"compat.gnoc_source.source_label" = "GNOC API (dữ liệu demo)"
+
+# --- app/compat/package_import.py ---
+
+"compat.package_import.invalid_path" = "Đường dẫn không hợp lệ"
+"compat.package_import.nested_path" = "Nằm trong thư mục con; chỉ đọc tệp ở cấp thư mục CR"
+"compat.package_import.too_many_files" = "Tối đa {max_files} tệp mỗi lần nhập."
+"compat.package_import.office_lock_file" = "Tệp khoá tạm của ứng dụng văn phòng"
+"compat.package_import.unsupported_extension" = "Chỉ hỗ trợ .xlsx và .docx"
+"compat.package_import.duplicate_name" = "Trùng tên với tệp khác trong gói"
+"compat.package_import.duplicate_name_detail" = "Trùng tên tệp: {name}"
+"compat.package_import.file_too_large" = "Vượt giới hạn 8 MB"
+"compat.package_import.file_too_large_detail" = "{name} vượt giới hạn 8 MB."
+"compat.package_import.unreadable_detail" = "Không đọc được: {exc}"
+"compat.package_import.unreadable_file" = "Không đọc được {name}."
+"compat.package_import.total_too_large" = "Tổng dung lượng gói vượt 40 MB."
+"compat.package_import.missing_mop" = "Gói không có MOP: cần ít nhất một file Excel có đủ sheet Check Before Change, Execute và Check After Change."
+"compat.package_import.invalid_code" = "Số CR chỉ gồm chữ, số và dấu gạch dưới (tối đa 40 ký tự)."
+
+# --- app/compat/bo_parser.py ---
+
+"compat.bo_parser.missing_required_sheets" = "MOP phải có Check Before Change, Execute và Check After Change."
+"compat.bo_parser.template_too_large" = "Mẫu quá lớn: tối đa 5.000 dòng và 60 cột mỗi sheet."
+"compat.bo_parser.task_name_unspecified" = "Chưa xác định đầu việc"
+"compat.bo_parser.task_name_before_checks" = "Check trước"
+"compat.bo_parser.task_name_after_checks" = "Check sau"
+"compat.bo_parser.finding_whole_package" = "Toàn hồ sơ"
+"compat.bo_parser.finding_incomplete_step_title" = "Bước còn dữ liệu chưa điền hoặc chưa xác định"
+"compat.bo_parser.finding_action_prefix_missing_title" = "Mô tả hành động chưa có tiền tố bắt buộc"
+"compat.bo_parser.finding_action_prefix_missing_detail" = "Bổ sung Healthcheck, Precheck, Aftercheck, Change hoặc Rollback (hoặc cụm tiếng Việt quy định) ở đầu mô tả hành động."
+"compat.bo_parser.finding_action_prefix_unrecognized_title" = "Mô tả hành động không theo tiền tố chuẩn"
+"compat.bo_parser.finding_action_prefix_unrecognized_detail" = "Mô tả có nội dung nhưng không bắt đầu bằng Check trước, Precheck, Tác động, Change, Check sau, Aftercheck hoặc Rollback. Parser giữ trạng thái không xác định."
+"compat.bo_parser.finding_action_rule_inferred_title" = "Phân loại bằng rule do thiếu mô tả hành động"
+"compat.bo_parser.finding_action_rule_inferred_detail" = "Kết quả suy ra từ sheet, cột rollback hoặc vị trí lệnh trước/sau lệnh ghi; cần chuẩn hoá mô tả ở phiên bản MOP kế tiếp."
+"compat.bo_parser.finding_action_phase_conflict_title" = "Tiền tố mô tả không khớp vùng kịch bản"
+"compat.bo_parser.finding_action_phase_conflict_detail" = "Mô tả được phân loại {action_class} nhưng nằm ở vùng {source_phase}. Cần kiểm tra lại MOP."
+"compat.bo_parser.finding_write_in_check_title" = "Lệnh ghi nằm trong bước kiểm tra"
+"compat.bo_parser.finding_write_in_check_detail" = "Lệnh này bị chặn khỏi bộ giả lập kiểm tra: {command}"
+"compat.bo_parser.finding_unresolved_parameter_title" = "Tham số chưa được thay thế"
+"compat.bo_parser.finding_unresolved_parameter_detail" = "{expected} — cần giá trị cụ thể trước khi đánh giá."
+"compat.bo_parser.finding_runtime_variable_title" = "Biến VIPA lấy giá trị lúc chạy"
+"compat.bo_parser.finding_runtime_variable_detail" = "{expected} — xác nhận biến được gán ở bước trước khi so sánh."
+"compat.bo_parser.finding_ambiguous_expected_title" = "Ngưỡng chưa có tên chỉ số hoặc đơn vị"
+"compat.bo_parser.finding_ambiguous_expected_detail" = "Điều kiện '{expected}' chưa đủ để tự động kết luận."
+"compat.bo_parser.finding_missing_node_title" = "Chưa xác định node của lệnh"
+"compat.bo_parser.finding_missing_node_detail" = "Không đưa lệnh vào danh sách kiểm tra cho đến khi xác định node."
+"compat.bo_parser.finding_next_hop_mismatch_title" = "Next-hop cấu hình và kết quả mong muốn khác nhau"
+"compat.bo_parser.finding_next_hop_mismatch_detail" = "{prior_source} dùng {prior_value}; {expected_source} yêu cầu {expected_hop}. Cần đối chiếu LLD; chưa kết luận giá trị nào đúng."
+"compat.bo_parser.finding_missing_precheck_title" = "Node chưa có lệnh ở sheet check trước"
+"compat.bo_parser.finding_missing_precheck_detail" = "{node} — xem thêm các bước kiểm tra trong Execute và bổ sung phạm vi nếu cần."
+
+# --- app/compat/bo_providers.py ---
+
+"compat.bo_providers.scenario_normal" = "Bình thường"
+"compat.bo_providers.scenario_warning" = "Có bất thường"
+"compat.bo_providers.scenario_offline" = "Mất kết nối"
+"compat.bo_providers.alarm_cpu_high" = "CPU cao: 92% (giả lập)"
+"compat.bo_providers.alarm_uplink_backup_down" = "Uplink dự phòng down (giả lập)"
+"compat.bo_providers.reason_no_simulator" = "Lệnh chưa có bộ giả lập hoặc điều kiện chưa được hỗ trợ."
+"compat.bo_providers.reason_write_blocked" = "Lệnh ghi cấu hình bị chặn."
+"compat.bo_providers.reason_manual_review" = "Bước thủ công / thiết lập phiên, không giả lập thực thi."
+"compat.bo_providers.reason_not_permitted" = "Ngoài danh mục lệnh mô phỏng hoặc chưa xác định node."
+"compat.bo_providers.reason_offline_timeout" = "VIPA giả lập timeout; không có bằng chứng, không trả PASS."
+"compat.bo_providers.mock_resource_output" = "[MOCK OUTPUT — KHÔNG LẤY TỪ THIẾT BỊ]\nCPU usage: {cpu}%\nMemory usage: {memory}%"
+"compat.bo_providers.mock_running_config" = "[MOCK OUTPUT]\nhostname {node}\n! cấu hình minh họa, không phải cấu hình thực"
+"compat.bo_providers.metric_reason" = "{metric} giả lập {value}% so với {operator} {limit:g}%."
+"compat.bo_providers.reason_not_null_pass" = "Output giả lập không rỗng; chưa xác nhận tính đúng của cấu hình."
+"compat.bo_providers.reason_evaluator_unclear" = "Có output giả lập nhưng điều kiện chưa đủ rõ hoặc chưa có evaluator tương ứng."
+"compat.bo_providers.invalid_scenario" = "Tình huống giả lập không hợp lệ."
+"compat.bo_providers.simulation_message" = "Kết quả mô phỏng phục vụ thử nghiệm. CAB cần xem xét; không phê duyệt GNOC."
+
+# --- app/compat/bo_review_store.py ---
+
+"compat.bo_review_store.invalid_revision" = "Revision không hợp lệ."
+"compat.bo_review_store.missing_actor" = "Nhập tên người rà soát (khai báo tại máy)."
+"compat.bo_review_store.invalid_reason_length" = "Lý do cần từ 3 đến 2000 ký tự."
+"compat.bo_review_store.conflict_reload" = "Đã có người cập nhật. Tải lại bản rà soát."
+"compat.bo_review_store.evidence_required" = "Bằng chứng phải là danh sách tham chiếu không rỗng."
+"compat.bo_review_store.field_confirm_requires_evidence" = "Xác nhận trường cần giá trị và bằng chứng."
+"compat.bo_review_store.step_not_found" = "Không tìm thấy bước nguồn."
+"compat.bo_review_store.step_fields_locked" = "Không cho sửa lệnh hoặc nguồn gốc."
+"compat.bo_review_store.invalid_step_value" = "Giá trị sửa không hợp lệ."
+"compat.bo_review_store.invalid_phase" = "Phase không hợp lệ."
+"compat.bo_review_store.topology_requires_version_source" = "Topology cần version và nguồn."
+"compat.bo_review_store.invalid_effect_step" = "Bước tác động không hợp lệ."
+"compat.bo_review_store.effect_requires_evidence" = "Loại tác động cần bằng chứng xác nhận."
+"compat.bo_review_store.advisory_version_mismatch" = "Gợi ý thuộc phiên bản hồ sơ khác."
+"compat.bo_review_store.annotation_not_found" = "Không tìm thấy gợi ý LLM."
+"compat.bo_review_store.invalid_review_kind" = "Thao tác review không hợp lệ."
+
+# --- app/compat/bo_bundles.py ---
+
+"compat.bo_bundles.ocr_image_chunk" = "[Ảnh {index}]\n{text}"
+"compat.bo_bundles.merged_mop_label" = "{count} kịch bản MOP"
+"compat.bo_bundles.invalid_folder_name" = "Tên thư mục CR không hợp lệ."
+"compat.bo_bundles.folder_missing_office_docs" = "Thư mục CR chưa có tài liệu Office."
+"compat.bo_bundles.file_out_of_scope_or_too_large" = "File ngoài phạm vi hoặc vượt giới hạn 8 MB."
+"compat.bo_bundles.guide_same_folder_notice" = "Guide thuộc cùng thư mục CR; tham số và nội dung hướng dẫn cần BO xác minh."
+"compat.bo_bundles.mop_not_found" = "Không tìm thấy MOP có đủ sheet Check Before Change, Execute và Check After Change."
+"compat.bo_bundles.status_unverified" = "Chưa xác minh"
+"compat.bo_bundles.note_no_matching_screenshot" = "Chưa có bản trích xuất ảnh GNOC khớp hash tài liệu. Cần xác minh thông tin; không tái sử dụng giá trị cũ."
+"compat.bo_bundles.default_source_cr_record" = "Hồ sơ CR"
+"compat.bo_bundles.finding_guide_content_review_title" = "Nội dung GUIDE cần xác minh"
+"compat.bo_bundles.finding_crosscheck_review_title" = "Đối soát hồ sơ cần xác minh"
+"compat.bo_bundles.finding_source_limitation_title" = "Thông tin nguồn cần xác minh"
+"compat.bo_bundles.default_source_gnoc_document" = "Tài liệu GNOC"
+"compat.bo_bundles.finding_missing_guide_title" = "Thiếu guide"
+"compat.bo_bundles.finding_missing_guide_detail" = "Chưa có guide trong thư mục CR."
+"compat.bo_bundles.finding_missing_test_title" = "Thiếu file test"
+"compat.bo_bundles.finding_missing_test_detail" = "Chưa có file test trong thư mục CR."
+"compat.bo_bundles.finding_test_schema_unknown_title" = "Chưa đọc được một sheet test"
+"compat.bo_bundles.finding_test_incomplete_title" = "Testcase thiếu thông tin"
+"compat.bo_bundles.finding_test_not_run_title" = "Chưa có kết quả test thực tế"
+"compat.bo_bundles.finding_test_not_run_detail" = "{not_run}/{total} testcase để trống kết quả. Đây là kế hoạch test; chưa chứng minh dịch vụ đã đạt."
+"compat.bo_bundles.where_gnoc_node_list" = "danh sách node tác động trên GNOC"
+"compat.bo_bundles.where_gnoc_screenshot" = "ảnh node của GNOC"
+"compat.bo_bundles.finding_gnoc_node_not_in_mop_title" = "Node trên GNOC chưa có trong MOP"
+"compat.bo_bundles.finding_gnoc_node_not_in_mop_detail" = "{name} ({ip}) có trong {where} nhưng không có trong danh sách node MOP. Cần xác minh phạm vi."
+"compat.bo_bundles.source_gnoc_node_impact" = "GNOC · Node tác động"
+"compat.bo_bundles.source_gnoc_image3_node" = "Ảnh 3 · Node mạng tác động"
+
+# --- app/capabilities/impact_map.py ---
+
+"capabilities.impact_map.site_unknown" = "Khác"
+"capabilities.impact_map.error_no_dcim" = "Chưa có nguồn DCIM."
+"capabilities.impact_map.error_device_exists" = "{device} đã có trên DCIM."
+"capabilities.impact_map.error_device_missing" = "Không có thiết bị {device} trên DCIM."
+"capabilities.impact_map.reason_uplink_down" = "mất kết nối uplink (mô phỏng)"
+"capabilities.impact_map.error_action_unsupported" = "Hành động không hỗ trợ: {action}"
+"capabilities.impact_map.demo_device_site" = "Trạm Phạm Văn Nghị"
+"capabilities.impact_map.demo_device_region" = "Thành phố Hà Nội"
+
+# --- app/capabilities/registry.py ---
+
+"capabilities.registry.error_no_dcim_inventory" = "Chưa có nguồn inventory DCIM/NIMS."
+"capabilities.registry.cite_as_overview" = "[AutoCAB]"
+"capabilities.registry.cite_as_blast" = "[DCIM]"
+"capabilities.registry.cite_as_review" = "[AutoCAB] hoặc ô nguồn trong refs"
+"capabilities.registry.cite_as_search" = "ref của từng đoạn"
+"capabilities.registry.cite_as_steps" = "ref của từng bước, ví dụ [Execute!E42]"
+"capabilities.registry.error_unit_not_found" = "Không có đầu việc với số thứ tự này; xem danh sách trong get_cr_overview."
+"capabilities.registry.error_tool_not_found" = "Không có công cụ {name}."
+"capabilities.registry.title_overview" = "Tổng quan CR"
+"capabilities.registry.description_overview" = "Tổng quan CR: thông tin GNOC, số kịch bản/đầu việc/bước, danh sách đầu việc, kết quả 10 nhóm tiêu chí QĐ 1703 và đối chiếu GNOC–MOP–Guide."
+"capabilities.registry.title_blast" = "Ảnh hưởng mạng"
+"capabilities.registry.description_blast" = "Ảnh hưởng trên tô-pô DCIM/NIMS: node tác động, loại tác động suy ra từ lệnh, dịch vụ/khách hàng bị ảnh hưởng, cặp dự phòng, SPOF và CR trùng lịch."
+"capabilities.registry.title_review" = "Rà soát kịch bản"
+"capabilities.registry.description_review" = "Kết quả rà soát từng đầu việc của MOP (kiểm tra bằng code và nhận định AI nếu đã chạy)."
+"capabilities.registry.param_unit_number_description" = "Số thứ tự đầu việc; bỏ trống để lấy tất cả"
+"capabilities.registry.title_search" = "Tìm trong hồ sơ & QĐ 1703"
+"capabilities.registry.description_search" = "Tìm đoạn văn liên quan trong hồ sơ CR (GNOC, MOP, Guide) và QĐ 1703; mỗi đoạn có mã nguồn để trích dẫn."
+"capabilities.registry.title_steps" = "Bước MOP của đầu việc"
+"capabilities.registry.description_steps" = "Các bước (lệnh, kết quả mong đợi, ô nguồn) của một đầu việc, lọc theo pha hoặc node."
+
+# --- app/capabilities/scenario_review.py ---
+
+"capabilities.scenario_review.finding_missing_precheck" = "{count} node có lệnh thay đổi nhưng không có bước kiểm tra trước: {nodes}."
+"capabilities.scenario_review.finding_missing_postcheck" = "{count} node có lệnh thay đổi nhưng không có bước kiểm tra sau: {nodes}."
+"capabilities.scenario_review.finding_missing_rollback" = "Đầu việc có {count} lệnh thay đổi nhưng không có bước rollback."
+"capabilities.scenario_review.finding_rollback_short" = "Rollback chỉ có {rollback_count} lệnh cho {config_count} lệnh cấu hình; có thể chưa đảo ngược đủ thay đổi."
+"capabilities.scenario_review.finding_no_change_command" = "Đầu việc chỉ có lệnh kiểm tra, không có lệnh thay đổi."
+"capabilities.scenario_review.finding_placeholder" = "{count} lệnh còn tham số mẫu chưa thay, ví dụ \"{example}\"."
+"capabilities.scenario_review.finding_risky_command" = "{count} lệnh reload/xoá ({example}…); cần cửa sổ tác động và dự phòng rõ ràng."
+"capabilities.scenario_review.finding_vendor_syntax_mismatch" = "{count} lệnh trên {node} ({vendor} theo DCIM) có cú pháp {family}, ví dụ \"{example}\"."
+"capabilities.scenario_review.finding_unclassified_commands" = "{count} lệnh chưa phân loại được bằng luật; cần kỹ sư hoặc AI xem."
+"capabilities.scenario_review.mop_finding_count_prefix" = "{count} bước: "
+"capabilities.scenario_review.mop_finding_example_suffix" = " — ví dụ {detail}"
+"capabilities.scenario_review.vendor_unknown" = "chưa rõ"
+"capabilities.scenario_review.retry_json_only_suffix" = "\n(Chỉ trả về JSON hợp lệ.)"
+"capabilities.scenario_review.llm_call_failed" = "Không gọi được LLM ({error_type})."
+"capabilities.scenario_review.unit_review_start_log" = "AI rà soát {count} đầu việc (đầu việc đã có kết quả cho cùng nội dung thì dùng lại)."
+
+# --- app/capabilities/overview.py ---
+
+"capabilities.overview.label_time_sequence" = "Tiến trình thời gian T0–T3"
+"capabilities.overview.label_daytime" = "Giới hạn tác động ban ngày"
+"capabilities.overview.label_domain_window" = "Khung giờ theo mảng"
+"capabilities.overview.label_billing" = "Ngày chặn cắt cước"
+"capabilities.overview.label_concurrency" = "Tỷ lệ tác động đồng thời"
+"capabilities.overview.label_ha" = "Cặp dự phòng Active/Standby"
+"capabilities.overview.label_pilot" = "Thử nghiệm lần đầu & quy mô"
+"capabilities.overview.label_rollback" = "SLA rollback"
+"capabilities.overview.label_safeguards" = "Kiểm soát cốt lõi (Mục 9–13)"
+"capabilities.overview.label_ocs_checklist" = "Checklist OCS Mục 6.1"
+"capabilities.overview.status_pass" = "Đạt"
+"capabilities.overview.status_fail" = "Vi phạm"
+"capabilities.overview.status_not_evaluable" = "Cần BO trả lời"
+"capabilities.overview.status_not_applicable" = "Không áp dụng"
+"capabilities.overview.qd1703_source" = "QĐ 1703 (bộ luật CAB đã số hoá)"
+"capabilities.overview.cross_check_gnoc_node_not_in_mop" = "{count} node khai báo trên GNOC nhưng không có trong MOP: {nodes}."
+"capabilities.overview.cross_check_mop_node_not_in_gnoc" = "{count} node trong MOP chưa khai báo trên GNOC: {nodes}."
+"capabilities.overview.cross_check_nodes_consistent" = "Danh sách {count} node trên GNOC khớp MOP."
+"capabilities.overview.cross_check_missing_attachment_prefix" = "Hồ sơ thiếu: "
+"capabilities.overview.cross_check_attachments_complete" = "Đủ MOP, Guide và file test."
+"capabilities.overview.cross_check_guide_task_count" = "Guide liệt kê {n_guide} bước, MOP có {tasks} đầu việc; kiểm tra hai tài liệu có cùng phạm vi."
+"capabilities.overview.cross_check_no_tasks" = "MOP không chia đầu việc; rà soát kịch bản đang nhóm các bước theo node."
+
+# --- app/capabilities/blast_radius.py ---
+
+"capabilities.blast_radius.effect_label_node_unavailable" = "Node mất dịch vụ (reload/xoá)"
+"capabilities.blast_radius.effect_label_service_degradation" = "Có thể gián đoạn (shutdown/clear)"
+"capabilities.blast_radius.effect_label_config_change" = "Thay đổi cấu hình"
+"capabilities.blast_radius.effect_label_observability_only" = "Chỉ đọc"
+"capabilities.blast_radius.impact_label_node_unavailable" = "Gián đoạn"
+"capabilities.blast_radius.impact_label_service_degradation" = "Có thể gián đoạn"
+"capabilities.blast_radius.impact_label_config_change" = "Rủi ro nếu cấu hình sai"
+"capabilities.blast_radius.warning_spof_disruptive" = "{node} không có node dự phòng mà bị tác động \"{effect_label}\"; mọi dịch vụ phía sau chịu ảnh hưởng trực tiếp."
+"capabilities.blast_radius.warning_peer_down" = "Node dự phòng {peers} của {asset_id} đang DOWN theo NMS; tác động \"{effect_label}\" trên {node} không còn đường dự phòng."
+"capabilities.blast_radius.warning_ha_both_disrupted" = "Cả {count} node của cặp dự phòng \"{name}\" bị tác động gây gián đoạn trong cùng CR: không còn đường dự phòng khi tác động."
+"capabilities.blast_radius.warning_ha_both_configured_more_suffix" = " và {count} cặp khác"
+"capabilities.blast_radius.warning_ha_both_configured" = "Đổi cấu hình cả 2 node của {count} cặp dự phòng trong cùng CR ({names}); nên làm tuần tự từng node và kiểm tra trước khi làm node còn lại."
+"capabilities.blast_radius.name_mismatch_pair" = "{node} → {asset_id}"
+"capabilities.blast_radius.warning_name_mismatch_more_suffix" = "; và {count} node khác"
+"capabilities.blast_radius.warning_name_mismatch" = "{count} node trong MOP có tên khác DCIM, chỉ khớp được theo IP ({pairs}); cần sửa tên trong MOP để tránh tác động nhầm node."
+"capabilities.blast_radius.warning_node_not_in_inventory" = "Không xác định được node \"{node}\" trên DCIM/NIMS"
+"capabilities.blast_radius.warning_node_not_in_inventory_candidates_suffix" = " (trùng IP với {candidates})"
+"capabilities.blast_radius.warning_node_not_in_inventory_tail" = "; chưa đánh giá được ảnh hưởng của node này."
+"capabilities.blast_radius.warning_critical_service" = "Dịch vụ \"{name}\" (mức quan trọng {criticality}, {customers} khách hàng) {impact}."
+"capabilities.blast_radius.warning_unverified_dependency" = "{count} liên kết phụ thuộc chưa được NIMS xác minh; ảnh hưởng phía sau các liên kết này chưa đánh giá."
+"capabilities.blast_radius.warning_large_scope" = "CR tác động {count} node trong một lần; cân nhắc chia đợt."
+"capabilities.blast_radius.warning_schedule_conflict" = "Trùng khung giờ với {cr_id} ({start}–{end}) và cùng ảnh hưởng: {names}."
+
+# --- app/connectors/schedule.py ---
+
+"connectors.schedule.scope_label" = "CR trên GNOC (dữ liệu demo)"
+
+# --- app/connectors/dcim_live.py ---
+
+"connectors.dcim_live.event_device_added" = "DCIM: thêm {name} tại {site}"
+"connectors.dcim_live.event_reset" = "Khôi phục tô-pô gốc từ DCIM"
+
+# --- app/connectors/vipa.py ---
+
+"connectors.vipa.simulated_mark" = "[MÔ PHỎNG – VIPA demo, không phải dữ liệu thiết bị thật]"
+"connectors.vipa.tool_node_info_description" = "Thông tin node trên VIPA/DCIM: hãng, vai trò, IP quản lý, site, cặp dự phòng, trạng thái kết nối VIPA."
+"connectors.vipa.tool_node_info_node_description" = "Tên node, ví dụ PDL9103DCS01"
+"connectors.vipa.tool_run_show_description" = "Chạy MỘT lệnh đọc (show/display/get/ping) trên node qua VIPA và trả kết quả. Lệnh thay đổi cấu hình bị từ chối."
+"connectors.vipa.tool_run_show_command_description" = "Lệnh đọc, ví dụ 'show ip route summary'"
+"connectors.vipa.tool_running_config_description" = "Cấu hình đang chạy của node (có thể lọc theo từ khoá, ví dụ 'route' hoặc 'vlan')."
+"connectors.vipa.tool_last_backup_description" = "Thời điểm và kích thước bản backup cấu hình gần nhất của node trên VIPA."
+"connectors.vipa.error_tool_not_found" = "Công cụ {name} không tồn tại."
+"connectors.vipa.error_node_not_managed" = "VIPA không quản lý node \"{node}\" (không có trên DCIM/NIMS)."
+"connectors.vipa.no_lines_for_section" = "! không có dòng nào chứa '{section}'"
+"connectors.vipa.error_not_read_only" = "VIPA demo chỉ cho phép một lệnh đọc (show/display/get/ping/traceroute); lệnh thay đổi cấu hình bị từ chối."
+"connectors.vipa.show_not_simulated" = "% Lệnh đọc hợp lệ nhưng VIPA demo chưa có dữ liệu mô phỏng cho \"{command}\"."
+
+# --- app/impact/bo_adapter.py ---
+
+"impact.bo_adapter.reason_steps_unmapped" = "{count} bước chưa ánh xạ được sang hành động tác động chuẩn."
+"impact.bo_adapter.reason_step_dependency_unknown" = "Bước {uid}: chưa xác định được phụ thuộc cho node {node}"
+"impact.bo_adapter.reason_no_graph_or_topology" = "Chưa kết nối Neo4j và chưa cung cấp inventory offline có nguồn."
+"impact.bo_adapter.reason_steps_syntax_unmapped" = "{count} bước thay đổi có cú pháp không thuộc danh mục hành động chuẩn."
+
+# --- app/impact/contingency.py ---
+
+"impact.contingency.scenario_description" = "Thi công '{cr_id}' gặp sự cố kép ngẫu nhiên: {description}"
+"impact.contingency.fragility_details" = "Trong lúc bảo dưỡng {target_id}, nếu xảy ra sự cố ngẫu nhiên trên {candidate_id}, toàn bộ dự phòng bị triệt tiêu, gây mất dịch vụ diện rộng ({impacted_services})."
+"impact.contingency.fragility_no_services" = "Toàn bộ"
+"impact.contingency.mitigation_preflight_gate" = "Yêu cầu đo kiểm suy hao quang & CRC của đường truyền dự phòng còn lại trước khi bắt đầu (Pre-flight Gate)."
+"impact.contingency.mitigation_drain_evacuate" = "Khuyến nghị chuyển dịch vụ (Drain/Evacuate) sang các cụm độc lập trước khi can thiệp phần cứng."
+"impact.contingency.mitigation_standby_engineer" = "Bố trí kỹ sư ứng cứu trực tại chỗ trong suốt khung giờ thi công để can thiệp trong vòng 3 phút nếu có sự cố kép."
+"impact.contingency.mitigation_robust" = "Hệ thống có độ dư thừa cao (N-1 Robust), có khả năng chịu thêm 1 sự cố ngẫu nhiên mà không sập dịch vụ."
+"impact.contingency.storage_port_description" = "Cổng quang lưu trữ đối ứng Fabric {fabric} ({name}) bị đứt cáp ngẫu nhiên"
+"impact.contingency.host_description" = "Máy chủ cụm Quorum đối ứng {name} bị sập nguồn ngẫu nhiên"
+
+# --- app/impact/graph_rag.py ---
+
+"impact.graph_rag.path_template" = "{target1} ──({type1})──> {source} ──({type2})──> {target2}"
+"impact.graph_rag.answer_concurrent_cr" = "🔍 [GraphRAG - Phân Tích Xung Đột Đồng Thời]:\n• Bằng chứng Đồ thị: CR-001 bảo dưỡng máy chủ `compute-17` (chạy instance 1 của Payment), CR-002 bảo dưỡng máy chủ `compute-22` (chạy instance 2 của Payment).\n• Đường lan truyền Topo: (compute-17)<-[:RUNS_ON]-(payment-vm-01)-[:SERVES]->(service:Payment), (compute-22)<-[:RUNS_ON]-(payment-vm-02)-[:SERVES]->(service:Payment).\n• Tính toán Xác định (Deterministic Logic): Cụm Payment vận hành theo cơ chế Quorum 3 node (yêu cầu tối thiểu 2/3 node sống). Nếu duyệt 2 CR này chạy đồng thời trong khung giờ 01:15 - 01:30, cụm chỉ còn 1/3 replica sống sót → 🚨 VỠ QUORUM! Toàn bộ dịch vụ Payment & Billing sẽ sập hoàn toàn (Outage).\n• Khuyến nghị GraphRAG: Kích hoạt thuật toán Auto-Staggering, giãn cách lịch thi công +15 phút đệm hồi phục."
+"impact.graph_rag.answer_san_multipath" = "🔍 [GraphRAG - Phân Tích Lan Truyền SAN Storage Multipath]:\n• Bằng chứng Đồ thị: Tủ đĩa OceanStor kết nối với cụm máy chủ qua 2 Fabric quang độc lập:\n  - Fabric A: Cổng `storage-port:oceanstor-ctl-a-fc0`\n  - Fabric B: Cổng `storage-port:oceanstor-ctl-b-fc0`\n• Kịch bản đơn lẻ (Fabric A): Nếu chỉ tắt Fabric A để thay SFP, hệ thống DM-Multipath trên Host sẽ tự động chuyển toàn bộ luồng I/O sang Fabric B. Trạng thái hạ tầng là `DEGRADED` nhưng dịch vụ vẫn AN TOÀN, không gián đoạn.\n• Kịch bản sự cố kép (N-1 Fragility): Nếu trong lúc thay SFP Fabric A mà Fabric B bị đứt cáp ngầm hoặc suy hao quang (< -15 dBm), toàn bộ I/O ổ đĩa bị khóa (Read-Only filesystem), toàn bộ máy chủ và máy ảo sẽ sập ngay lập tức.\n• Khuyến nghị GraphRAG: Bắt buộc kỹ sư thực hiện Pre-flight Telemetry Gate (đo công suất Rx cổng Fabric B) trước khi rút cáp Fabric A."
+"impact.graph_rag.answer_payment_topology" = "🔍 [GraphRAG - Truy Vấn Cấu Trúc Dịch Vụ Payment]:\n• Căn cứ Tri thức Đồ thị: Dịch vụ `service:payment` phụ thuộc vào các thành phần sau:\n  - Database: `database:payment-db` và `database:payment-db2`\n  - Cache: `cache:redis-payment`\n  - Máy chủ vật lý phân tán: `host:compute-17`, `host:compute-22`, `host:compute-35`\n• Cơ chế bảo vệ: Kiến trúc Active-Active phân tán qua 3 Availability Domain. Bất kỳ tác động nào làm giảm dưới 2 máy chủ sống đều kích hoạt cảnh báo đỏ mức độ nghiêm trọng."
+"impact.graph_rag.no_entities_label" = "Toàn bộ hạ tầng Neo4j"
+"impact.graph_rag.answer_default" = "🔍 [GraphRAG - Truy Vấn Tri Thức Đồ Thị Hạ Tầng]:\n• Các thực thể trích xuất được từ câu hỏi: {nodes_summary}.\n• Số lượng liên kết phụ thuộc (Evidence Triples) trích xuất: {triples_count} quan hệ.\n• Phân tích dựa trên Knowledge Graph: Mọi thay đổi đều được kiểm chứng qua đồ thị lan truyền BFS đa tầng, đảm bảo không phát sinh ảo giác (Zero Hallucination) và đối soát trực tiếp với dữ liệu NetBox 3.1.7."
+
+# --- app/impact/telemetry_gate.py ---
+
+"impact.telemetry_gate.reason_telemetry_missing" = "Không nhận được dữ liệu đo kiểm quang của cổng dự phòng đối ứng: '{port_id}'."
+"impact.telemetry_gate.detail_telemetry_missing" = "Thiếu dữ liệu telemetry cổng dự phòng, không thể đảm bảo an toàn failover."
+"impact.telemetry_gate.reason_link_down" = "Cổng dự phòng '{port_id}' đang ở trạng thái {link_state} (không phải UP). Nếu tắt cổng mục tiêu, hệ thống sẽ mất hoàn toàn kết nối lưu trữ!"
+"impact.telemetry_gate.detail_link_state" = "Trạng thái link: {link_state}"
+"impact.telemetry_gate.reason_optical_attenuation" = "Công suất thu quang Rx của cổng dự phòng '{port_id}' quá yếu: {rx_power:.1f} dBm (ngưỡng an toàn tối thiểu: {min_threshold} dBm). Nguy cơ rớt gói tin và treo I/O khi gánh toàn bộ tải failover."
+"impact.telemetry_gate.reason_optical_saturation" = "Công suất thu quang Rx của cổng dự phòng '{port_id}' bị bão hòa (quá mạnh): {rx_power:.1f} dBm (ngưỡng tối đa: {max_threshold} dBm)."
+"impact.telemetry_gate.reason_crc_errors" = "Cổng dự phòng '{port_id}' đang tăng lỗi CRC ({crc_errors} lỗi/chu kỳ). Đường truyền đang suy thoái vật lý, không đủ điều kiện chịu tải."
+"impact.telemetry_gate.reason_gate_passed" = "Tất cả các chỉ số suy hao quang và đường truyền dự phòng đều đạt chuẩn an toàn tuyệt đối. Cho phép thi công."
+
+# --- app/impact/conflict_detector.py ---
+
+"impact.conflict_detector.title_service_quorum" = "Xung đột Quorum dịch vụ {services}"
+"impact.conflict_detector.title_storage_redundancy" = "Xung đột Redundancy Tủ Đĩa SAN (Fabric A & B)"
+"impact.conflict_detector.title_resource_conflict" = "Xung đột tài nguyên hạ tầng ({count} CRs)"
+"impact.conflict_detector.reason_target_collision" = "Cùng tác động vào một tài nguyên mục tiêu"
+"impact.conflict_detector.reason_service_quorum" = "Cùng làm giảm replica của dịch vụ: {services}"
+"impact.conflict_detector.reason_storage_fabric" = "Cùng ảnh hưởng các đường truyền lưu trữ (Fabric A & B) của cùng máy chủ"
+"impact.conflict_detector.reason_shared_host" = "Cùng nằm trên máy chủ vật lý {host}"
+"impact.conflict_detector.reason_shared_rack" = "Cùng nằm trong Rack / Failure domain {rack}"
+
+# --- app/advisor/models.py ---
+
+"advisor.models.disclaimer_message" = "Kết quả hỗ trợ thẩm định; không phải quyết định phê duyệt CAB."
+
+# --- app/advisor/store.py ---
+
+"advisor.store.job_completed_message" = "Đã lưu kết quả đánh giá; chờ BO xem xét."
+"advisor.store.blocked_message" = "Tác vụ thất bại trước khi thực hiện bước này."
+
+# --- app/advisor/llm.py ---
+
+"advisor.llm.not_configured_reason" = "Chưa cấu hình LLM để diễn giải bản tổng hợp."
+"advisor.llm.no_valid_evidence_reason" = "Phản hồi tổng hợp không có dẫn chứng hợp lệ."
+"advisor.llm.interpret_failed_reason" = "Không tạo được diễn giải LLM ({error_type}); giữ nguyên kết quả quy tắc."
+
+# --- app/advisor/coordination.py ---
+
+"advisor.coordination.no_schedule_reason" = "Chưa cung cấp lịch và CR liên quan có nguồn."
+"advisor.coordination.cr_not_in_schedule_reason" = "Lịch chưa có CR đang đánh giá."
+"advisor.coordination.coverage_incomplete_reason" = "Nguồn lịch chưa xác nhận bao phủ đầy đủ phạm vi."
+"advisor.coordination.limitation_evidence_bound" = "Đối chiếu phụ thuộc có bằng chứng; chồng chéo là nguy cơ cần BO rà soát, không khẳng định gián đoạn."
+"advisor.coordination.limitation_no_topology" = "Chưa có topology để đối chiếu phụ thuộc dịch vụ."
+"advisor.coordination.limitation_topology_coverage_incomplete" = "Chưa xác nhận đầy đủ phạm vi quan hệ topology."
+
+# --- app/advisor/worker.py ---
+
+"advisor.worker.job_started_message" = "Bắt đầu lần xử lý {attempts}."
+"advisor.worker.result_saving_message" = "Đang lưu kết quả đánh giá."
+"advisor.worker.error_processing_message" = "Lỗi xử lý: {error_type}."
+"advisor.worker.retry_suffix" = " Tác vụ sẽ được thử lại."
+"advisor.worker.exhausted_suffix" = " Đã hết số lần thử."
+
+# --- app/advisor/policy.py ---
+
+"advisor.policy.doc_not_found_reason" = "Không tìm thấy tài liệu quy định có nguồn."
+"advisor.policy.candidate_basis_reason" = "Điều khoản truy xuất là căn cứ ứng viên; BO cần xác nhận phạm vi áp dụng."
+"advisor.policy.coverage_note" = "Một tài liệu QĐ 1703 trong repository; chưa bao phủ các quy chuẩn/LLD khác."
+
+# --- app/advisor/review_analysis.py ---
+
+"advisor.review_analysis.title_explicit_no_rollback" = "Ghi rõ không có rollback cho bước này"
+"advisor.review_analysis.detail_explicit_no_rollback" = "Ô rollback ghi \"{command}\"; xác nhận bước tương ứng không làm thay đổi trạng thái."
+"advisor.review_analysis.title_save_config_in_check" = "Lưu cấu hình trong bước kiểm tra"
+"advisor.review_analysis.detail_save_config_in_check" = " · Lưu running-config ra startup (sao lưu) là thao tác chuẩn trước/sau tác động; không làm đổi cấu hình đang chạy."
+"advisor.review_analysis.detail_end_after_write" = " · Có thao tác cấu hình trước end; cần kiểm tra khả năng áp dụng cấu hình theo vendor."
+"advisor.review_analysis.title_context_switch_in_check" = "Lệnh chuyển ngữ cảnh trong bước kiểm tra"
+"advisor.review_analysis.detail_context_switch_in_check" = " · Chưa đủ bằng chứng vendor/ngữ cảnh để kết luận ghi cấu hình; vẫn không cho phép chạy trong bộ kiểm tra."
+
+# --- app/advisor/progress.py ---
+
+"advisor.progress.step_intake" = "Kiểm tra hồ sơ"
+"advisor.progress.step_policy" = "Quy định áp dụng"
+"advisor.progress.step_cab_rules" = "Đánh giá tuân thủ"
+"advisor.progress.step_mop" = "Kiểm tra MOP"
+"advisor.progress.step_impact" = "Phân tích ảnh hưởng"
+"advisor.progress.step_coordination" = "Kiểm tra phối hợp"
+"advisor.progress.step_ai_review" = "Đánh giá AI"
+"advisor.progress.step_summary" = "Tổng hợp đánh giá"
+"advisor.progress.checkpoint_restored_message" = "Khôi phục kết quả đã lưu của bước này."
+
+# --- app/advisor/check_before_eval.py ---
+
+"advisor.check_before_eval.expected_missing_reason" = "MOP chưa khai báo kết quả mong muốn cụ thể."
+"advisor.check_before_eval.no_capture_reason" = "Chưa có capture thật từ {node} cho lệnh này; không thể kết luận."
+"advisor.check_before_eval.metric_pass_reason" = "{metric_name} thực tế {val:g}% đạt điều kiện mong muốn {op} {limit:g}%."
+"advisor.check_before_eval.metric_fail_reason" = "{metric_name} thực tế {val:g}% vượt ngưỡng mong muốn {op} {limit:g}%."
+"advisor.check_before_eval.port_down_reason" = "Cổng trên {node} đang ở trạng thái DOWN, không đạt kỳ vọng UP/UP."
+"advisor.check_before_eval.port_up_reason" = "Cổng trên {node} hoạt động bình thường (UP/UP)."
+"advisor.check_before_eval.bgp_established_reason" = "Phiên BGP trên {node} ở trạng thái Established như mong muốn."
+"advisor.check_before_eval.bgp_not_established_reason" = "Phiên BGP trên {node} chưa thiết lập (trạng thái: {quote})."
+"advisor.check_before_eval.not_null_reason" = "Output thực tế từ {node} có dữ liệu trả về, không bị rỗng."
+"advisor.check_before_eval.substring_match_reason" = "Output thực tế khớp với nội dung mong muốn '{clean_expected}'."
+"advisor.check_before_eval.command_error_reason" = "Lệnh trên {node} gặp lỗi hoặc không thể kết nối."
+"advisor.check_before_eval.inconclusive_semantic_reason" = "Output có dữ liệu nhưng cần BO xác nhận ngữ nghĩa so với kỳ vọng '{clean_expected}'."
+"advisor.check_before_eval.context_label" = "Kiểm tra trước thay đổi cho CR {cr_id}"
+
+# --- app/advisor/criteria.py ---
+
+"advisor.criteria.choice_required" = "Bắt buộc"
+"advisor.criteria.choice_not_applicable" = "Không áp dụng"
+"advisor.criteria.choice_contextual" = "Tùy trường hợp"
+"advisor.criteria.seed_rollback_post_check" = "Rollback phải có bước kiểm tra sau để xác nhận trạng thái cũ đã được khôi phục."
+"advisor.criteria.seed_rollback_symmetric" = "Mỗi lệnh thay đổi phải có lệnh hoàn tác tương ứng trong rollback, đủ và đúng giá trị."
+"advisor.criteria.seed_rollback_order" = "Thứ tự rollback giữa các node phải được nêu rõ để rollback một phần không gây lặp đường hay đứt dịch vụ."
+"advisor.criteria.seed_check_measurable" = "Kết quả mong muốn của bước kiểm tra phải đo được (giá trị/ngưỡng cụ thể), không chỉ ghi chung chung như 'thành công'."
+"advisor.criteria.seed_kpi_per_node" = "Kiểm tra KPI (CPU/MEM/băng thông/delay/lỗi gói) phải gắn với node chịu tác động, có ngưỡng và người thực hiện."
+"advisor.criteria.seed_blast_radius" = "Hồ sơ phải mô tả bán kính ảnh hưởng và luồng lưu lượng trong lúc CR đang thực hiện dở dang."
+"advisor.criteria.seed_pair_sequence" = "Với node thuộc cặp dự phòng, phải thay đổi tuần tự từng node và có kiểm tra giữa hai node."
+"advisor.criteria.seed_test_proves_change" = "Ca test dịch vụ phải chứng minh đối tượng đã thay đổi hoạt động đúng (ping/traceroute/test dịch vụ tới đích đã đổi)."
+"advisor.criteria.seed_pre_check_baseline" = "Trước khi thay đổi phải đọc trạng thái hiện tại của đối tượng sẽ đổi để có đường cơ sở."
+"advisor.criteria.seed_post_check_targeted" = "Kiểm tra sau phải xem đúng đối tượng, bảng định tuyến/VRF đã thay đổi."
+"advisor.criteria.seed_health_check_all_nodes" = "Mỗi node bị tác động phải có health-check trước và sau trong sheet Check."
+"advisor.criteria.seed_personnel_filled" = "Danh sách nhân sự thực hiện và kiểm tra chéo phải được điền đầy đủ."
+"advisor.criteria.seed_no_manual_in_config" = "Bước thủ công hoặc vật lý phải có mô tả, kết quả kiểm chứng và rollback; không chen ghi chú vào MOP cấu hình."
+"advisor.criteria.seed_title_matches_action" = "Tiêu đề và mô tả CR phải phản ánh đúng hành động thực tế (thêm/xoá/thay thế tuyến) và mức ảnh hưởng dịch vụ."
+"advisor.criteria.seed_make_before_break" = "Khi thay thế tuyến phải thêm tuyến mới trước rồi mới xoá tuyến cũ để không có khoảnh khắc mất đường."
+"advisor.criteria.seed_service_impact_commands" = "Lệnh có thể làm gián đoạn dịch vụ phải thực hiện đúng khung giờ, có cô lập và có phương án dự phòng."
+"advisor.criteria.canonicalize_fallback_log" = "Không ép được về tiêu chí chuẩn bằng LLM ({error_type}); dùng so khớp từ khoá"
+
+# --- app/advisor/cab_adapter.py ---
+
+"advisor.cab_adapter.question_cr_id" = "Mã CR"
+"advisor.cab_adapter.question_title" = "Tiêu đề CR"
+"advisor.cab_adapter.question_domain" = "Mảng nghiệp vụ của CR"
+"advisor.cab_adapter.question_target_nodes" = "Danh sách node tác động"
+"advisor.cab_adapter.question_target_region" = "Khu vực/tỉnh tác động"
+"advisor.cab_adapter.question_risk_level" = "Mức rủi ro tự kê khai (Mức 1–4)"
+"advisor.cab_adapter.question_time_window" = "Thời gian bắt đầu và kết thúc tác động (T1, T3)"
+"advisor.cab_adapter.question_time_window_t0_schedulable" = "T0 – thời điểm có thể sắp lịch tác động"
+"advisor.cab_adapter.question_time_window_t1_execution_start" = "T1 – thời điểm bắt đầu tác động"
+"advisor.cab_adapter.question_time_window_t2_post_check_done" = "T2 – thời điểm hoàn thành post-check"
+"advisor.cab_adapter.question_time_window_t3_work_end" = "T3 – thời điểm kết thúc công việc (gồm rollback)"
+"advisor.cab_adapter.question_is_isolated_no_load" = "Node đã được cô lập hoàn toàn, không mang tải?"
+"advisor.cab_adapter.question_is_core_rehearsal" = "Có phải diễn tập mạng Core?"
+"advisor.cab_adapter.question_is_billing_cutover_service" = "CR có thuộc hệ thống liên quan chặn cắt (AAA, BRAS, Payment, Bankplus)?"
+"advisor.cab_adapter.question_concurrent_nodes_in_region" = "Số node cùng loại bị tác động đồng thời trong khu vực"
+"advisor.cab_adapter.question_total_nodes_in_region" = "Tổng số node cùng loại trong khu vực"
+"advisor.cab_adapter.question_is_active_standby_pair" = "Có tác động vào cặp dự phòng Active/Standby?"
+"advisor.cab_adapter.question_simultaneous_active_standby" = "Có tác động đồng thời cả 2 node Active và Standby?"
+"advisor.cab_adapter.question_switchover_tested" = "Đã switchover kiểm tra dự phòng?"
+"advisor.cab_adapter.question_is_first_node_or_pilot" = "Có phải tác động lần đầu / thử nghiệm?"
+"advisor.cab_adapter.question_has_lab_verification" = "Đã có xác nhận thử nghiệm thành công trên LAB?"
+"advisor.cab_adapter.question_affected_subscribers" = "Số thuê bao ước tính bị ảnh hưởng"
+"advisor.cab_adapter.question_rollback_duration_minutes" = "Thời gian rollback ước tính (phút)"
+"advisor.cab_adapter.question_core_safeguards" = "Kiểm soát cốt lõi Mục 9–13 (WO ỨCTT, biên bản Sizing, OpenStack, đầu mối ECAB)"
+"advisor.cab_adapter.question_ocs_checklist" = "Checklist OCS Mục 6.1"
+
+# --- app/advisor/evaluation.py ---
+
+"advisor.evaluation.step_docs" = "Hồ sơ"
+"advisor.evaluation.step_mop" = "Kịch bản MOP"
+"advisor.evaluation.step_impact" = "Ảnh hưởng & lịch"
+"advisor.evaluation.step_rules" = "QĐ 1703"
+"advisor.evaluation.step_ai" = "Rà soát AI"
+"advisor.evaluation.hint_return" = "Đề xuất trả CR"
+"advisor.evaluation.hint_confirm" = "Cần BO xác nhận"
+"advisor.evaluation.hint_approve" = "Đề xuất duyệt"
+"advisor.evaluation.chair_label_ban_tgd" = "Ban Tổng Giám đốc TCT chủ trì"
+"advisor.evaluation.chair_scope_ban_tgd" = "thiết bị IP core lớp P, IGW, POP, RR"
+"advisor.evaluation.chair_label_ban_gd_tt" = "Ban Giám đốc Trung tâm chủ trì"
+"advisor.evaluation.chair_scope_ban_gd_tt" = "thiết bị IP từ AGG, CT, PE, BRAS, DNS, firewall, CGNAT"
+"advisor.evaluation.chair_ref" = "QĐ 1703 Điều 5 mục 2"
+"advisor.evaluation.ha_pair_title" = "Tác động cả hai node của cặp dự phòng"
+"advisor.evaluation.chair_label_unknown" = "Chưa xác định cấp chủ trì"
+"advisor.evaluation.chair_scope_unknown" = "không node nào của CR có trên DCIM"
+"advisor.evaluation.chair_label_lanh_dao_phong" = "Lãnh đạo Phòng BO chủ trì"
+"advisor.evaluation.chair_scope_lanh_dao_phong" = "không có node thuộc nhóm phải mời Ban Giám đốc"
+"advisor.evaluation.stage_partial_question" = "Bước {step_title} chưa chạy được một phần ({name}): "
+"advisor.evaluation.unknown_reason_label" = "không rõ lý do"
+"advisor.evaluation.ai_review_note_prefix" = "Rà soát AI {status}: "
+"advisor.evaluation.ai_not_run_label" = "không chạy được"
+"advisor.evaluation.ai_partially_run_label" = "chỉ chạy được một phần"
+"advisor.evaluation.demo_data_suffix" = " (dữ liệu giả lập, cần xác minh)"
+"advisor.evaluation.no_blocking_issues_reason" = "Không có vấn đề chặn từ kiểm tra bằng code."
+"advisor.evaluation.conclusion_scope_note" = "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+
+# --- app/advisor/criteria_eval.py ---
+
+"advisor.criteria_eval.rollback_na_reason" = "CR không đổi tuyến/prefix nên không có lệnh hoàn tác đơn giản để đối chiếu."
+"advisor.criteria_eval.rollback_pass_reason" = "Mọi lệnh đổi tuyến đều có lệnh hoàn tác tương ứng trong rollback."
+"advisor.criteria_eval.make_before_break_na_reason" = "CR không xoá/thay tuyến cũ."
+"advisor.criteria_eval.make_before_break_pass_reason" = "Tuyến mới được thêm trước khi xoá tuyến cũ (cả khi thay đổi lẫn rollback)."
+"advisor.criteria_eval.pre_check_baseline_pass_reason" = "Mỗi đối tượng được đổi đều được đọc trạng thái trước khi đổi."
+"advisor.criteria_eval.post_check_targeted_pass_reason" = "Kiểm tra sau xem đúng bảng/VRF của đối tượng đã đổi."
+"advisor.criteria_eval.targeted_check_na_reason" = "CR không đổi tuyến nên không có đối tượng cụ thể để kiểm tra."
+"advisor.criteria_eval.health_check_na_reason" = "Không có node nào được thay đổi."
+"advisor.criteria_eval.health_check_fail_reason" = "Node thiếu health-check trước/sau: {missing}"
+"advisor.criteria_eval.health_check_pass_reason" = "Cả {count} node có health-check trước và sau."
+"advisor.criteria_eval.no_manual_pass_reason" = "Không có bước thủ công/ghi chú chen vào phần thay đổi."
+"advisor.criteria_eval.test_proves_na_reason" = "CR không đổi tuyến/prefix để chứng minh bằng ca test."
+"advisor.criteria_eval.test_proves_pass_reason" = "Ca test nhắc tới prefix đã thay đổi."
+"advisor.criteria_eval.test_proves_unsure_reason" = "Hệ thống chưa đọc được nội dung ca test để đối chiếu."
+"advisor.criteria_eval.title_add_mismatch_reason" = "Tiêu đề chỉ nói THÊM (\"{title}\") nhưng CR có lệnh xoá/thay tuyến đang chạy."
+"advisor.criteria_eval.title_remove_mismatch_reason" = "Tiêu đề nói XOÁ (\"{title}\") nhưng các lệnh thay đổi là thêm cấu hình."
+"advisor.criteria_eval.title_matches_pass_reason" = "Tiêu đề khớp hành động của các lệnh thay đổi."
+"advisor.criteria_eval.service_impact_na_reason" = "Không có lệnh shutdown/reload/clear hay lệnh gián đoạn dịch vụ khác."
+"advisor.criteria_eval.personnel_unsure_reason" = "Không tìm thấy bảng nhân sự thực hiện trong MOP."
+"advisor.criteria_eval.personnel_pass_reason" = "Bảng nhân sự có {count} người được ghi tên."
+"advisor.criteria_eval.personnel_fail_reason" = "Bảng nhân sự thực hiện chưa có họ tên."
+"advisor.criteria_eval.rules_graded_log" = "Chấm bằng code: {graded_total}/{catalog_total} tiêu chí (ĐẠT {pass_count}, KHÔNG ĐẠT {fail_count}, KHÔNG ÁP DỤNG {na_count}); {pending_count} tiêu chí cần LLM chấm"
+"advisor.criteria_eval.run_failed_log" = "Lượt chấm {run_num}/{runs} lỗi ({error_type})"
+"advisor.criteria_eval.run_call_log" = "Lượt chấm {run_num}/{runs}: {graded_count}/{pending_count} tiêu chí, {used} token"
+"advisor.criteria_eval.absence_note_suffix" = " (thiếu sót: không có đoạn nào để trích dẫn)"
+"advisor.criteria_eval.disagreement_reason" = "Hai lượt chấm không thống nhất: {verdicts}"
+"advisor.criteria_eval.llm_no_result_reason" = "LLM không trả được kết quả chấm."
+"advisor.criteria_eval.final_tally_log" = "Chấm {rows_count} tiêu chí: ĐẠT {pass_count}, KHÔNG ĐẠT {fail_count}, KHÔNG ÁP DỤNG {na_count}, CHƯA CHẮC {unsure_count}"
+
+# --- app/advisor/service.py ---
+
+"advisor.service.intake_start_message" = "Đang kiểm tra snapshot và kết quả parse của hồ sơ."
+"advisor.service.intake_finish_message" = "Đã kiểm tra {scripts_count} MOP, {steps_count} bước; tái sử dụng bản parse theo snapshot."
+"advisor.service.policy_start_message" = "Đang kiểm tra nguồn quy định áp dụng."
+"advisor.service.policy_finish_message" = "Truy xuất {clauses_count} đoạn quy định có dẫn chiếu; BO cần xác nhận phạm vi áp dụng."
+"advisor.service.cab_rules_start_message" = "Đang đối chiếu các trường có xác nhận và bằng chứng với bộ quy tắc CAB."
+"advisor.service.cab_rules_finish_message" = "Đã đánh giá {evaluated}/{eligible} nhóm điều kiện."
+"advisor.service.mop_start_message" = "Đang rà soát pre-check, thao tác, post-check và rollback."
+"advisor.service.mop_llm_request_message" = "Đang yêu cầu LLM chú giải {commands_count} bước có nguồn; chờ phản hồi."
+"advisor.service.mop_llm_result_message" = "LLM đã chú giải {annotated}/{total} bước."
+"advisor.service.llm_step_annotation_detail" = "Gợi ý {action_kind}; phase={phase}; confidence={confidence:.2f}; evidence: {evidence_quote}"
+"advisor.service.mop_finish_message" = "Đã hoàn tất rà soát MOP; các phát hiện có liên kết nguồn."
+"advisor.service.impact_start_message" = "Đang đối chiếu thiết bị và loại tác động với topology có nguồn."
+"advisor.service.impact_not_found_reason" = "{count} node chưa xác định được trên DCIM/NIMS."
+"advisor.service.impact_unverified_links_reason" = "{count} liên kết phụ thuộc chưa xác minh."
+"advisor.service.impact_inferred_reason_prefix" = "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ {source}"
+"advisor.service.impact_coverage_incomplete_suffix" = ", chưa xác nhận bao phủ đầy đủ."
+"advisor.service.impact_warning_title_prefix" = "Ảnh hưởng mạng: "
+"advisor.service.impact_no_inventory_reason" = "Chưa nhập inventory offline có nguồn."
+"advisor.service.impact_mapping_unconfirmed_reason" = "Cần xác nhận mapping và loại tác động cho các bước chưa đánh giá."
+"advisor.service.impact_topology_incomplete_reason" = "Topology chưa xác nhận bao phủ đầy đủ phạm vi; không kết luận không có ảnh hưởng ngoài nguồn."
+"advisor.service.impact_default_finish_message" = "Đã đánh giá trên topology offline có nguồn."
+"advisor.service.impact_disabled_message" = "Không yêu cầu phân tích ảnh hưởng."
+"advisor.service.coordination_start_message" = "Đang kiểm tra nguồn lịch và CR liên quan."
+"advisor.service.coordination_overlap_title_prefix" = "Chồng chéo với "
+"advisor.service.coordination_overlap_detail_prefix" = "Trùng thời gian và thiết bị/dịch vụ: "
+"advisor.service.coordination_finish_message" = "Phát hiện {count} chồng chéo trong nguồn lịch cung cấp."
+"advisor.service.unit_review_start_message" = "Đang rà soát AI theo từng đầu việc của MOP."
+"advisor.service.summary_start_message" = "Đang tổng hợp phát hiện và lưu hồ sơ đánh giá."
+"advisor.service.summary_llm_not_requested_reason" = "Không yêu cầu LLM."
+"advisor.service.summary_scope_note" = "Hỗ trợ BO xem xét trên nguồn hồ sơ và dữ liệu được cung cấp; không phải phê duyệt CAB."
+"advisor.service.summary_finish_message" = "Đã tổng hợp {count} phát hiện; kết quả hỗ trợ BO xem xét."
+"advisor.service.brief_read_failed_reason" = "Không đọc được thông tin chung GNOC ({error_type})."
+"advisor.service.no_gnoc_brief_reason" = "Chưa có thông tin chung GNOC để đối chiếu 5W1H với MOP."
+"advisor.service.no_check_before_result_reason" = "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+"advisor.service.check_before_fail_title" = "{node}: log Check Before không khớp kết quả mong muốn"
+"advisor.service.unit_review_skipped_reason" = "Chưa cấu hình LLM; bỏ qua rà soát AI theo đầu việc."
+"advisor.service.unit_no_result_fallback" = "chưa có kết quả"
+"advisor.service.unit_review_detail_prefix" = "Đầu việc \"{name}\". "
+"advisor.service.unit_review_suggestion_suffix" = " Đề xuất: {suggestion}"
+"advisor.service.unit_review_done_log" = "AI đã rà soát {done}/{total} đầu việc."
+"advisor.service.ai_review_start_message" = "Đang đối chiếu hồ sơ: kiểm tra bằng code, rồi các câu hỏi cho LLM có bỏ phiếu và kiểm chứng."
+"advisor.service.ai_review_no_folder_reason" = "Không có file nguồn của CR để đọc (chỉ có bản parser); bỏ qua đánh giá AI."
+"advisor.service.ai_review_no_valid_opinion_reason" = "LLM không trả được ý kiến hợp lệ."
+"advisor.service.ai_review_incomplete_prefix" = "Đánh giá AI không hoàn tất: "
+"advisor.service.ai_criteria_canon_log" = "Ép {count} nhận định LLM về {distinct} tiêu chí chuẩn"
+"advisor.service.criterion_not_applicable_prefix" = "(tiêu chí đã chốt Không áp dụng) "
+"advisor.service.ai_suppressed_log" = "Bỏ qua theo tiêu chí đã chốt Không áp dụng: {title}"
+"advisor.service.criterion_required_prefix" = "(tiêu chí đã chốt Bắt buộc) "
+"advisor.service.criterion_contextual_prefix" = "(tiêu chí đã chốt Tùy trường hợp) "
+"advisor.service.ai_criteria_grading_failed_log" = "Không chấm được bảng tiêu chí ({error_type})"
+"advisor.service.ai_review_call_failures_reason" = "{failed}/{asked} lời gọi LLM lỗi; nhận định AI có thể thiếu."
+"advisor.service.ai_review_finish_message" = "Hoàn tất đánh giá AI: {rule_issues} phát hiện từ code, {llm_confirmed} nhận định LLM xác nhận, {hints} gợi ý."
+"advisor.service.bo_parser_finding_default_title" = "Phát hiện parser BO"
+
+# --- app/advisor/decision_opinion.py ---
+
+"reason.MISSING_ROLLBACK" = "Thiếu / sai rollback"
+"reason.WRONG_WINDOW" = "Sai khung giờ tác động"
+"reason.UNCLEAR_IMPACT" = "Ảnh hưởng chưa rõ"
+"reason.DANGEROUS_COMMAND" = "Lệnh nguy hiểm / thiếu cô lập"
+"reason.INCOMPLETE_DOCS" = "Hồ sơ thiếu hoặc mâu thuẫn"
+"reason.CONFLICT" = "Xung đột CR khác"
+"reason.OTHER" = "Lý do khác"
+"advisor.decision_opinion.llm_not_configured_reason" = "Chưa cấu hình LLM_MODEL_NAME / LLM_API_KEY."
+"advisor.decision_opinion.source_truncated_reason" = "Nguồn bị cắt bớt do quá dài."
+"advisor.decision_opinion.llm_no_valid_opinion_reason" = "Không nhận được ý kiến hợp lệ từ LLM ({error_type})."
+"advisor.decision_opinion.execute_head_label" = "Execute (đầu)"
+"advisor.decision_opinion.general_info_block_title" = "Thông tin chung (các sheet nhỏ)"
+"advisor.decision_opinion.facts_table_log" = "Đã dựng bảng chuẩn: {lines} dòng, {steps} bước; kiểm tra bằng code: {facts} phát hiện"
+"advisor.decision_opinion.facts_code_count_item" = "{code}×{count}"
+"advisor.decision_opinion.facts_ok_suffix" = ", {ok_count} điều xác nhận đúng"
+"advisor.decision_opinion.call_log" = "Câu hỏi \"{name}\" lượt {run}/{runs}: {seconds:.1f} giây, {tokens} token, {issues} nhận định"
+"advisor.decision_opinion.call_failed_log" = "Câu hỏi \"{name}\" lượt {run}/{runs} lỗi ({error_type}); bỏ qua lượt này"
+"advisor.decision_opinion.cluster_log" = "Gộp {raw_count} nhận định thô (đã loại {dropped} do dẫn chứng không có trong hồ sơ) thành {clusters} nhóm nhận định"
+"advisor.decision_opinion.verify_log" = "Kiểm chứng đối kháng: {clusters} nhóm × {verifiers} lượt; ĐÚNG {true_count}, SAI {false_count}, CHƯA CHẮC {unsure_count}"
+"advisor.decision_opinion.trail_raised_by" = "Nêu bởi: "
+"advisor.decision_opinion.trail_raised_by_item" = "{name} ({count} lượt)"
+"advisor.decision_opinion.trail_votes" = "Phiếu: {votes}/{total} lượt"
+"advisor.decision_opinion.trail_verify_prefix" = "Kiểm chứng đối kháng: "
+"advisor.decision_opinion.dropped_contradicts_log" = "Loại nhận định vì mâu thuẫn với kiểm tra bằng code: {title}"
+"advisor.decision_opinion.dropped_refuted_log" = "Loại nhận định vì kiểm chứng bác bỏ: {title}"
+"advisor.decision_opinion.trail_confirmed" = "Kết luận: xác nhận (đa số lượt nêu và kiểm chứng không bác bỏ)"
+"advisor.decision_opinion.trail_downgraded_prefix" = "Kết luận: hạ thành gợi ý ("
+"advisor.decision_opinion.trail_few_votes" = "ít lượt nêu"
+"advisor.decision_opinion.trail_verify_unsure" = "kiểm chứng chưa chắc"
+"advisor.decision_opinion.trail_downgraded_suffix" = "); không ảnh hưởng quyết định"
+"advisor.decision_opinion.hint_detail_prefix" = "(gợi ý, {votes}/{total} lượt nêu"
+"advisor.decision_opinion.hint_detail_verify" = ", kiểm chứng {verdicts}"
+"advisor.decision_opinion.hint_detail_suffix" = "; cần xác minh) "
+"advisor.decision_opinion.commands_count_suffix" = " ({count} lệnh)"
+"advisor.decision_opinion.dedup_log" = "Bỏ {count} nhận định LLM trùng với phát hiện của kiểm tra bằng code"
+"advisor.decision_opinion.result_log" = "Kết quả: {rule_count} phát hiện từ code, {confirmed_count} nhận định LLM xác nhận, {hints_count} gợi ý; khuyến nghị tham khảo: {recommendation}"
+"advisor.decision_opinion.recommendation_reject" = "không duyệt"
+"advisor.decision_opinion.recommendation_no_blocker" = "không có lỗi chặn"
+"advisor.decision_opinion.result_reasons_suffix" = " (lý do: {reasons})"
+
+# --- app/api/cab_ai.py ---
+
+"api.common.cr_not_found" = "Không tìm thấy CR."
+"api.common.criterion_not_found" = "Không tìm thấy tiêu chí."
+"api.cab_ai.invalid_choice" = "choice phải là REQUIRED, NOT_APPLICABLE hoặc CONTEXTUAL."
+"api.cab_ai.vote_fields_required" = "Cần advisory_id, finding_id (ai:…) và verdict TRUE hoặc FALSE."
+
+# --- app/api/advisories.py ---
+
+"api.advisories.invalid_topology" = "Topology không hợp lệ: kiểm tra ID, IP, quan hệ và evidence."
+
+# --- app/api/cr_packages.py ---
+
+"api.cr_packages.package_not_found" = "Không tìm thấy gói CR"
+
+# --- app/api/cab_brief.py ---
+
+"api.cab_brief.actor_description" = "Người nhập (tự khai báo tại máy)"
+"api.cab_brief.no_general_info" = "Chưa có thông tin chung của CR để tóm tắt."
+"api.cab_brief.llm_not_configured" = "Chưa cấu hình LLM; bản tóm tắt theo quy tắc vẫn dùng được."
+
+# --- app/api/cab_import.py ---
+
+"api.cab_import.invalid_file_content" = "Nội dung tệp không hợp lệ: {path}"
+
+# --- app/api/cab_kb.py ---
+
+"api.cab_kb.result_stale" = "Kết quả AutoCAB đã thay đổi hoặc đã cũ. Tải lại trước khi ghi nhận."
+"api.cab_kb.cr_read_failed" = "Không đọc được hồ sơ CR: {error}"
+
+# --- app/api/cab_jobs.py ---
+
+"api.common.job_not_found" = "Không tìm thấy tác vụ AutoCAB của CR này."
+"api.cab_jobs.source_changed_before_analysis" = "Hồ sơ nguồn đã thay đổi. Tải lại CR trước khi phân tích."
+"api.cab_jobs.revision_changed" = "Phiên bản hồ sơ đã thay đổi."
+"api.cab_jobs.cab_field_needs_value_and_evidence" = "Trường CAB cần giá trị và danh sách dẫn chứng."
+"api.cab_jobs.invalid_topology" = "Topology không hợp lệ."
+"api.cab_jobs.invalid_coordination" = "Lịch CR không hợp lệ: cần phiên bản, nguồn, thời gian có múi giờ và bằng chứng."
+"api.cab_jobs.source_changed_during_validation" = "Hồ sơ thay đổi trong lúc kiểm tra dữ liệu. Tải lại CR."
+
+# --- app/api/cab_common.py ---
+
+"api.cab_common.local_portal_required" = "Yêu cầu phải từ portal cục bộ."
+"api.cab_common.invalid_origin" = "Origin không hợp lệ."
+"api.cab_common.report_title" = "# Báo cáo thử nghiệm CAB"
+"api.cab_common.report_demo_notice" = "**DEMO — KHÔNG PHẢI PHÊ DUYỆT CAB / KHÔNG CÓ DỮ LIỆU REALTIME**"
+"api.cab_common.report_file_findings_heading" = "## Phát hiện từ file"
+"api.cab_common.report_no_findings" = "Chưa phát hiện trong phạm vi quy tắc hiện có; không đồng nghĩa hồ sơ đạt CAB."
+"api.cab_common.report_no_autocab_result" = "Chưa có kết quả AutoCAB cho hồ sơ này."
+"api.cab_common.report_simulation_heading" = "## Kết quả mô phỏng"
+"api.cab_common.report_no_simulation" = "Chưa chạy giả lập."
+"api.cab_common.report_reviews_heading" = "## Ghi nhận đánh giá"
+"api.cab_common.report_limits_heading" = "## Giới hạn"
+"api.cab_common.report_limits_text" = "Chưa kết nối GNOC/VIPA/IPMS/KMS; không chạy lệnh mạng thật."
+"api.cab_common.report_cr_line" = "CR: {cr_id} — {title}"
+"api.cab_common.report_exported_at" = "Xuất lúc: {now}"
+"api.cab_common.report_finding_line" = "- [{severity}] {title} — {source}, {node}: {detail}"
+"api.cab_common.report_stage_line" = "- Stage {stage}: {status}{reasons_suffix}"
+"api.cab_common.report_run_line" = "Lần chạy: {id} | {created_at} | {scenario_label}"
+"api.cab_common.report_stale_line" = "Khác phiên bản: {stale}"
+"api.cab_common.report_result_line" = "- [{status}] {node}/{source}: {command} — {reason}"
+
+# --- app/api/cab_common.py ---
+
+"api.cab_common.report_stage_reasons_suffix" = " — {reasons}"
+
+# --- app/api/cab_capabilities.py ---
+
+"api.cab_capabilities.no_dcim_source" = "Chưa có nguồn inventory DCIM/NIMS (AUTOCAB_DCIM_SOURCE=off)."
+"api.cab_capabilities.llm_not_configured" = "Chưa cấu hình LLM; kết quả kiểm tra bằng code vẫn dùng được."
+"api.cab_capabilities.last_message_must_be_user" = "Tin nhắn cuối phải là câu hỏi của người dùng."
+"api.cab_capabilities.vipa_disabled" = "VIPA demo đang tắt (AUTOCAB_VIPA_SOURCE=off)."
+"api.cab_capabilities.netchat_not_configured" = "Kênh NetChat chưa được cấu hình (AUTOCAB_NETCHAT_BOT_TOKEN)."
+"api.cab_capabilities.netchat_syntax" = "Cú pháp: /autocab <MÃ_CR> [câu hỏi]"
+"api.cab_capabilities.overview_title_line" = "{cr_id}: {title}"
+"api.cab_capabilities.overview_time_line" = "Thời gian: {window}"
+"api.cab_capabilities.overview_counts_line" = "{scenarios} kịch bản · {units} đầu việc · {steps} bước · {nodes} node"
+"api.cab_capabilities.overview_qd1703_line" = "QĐ 1703: {passed} đạt · {failed} vi phạm · {ask} cần BO trả lời"
+"api.cab_capabilities.impact_line_prefix_placeholder" = "Ảnh hưởng: {message}"
+
+# --- app/api/cab_crs.py ---
+
+"api.cab_crs.export_not_found" = "Không tìm thấy bản export của CR này."
+"api.cab_crs.export_notice" = "Kết quả advisor cũ không được ghép vào bản review mới."
+"api.cab_crs.only_xlsx" = "Chỉ hỗ trợ tên file .xlsx hợp lệ."
+"api.cab_crs.title_length" = "Tên CR cần có 1–180 ký tự."
+"api.cab_crs.invalid_file_content" = "Nội dung tệp không hợp lệ."
+"api.cab_crs.file_too_large" = "File tối đa 8 MB."
+"api.cab_crs.status_in_cab" = "Đang CAB"
+"api.common.source_file_changed" = "File nguồn đã thay đổi. Tải lại hồ sơ trước khi tiếp tục."
+"api.cab_crs.invalid_scenario" = "Tình huống không hợp lệ."
+"api.cab_crs.mop_import_failed" = "Không nhập được MOP: {error}"
+
+# --- app/api/cab_reviews.py ---
+
+"api.cab_reviews.invalid_decision" = "Chọn Duyệt hoặc Không duyệt; nhận xét tối đa 4.000 ký tự."
+"api.cab_reviews.reject_needs_reason" = "Không duyệt cần chọn ít nhất một lý do hợp lệ."
+"api.cab_reviews.reject_needs_note" = "Không duyệt cần nhận xét từ 3 ký tự."
+"api.cab_reviews.note_required" = "Cần nhận xét từ 3 ký tự."
+"api.cab_reviews.source_changed" = "Hồ sơ nguồn đã thay đổi. Tải lại trước khi ghi nhận."
+"api.cab_reviews.result_changed" = "Kết quả AutoCAB đã thay đổi. Tải lại trước khi ghi nhận."
+"api.cab_reviews.no_latest_result" = "Chưa có kết quả AutoCAB mới nhất để duyệt. Chạy đánh giá trước."
+"api.cab_reviews.blockers_real_data" = "Còn {count} vấn đề chặn trên dữ liệu thật; không thể duyệt."
+"api.cab_reviews.blockers_high" = "Còn {count} lỗi mức cao/chặn; không thể duyệt."
+
+# --- app/api/review_queue.py ---
+
+"api.review_queue.default_title" = "Kịch bản thay đổi hạ tầng"
+"api.review_queue.preset_ocs_pass_title" = "[Mục 6.1 - TH1 OCS] Khai báo cấu hình rating gói cước 5G FastData Ultra trên cụm OCS Shard 01"
+"api.review_queue.preset_ocs_conflict_title" = "[Mục 6.1 - TH1 OCS] Sửa đổi ma trận rating giờ cao điểm Data 4G/5G trên cụm OCS Shard 02"
+"api.review_queue.preset_bad_mop_title" = "MOP sửa cấu hình switch dính lỗi Typography & SQL Injection"
+"api.review_queue.default_scenario_text" = "Kịch bản mặc định"
+"api.review_queue.main_node_label" = "Node chính"
+"api.review_queue.stage1_name" = "Trích xuất Metadata & Kiểm tra Schema (File Schema & Metadata Ingestion)"
+"api.review_queue.stage2_name" = "Phân tích Cú pháp & Tách 4 Khối Lệnh (5-Layer Semantic Slicing & Typography Lint)"
+"api.review_queue.stage3_name" = "Đối soát Tính Đối xứng Rollback (Rollback Symmetry & Blast Radius Gate)"
+"api.review_queue.stage4_name" = "Đóng gói Chuẩn Hóa Đầu Ra (Canonical CR Normalization)"
+"api.review_queue.stage1_details" = "Đã trích xuất thông tin CR '{title}', phân loại mảng '{domain}', phát hiện {nodes_count} node mạng tác động ({node_names})."
+"api.review_queue.stage2_details" = "Bóc tách thành công: {pre_checks} lệnh Pre-check, {execution} lệnh Tác động, {rollback} lệnh Rollback, {post_checks} lệnh Post-check. Phát hiện {errors} lỗi cú pháp, {warnings} cảnh báo."
+"api.review_queue.stage3_details" = "Đạt tỷ lệ đối xứng {ratio}% ({symmetric}/{executed} lệnh tác động có lệnh rollback đảo ngược 1-1). Thời gian Rollback ước tính: {minutes} phút ({verdict})."
+"api.review_queue.stage4_details" = "Đã đóng gói thành công schema chuẩn ProductionChangeRequest ({cr_id}). Sẵn sàng nạp vào Neo4j và đánh giá CAB."
+"api.review_queue.ingested_message" = "CR {cr_id} đã được nạp thành công vào hệ thống thẩm định!"
+
+# --- app/api/review_queue.py (extra) ---
+
+"api.review_queue.rollback_within_limit" = "Thỏa mãn <= 10m theo QĐ 1703"
+"api.review_queue.rollback_over_limit" = "Cảnh báo vượt ngưỡng 10m"
+"api.review_queue.area_hoa_lac" = "DC Hòa Lạc"
+
+# --- app/chat/service.py ---
+
+"chat.service.dcim_ref_title" = "Tô-pô DCIM/NIMS (demo)"
+"chat.service.cr_list_ref_title" = "Danh sách CR (AutoCAB)"
+"chat.service.llm_not_configured" = "Chưa cấu hình LLM nên chưa dùng được chat."
+"chat.service.too_many_rounds" = "Đã tra cứu nhiều bước nhưng chưa kết luận được; hãy hỏi cụ thể hơn."
+"chat.service.mop_cell_ref_title" = "Ô nguồn trong MOP"
+"chat.service.ref_not_in_results" = "Không có trong kết quả tra cứu"
+"chat.service.vipa_ref_title" = "VIPA (mô phỏng) · {name}"
+"chat.service.llm_call_failed" = "Không gọi được LLM ({error_type}). Thử lại sau."
+
+# --- app/chat/workspace.py ---
+
+"chat.workspace.cr_id_param_description" = "Mã CR, ví dụ CR_NORMAL_IP_20025603307 hoặc số cuối 603307"
+"chat.workspace.note_unscheduled" = "chưa có lịch hoặc tô-pô"
+"chat.workspace.no_dcim_source" = "Chưa có nguồn DCIM/NIMS."
+"chat.workspace.relation_direct" = "tác động trực tiếp"
+"chat.workspace.relation_indirect" = "ảnh hưởng gián tiếp"
+"chat.workspace.cite_as_passage_ref" = "ref của từng đoạn"
+"chat.workspace.vipa_disabled" = "VIPA demo đang tắt."
+"chat.workspace.cr_not_resolved" = "Không xác định được CR; dùng list_crs để lấy mã CR đầy đủ."
+"chat.workspace.tool_list_crs_description" = "Danh sách CR đã lên lịch: thời gian, đêm tác động, số node, dịch vụ ảnh hưởng, cảnh báo blast radius, CR trùng lịch. Lọc theo đêm (YYYY-MM-DD) hoặc từ khoá trong tên CR."
+"chat.workspace.tool_find_crs_by_device_description" = "Các CR tác động trực tiếp hoặc gián tiếp (qua dịch vụ/khách hàng) tới một thiết bị hoặc dịch vụ trên DCIM; khớp theo tên, IP hoặc một phần tên."
+"chat.workspace.tool_search_knowledge_description" = "Tìm đoạn văn trong hồ sơ mọi CR (GNOC, MOP, Guide) và QĐ 1703; mỗi đoạn có mã nguồn để trích. Có thể giới hạn một CR bằng cr_id hoặc chỉ tìm quy định (scope=policy)."
+"chat.workspace.not_on_dcim" = "Không thấy {query} trên DCIM."
+"chat.workspace.cr_not_resolved_id" = "Không xác định được CR {cr_id}."
+"chat.workspace.no_such_tool" = "Không có công cụ {name}."
+"chat.workspace.record_read_failed" = "Không đọc được hồ sơ {id}: {error}"
+
+# --- app/context/cr_context.py ---
+
+"context.cr_context.precheck_unit_label" = "Kiểm tra trước tác động"
+"context.cr_context.postcheck_unit_label" = "Kiểm tra sau tác động"
+"context.cr_context.node_group_unit_label" = "Tác động trên {node} (MOP chưa chia đầu việc)"
+
+# --- app/kb/feedback.py ---
+
+"kb.feedback.invalid_bo_verdict" = "bo_verdict phải là PASS, FAIL hoặc NOT_APPLICABLE."
+"kb.feedback.reason_required_when_differs" = "Cần ghi lý do (từ 3 ký tự) khi kết luận khác với máy."
+"kb.feedback.invalid_choice" = "choice phải là REQUIRED, NOT_APPLICABLE hoặc CONTEXTUAL."
+"kb.feedback.contextual_needs_depends_on" = "Chọn 'Phụ thuộc' thì phải chọn đặc trưng (depends_on) hoặc ghi lý do (từ 3 ký tự). Chỉ ghi lý do nghĩa là hồ sơ còn thiếu đặc trưng."
+"kb.feedback.unknown_depends_on_prefix" = "depends_on có đặc trưng không tồn tại: "
+
+# --- app/kb/precedents.py ---
+
+"kb.precedents.machine_suffix" = " (máy: {verdict})"
+"kb.precedents.reason_suffix" = " · lý do: {reason}"
+"kb.precedents.line" = "- {cid} · {cr_id} · nhóm {bucket} · BO: {bo_verdict}{machine}{reason}"
+
+# --- app/kb/schemas.py ---
+
+"kb.schemas.domain_description" = "Mảng của CR (IP, CNTT, …); UNKNOWN nếu hồ sơ không ghi"
+"kb.schemas.actions_description" = "Loại thao tác trong các lệnh thay đổi, sắp xếp tăng dần"
+"kb.schemas.node_roles_description" = "Vai trò thiết bị (theo DCIM) của các node bị tác động; UNKNOWN nếu không đối chiếu được"
+
+# --- app/storage/llm_cache.py ---
+
+"storage.llm_cache.run_interrupted" = "Lần chạy AI bị gián đoạn; có thể chạy lại."
+
+# --- app/notify/outbox.py ---
+
+"notify.outbox.not_configured" = "Chưa cấu hình {env}"
+
+# --- app/main.py ---
+
+"main.app_description" = "Unified BO CAB review and deterministic impact analysis. BO workflow (hồ sơ, lint, CAB rules, review) always available; graph topology features require Neo4j."
+
+# --- app/adapters/netbox_webhook.py ---
+
+"adapters.netbox_webhook.insufficient_host_data" = "Dữ liệu webhook không đủ thông tin host"
+"adapters.netbox_webhook.model_not_tracked" = "Mô hình '{model}' không nằm trong tập theo dõi lan truyền"
+"adapters.netbox_webhook.vm_migration_detected" = "Phát hiện di trú máy ảo (vMotion/Live Migration): {vm_key} chuyển từ {from_host} sang {to_host}. Đồ thị đã cập nhật liên kết RUNS_ON thời gian thực."
+"adapters.netbox_webhook.vm_deleted" = "Máy ảo {vm_key} đã xóa trên NetBox DCIM, đồ thị đã thu hồi node."
+"adapters.netbox_webhook.cable_status" = "Trạng thái kết nối cáp {cable_id}: enabled={enabled}. Đã đồng bộ với topology."
+"adapters.netbox_webhook.device_status" = "Thiết bị {device_key} cập nhật trạng thái: {status}"
+
+# --- app/intake/classifier.py ---
+
+"intake.classifier.label_mop" = "Kịch bản MOP"
+"intake.classifier.label_guide" = "Hướng dẫn thực hiện"
+"intake.classifier.label_kpi" = "KPI giám sát"
+"intake.classifier.label_form_test" = "Biểu mẫu kiểm thử"
+"intake.classifier.label_cr_export" = "Thông tin CR xuất từ hệ thống"
+"intake.classifier.label_vipa_script" = "Kịch bản VIPA"
+"intake.classifier.label_rollback_script" = "Kịch bản rollback"
+"intake.classifier.label_package" = "Gói đính kèm"
+"intake.classifier.label_unknown" = "Chưa xác định"
+"intake.classifier.office_lock_file" = "Tệp khoá tạm của ứng dụng văn phòng"
+"intake.classifier.mop_structure_readable" = "Cấu trúc MOP đọc được; chưa xác nhận nội dung đầy đủ"
+"intake.classifier.workbook_mixed_forms" = "Workbook chứa nhiều loại biểu mẫu; cần tách file"
+"intake.classifier.headers_recognized" = "Đã nhận diện tiêu đề bảng; chưa xác nhận nội dung đầy đủ"
+"intake.classifier.table_structure_unsupported" = "Chưa khớp cấu trúc bảng được hỗ trợ"
+"intake.classifier.guide_table_recognized" = "Đã nhận diện bảng GUIDE; chưa xác nhận nội dung đầy đủ"
+"intake.classifier.docx_guide_unmatched" = "DOCX hợp lệ nhưng chưa khớp bảng GUIDE được hỗ trợ"
+"intake.classifier.legacy_xls" = "Định dạng XLS cũ cần chuyển sang XLSX"
+"intake.classifier.zip_inventory_only" = "Chỉ kiểm kê gói nén; chưa tự động thực thi tệp bên trong"
+"intake.classifier.workbook_unreadable" = "Không đọc được cấu trúc workbook: {error}"
+"intake.classifier.docx_invalid" = "DOCX không hợp lệ: {error}"
+"intake.classifier.unsupported_extension" = "Chưa hỗ trợ định dạng {extension}"
+"intake.classifier.no_parser" = "Chưa có parser cho {extension}"
+
+# --- intake.classifier extra ---
+
+"intake.classifier.no_extension" = "tệp không phần mở rộng"
+
+# --- app/intake/service.py ---
+
+"intake.service.package_too_large" = "Gói CR vượt giới hạn 100 MB"
+"intake.service.no_target_nodes" = "Không trích xuất được node đích"
+"intake.service.incomplete_extraction" = "Có tài liệu chưa được trích xuất đầy đủ"
+"intake.service.missing_or_unverified_data" = "Hồ sơ còn dữ liệu thiếu, chưa điền hoặc cần xác minh"
+"intake.service.cross_document_checks" = "Có đối soát liên tài liệu cần BO xác minh"
+"intake.service.nodes_not_reconciled" = "Node đích chưa được đối soát với Master Graph"
+"intake.service.unsafe_path" = "Đường dẫn tệp không an toàn: {path}"
+"intake.service.invalid_base64" = "Base64 không hợp lệ: {path}"
+"intake.service.size_mismatch" = "Kích thước không khớp: {path}"
+"intake.service.file_too_large" = "Tệp vượt giới hạn 15 MB: {path}"
+"intake.service.sha256_mismatch" = "SHA-256 không khớp: {path}"
+"intake.service.duplicate_content" = "Trùng nội dung với {other}"
+"intake.service.unsupported_files" = "{count} tệp chưa được hỗ trợ"
+"intake.service.finding_line" = "{code} · {source}: {detail}"
+"intake.service.invalid_parser_result" = "Kết quả parser không hợp lệ: {type}"
+
+# --- app/overview/service.py ---
+
+"overview.service.label_blocked" = "Lỗi nghiêm trọng"
+"overview.service.label_incomplete" = "Thiếu dữ liệu"
+"overview.service.label_stale" = "Cần chạy lại"
+"overview.service.label_not_evaluated" = "Chưa đánh giá"
+"overview.service.label_job_failed" = "Chạy AutoCAB lỗi"
+"overview.service.label_running" = "Đang chạy"
+"overview.service.label_ready" = "Sẵn sàng quyết định"
+"overview.service.label_returned" = "Đã trả người tạo"
+"overview.service.label_closed" = "Đã đóng"
+"overview.service.some_stages_not_evaluable" = "Một số giai đoạn chưa đánh giá được"
+"overview.service.changed_since_last_evaluation" = "Hồ sơ đã thay đổi sau lần đánh giá gần nhất"
+"overview.service.autocab_not_run" = "AutoCAB chưa được chạy cho CR này"
+"overview.service.waiting_for_creator" = "Đang chờ người tạo cập nhật hồ sơ"
+"overview.service.no_evaluation_result" = "Không có kết quả đánh giá"
+"overview.service.stage_failed" = "Giai đoạn {stage} lỗi"
+"overview.service.high_findings" = "{count} phát hiện mức HIGH"
+
+# --- app/samples/cab_cases.py ---
+
+"samples.cab_cases.nims_mock_source" = "NIMS-MOCK export (dữ liệu giả lập cho thử nghiệm)"
+"samples.cab_cases.ecab_contact_on_duty" = "BO-ECAB-trực"
+"samples.cab_cases.default_unit" = "BOIP · TT VHKTTC"
+"samples.cab_cases.desc_check_port_status" = "Kiểm tra trạng thái cổng"
+"samples.cab_cases.desc_check_bgp_session" = "Kiểm tra phiên BGP"
+"samples.cab_cases.expected_vlan_created" = "Tạo được VLAN"
+"samples.cab_cases.expected_interface_entered" = "Vào được interface"
+"samples.cab_cases.expected_vlan_removed" = "Xóa được VLAN"
+"samples.cab_cases.schedule_scope" = "Lịch tác động đêm 16–21/10/2026 (giả lập)"
+"samples.cab_cases.case_01_summary" = "Thành công: đêm, có rollback, đủ check, không xung đột."
+"samples.cab_cases.case_02_summary" = "Fail: tác động ban ngày trên node đang mang tải (RULE-GEN-03)."
+"samples.cab_cases.case_03_summary" = "Fail: mốc T2 trước T1 (RULE-TIME-SEQ-01)."
+"samples.cab_cases.case_04_summary" = "Fail: tác động đồng thời 3/20 AGG = 15% ≥ 10% (RULE-CONCURRENCY-AGG-CT)."
+"samples.cab_cases.case_05_summary" = "Fail HA: tác động đồng thời cả cặp PE01/PE02, chưa test switchover."
+"samples.cab_cases.desc_check_bgp_pe01" = "Kiểm tra BGP PE01"
+"samples.cab_cases.desc_check_bgp_pe02" = "Kiểm tra BGP PE02"
+"samples.cab_cases.expected_port_down" = "Cổng down"
+"samples.cab_cases.desc_isolate_pe01" = "Cô lập PE01"
+"samples.cab_cases.desc_isolate_pe02" = "Cô lập PE02"
+"samples.cab_cases.expected_port_up" = "Cổng up"
+"samples.cab_cases.desc_rollback_pe01" = "Rollback PE01"
+"samples.cab_cases.desc_rollback_pe02" = "Rollback PE02"
+"samples.cab_cases.case_06_summary" = "Đạt HA: từng node tuần tự, đã test switchover; ảnh hưởng lan tới dịch vụ để BO xem."
+"samples.cab_cases.desc_check_bgp" = "Kiểm tra BGP"
+"samples.cab_cases.desc_isolate_pe01_before_upgrade" = "Cô lập PE01 trước nâng cấp"
+"samples.cab_cases.case_07_summary" = "Fail lệnh nguy hiểm: reload không cô lập, lệnh ghi trong pha check, còn tham số <IP>."
+"samples.cab_cases.desc_check_port" = "Kiểm tra cổng"
+"samples.cab_cases.desc_write_in_check" = "Lệnh ghi nằm trong check"
+"samples.cab_cases.expected_route_added" = "Thêm được route"
+"samples.cab_cases.desc_add_route" = "Thêm route"
+"samples.cab_cases.expected_device_restarts" = "Thiết bị khởi động lại"
+"samples.cab_cases.desc_reload_device" = "Reload thiết bị"
+"samples.cab_cases.desc_erase_config" = "Xóa cấu hình"
+"samples.cab_cases.case_08_summary" = "Fail rollback: có lệnh thay đổi nhưng không có bước rollback đối ứng."
+"samples.cab_cases.desc_create_vlan_608" = "Tạo VLAN 608"
+"samples.cab_cases.case_09_summary" = "Fail: tác động lần đầu/pilot nhưng chưa xác nhận thử nghiệm LAB (RULE-GEN-02)."
+"samples.cab_cases.case_10_summary" = "Fail: tác động BRAS đêm 20/10 (đêm chặn cắt cước)."
+"samples.cab_cases.case_11_summary" = "Chồng chéo A: cùng đêm, cùng PE01 với CR_CASE_12_OVERLAP_B."
+"samples.cab_cases.case_12_summary" = "Chồng chéo B: giao 30 phút với CR_CASE_11_OVERLAP_A."
+"samples.cab_cases.case_13_summary" = "Chồng chéo gián tiếp: khác node (AGG01 vs PE01) nhưng cùng phụ thuộc dịch vụ FTTH."
+"samples.cab_cases.desc_isolate_agg01" = "Cô lập AGG01"
+"samples.cab_cases.case_14_summary" = "Ảnh hưởng không xác định: node HCM-AGG99 không có trong inventory → không kết luận 'không ảnh hưởng'."
+"samples.cab_cases.case_15_summary" = "Mơ hồ: tên HNI-AGG05 trùng ở HNI và DNG, MOP không có IP/site → AMBIGUOUS."
+"samples.cab_cases.desc_isolate" = "Cô lập"
+"samples.cab_cases.case_16_summary" = "Thiếu dữ liệu: BO chưa xác nhận trường nào → mọi nhóm luật NOT_EVALUABLE, không được coi là đạt."
+"samples.cab_cases.case_17_summary" = "IT đạt: drain/cô lập compute-17 trước reboot, T3 trước 03:30; Payment còn 2/3 replica."
+"samples.cab_cases.desc_check_resources" = "Kiểm tra tài nguyên"
+"samples.cab_cases.desc_drain_vm_compute17" = "Drain VM khỏi compute-17"
+"samples.cab_cases.expected_restart" = "Khởi động lại"
+"samples.cab_cases.expected_load_restored" = "Nhận lại tải"
+"samples.cab_cases.case_18_summary" = "IT fail: T3 sau 03:30 (R2) và compute-35 mang Billing chỉ 1 replica → ảnh hưởng dịch vụ."
+"samples.cab_cases.case_19_summary" = "Cảnh báo phạm vi rộng: clear bgp * thay vì từng neighbor."
+"samples.cab_cases.expected_bgp_reinit" = "Phiên BGP khởi tạo lại"
+"samples.cab_cases.desc_clear_bgp_all" = "Clear BGP toàn bộ"
+"samples.cab_cases.desc_recheck" = "Kiểm tra lại"
+"samples.cab_cases.status_waiting_cab" = "Chờ CAB"
+"samples.cab_cases.correction_reason" = "Dữ liệu mẫu thử nghiệm"
+"samples.cab_cases.sample_note" = "CR mẫu thử nghiệm (nội dung sau parser, không có file nguồn). {summary}"
+
+# --- app/samples/cab_cases.py ---
+
+"samples.cab_cases.desc_create_vlan" = "Tạo VLAN {vlan}"
+"samples.cab_cases.desc_enter_interface_vlan" = "Vào interface Vlan{vlan}"
+"samples.cab_cases.desc_rollback_vlan" = "Rollback VLAN {vlan}"

@@ -7,11 +7,12 @@ from pydantic import BaseModel, Field
 from app.graph.repository import GraphRepository, GraphEntity, GraphRelationship
 from app.impact.models import ChangeRequest, ChangeAction, TargetType, ImpactState
 from app.impact.propagation import ImpactPropagationEngine
+from app.text import msg, term, terms
 
 
 class GraphRAGQueryRequest(BaseModel):
-    question: str = Field(min_length=3, description="Câu hỏi ngôn ngữ tự nhiên về hạ tầng, topo hoặc kịch bản thay đổi")
-    context_cr_ids: list[str] = Field(default_factory=list, description="Danh sách mã CR ngữ cảnh (nếu có)")
+    question: str = Field(min_length=3, description="Natural-language question about the infrastructure, topology or change scenario")
+    context_cr_ids: list[str] = Field(default_factory=list, description="List of context CR ids (if any)")
 
 
 class GraphRAGQueryResponse(BaseModel):
@@ -37,7 +38,7 @@ class GraphRAGEngine:
     def query(self, request: GraphRAGQueryRequest) -> GraphRAGQueryResponse:
         q_lower = request.question.lower()
 
-        # Step 1: Entity Resolution / Graph Retrieval (Lấy danh sách thực thể từ Knowledge Graph)
+        # Step 1: Entity Resolution / Graph Retrieval (fetch the entity list from the Knowledge Graph)
         all_nodes, all_rels = self.repository.get_master_graph()
         matched_entities: dict[str, GraphEntity] = {}
 
@@ -67,7 +68,7 @@ class GraphRAGEngine:
                     if cnode:
                         matched_entities["CR-002"] = cnode
 
-        # Step 2: Sub-graph & Path Extraction (Truy xuất lân cận k-hop & Lineage Paths)
+        # Step 2: Sub-graph & Path Extraction (k-hop neighborhood & lineage paths)
         evidence_triples: list[str] = []
         grounded_paths: list[str] = []
         relevant_node_ids = set(matched_entities.keys())
@@ -116,57 +117,23 @@ class GraphRAGEngine:
                     r2_type = getattr(rel2, "type", None) or getattr(rel2, "relationship_type", "")
                     if r2_source == r1_source and r2_type in ("SERVES", "HAS_INSTANCE"):
                         grounded_paths.append(
-                            f"{r1_target} ──({r1_type})──> {r1_source} ──({r2_type})──> {r2_target}"
+                            msg("impact.graph_rag.path_template", target1=r1_target, type1=r1_type, source=r1_source, type2=r2_type, target2=r2_target)
                         )
 
         # Step 3: Domain-Specific Grounded Synthesis (Zero-Hallucination Generation)
         # Case A: Concurrent CR / Quorum Outage question
-        if ("cùng lúc" in q_lower or "đồng thời" in q_lower or "xung đột" in q_lower or "cr-001" in q_lower and "cr-002" in q_lower):
-            answer = (
-                "🔍 [GraphRAG - Phân Tích Xung Đột Đồng Thời]:\n"
-                "• Bằng chứng Đồ thị: CR-001 bảo dưỡng máy chủ `compute-17` (chạy instance 1 của Payment), "
-                "CR-002 bảo dưỡng máy chủ `compute-22` (chạy instance 2 của Payment).\n"
-                "• Đường lan truyền Topo: (compute-17)<-[:RUNS_ON]-(payment-vm-01)-[:SERVES]->(service:Payment), "
-                "(compute-22)<-[:RUNS_ON]-(payment-vm-02)-[:SERVES]->(service:Payment).\n"
-                "• Tính toán Xác định (Deterministic Logic): Cụm Payment vận hành theo cơ chế Quorum 3 node (yêu cầu tối thiểu 2/3 node sống). "
-                "Nếu duyệt 2 CR này chạy đồng thời trong khung giờ 01:15 - 01:30, cụm chỉ còn 1/3 replica sống sót → "
-                "🚨 VỠ QUORUM! Toàn bộ dịch vụ Payment & Billing sẽ sập hoàn toàn (Outage).\n"
-                "• Khuyến nghị GraphRAG: Kích hoạt thuật toán Auto-Staggering, giãn cách lịch thi công +15 phút đệm hồi phục."
-            )
+        if (any(k in q_lower for k in terms("impact.graph_rag.keyword_concurrent")) or "cr-001" in q_lower and "cr-002" in q_lower):
+            answer = msg("impact.graph_rag.answer_concurrent_cr")
         # Case B: Storage SAN Multipath question
-        elif ("sfp" in q_lower or "quang" in q_lower or "fabric" in q_lower or "tủ đĩa" in q_lower or "oceanstor" in q_lower):
-            answer = (
-                "🔍 [GraphRAG - Phân Tích Lan Truyền SAN Storage Multipath]:\n"
-                "• Bằng chứng Đồ thị: Tủ đĩa OceanStor kết nối với cụm máy chủ qua 2 Fabric quang độc lập:\n"
-                "  - Fabric A: Cổng `storage-port:oceanstor-ctl-a-fc0`\n"
-                "  - Fabric B: Cổng `storage-port:oceanstor-ctl-b-fc0`\n"
-                "• Kịch bản đơn lẻ (Fabric A): Nếu chỉ tắt Fabric A để thay SFP, hệ thống DM-Multipath trên Host sẽ tự động "
-                "chuyển toàn bộ luồng I/O sang Fabric B. Trạng thái hạ tầng là `DEGRADED` nhưng dịch vụ vẫn AN TOÀN, không gián đoạn.\n"
-                "• Kịch bản sự cố kép (N-1 Fragility): Nếu trong lúc thay SFP Fabric A mà Fabric B bị đứt cáp ngầm hoặc suy hao quang (< -15 dBm), "
-                "toàn bộ I/O ổ đĩa bị khóa (Read-Only filesystem), toàn bộ máy chủ và máy ảo sẽ sập ngay lập tức.\n"
-                "• Khuyến nghị GraphRAG: Bắt buộc kỹ sư thực hiện Pre-flight Telemetry Gate (đo công suất Rx cổng Fabric B) trước khi rút cáp Fabric A."
-            )
+        elif ("sfp" in q_lower or "quang" in q_lower or "fabric" in q_lower or term("impact.graph_rag.keyword_storage") in q_lower or "oceanstor" in q_lower):
+            answer = msg("impact.graph_rag.answer_san_multipath")
         # Case C: Payment service topology question
-        elif ("payment" in q_lower or "thanh toán" in q_lower):
-            answer = (
-                "🔍 [GraphRAG - Truy Vấn Cấu Trúc Dịch Vụ Payment]:\n"
-                "• Căn cứ Tri thức Đồ thị: Dịch vụ `service:payment` phụ thuộc vào các thành phần sau:\n"
-                "  - Database: `database:payment-db` và `database:payment-db2`\n"
-                "  - Cache: `cache:redis-payment`\n"
-                "  - Máy chủ vật lý phân tán: `host:compute-17`, `host:compute-22`, `host:compute-35`\n"
-                "• Cơ chế bảo vệ: Kiến trúc Active-Active phân tán qua 3 Availability Domain. Bất kỳ tác động nào làm giảm "
-                "dưới 2 máy chủ sống đều kích hoạt cảnh báo đỏ mức độ nghiêm trọng."
-            )
+        elif ("payment" in q_lower or term("impact.graph_rag.keyword_payment") in q_lower):
+            answer = msg("impact.graph_rag.answer_payment_topology")
         # Default General Topology Answer based on matched nodes
         else:
-            nodes_summary = ", ".join(f"{n.label}: {n.id}" for n in list(matched_entities.values())[:5]) or "Toàn bộ hạ tầng Neo4j"
-            answer = (
-                f"🔍 [GraphRAG - Truy Vấn Tri Thức Đồ Thị Hạ Tầng]:\n"
-                f"• Các thực thể trích xuất được từ câu hỏi: {nodes_summary}.\n"
-                f"• Số lượng liên kết phụ thuộc (Evidence Triples) trích xuất: {len(evidence_triples)} quan hệ.\n"
-                f"• Phân tích dựa trên Knowledge Graph: Mọi thay đổi đều được kiểm chứng qua đồ thị lan truyền BFS đa tầng, "
-                f"đảm bảo không phát sinh ảo giác (Zero Hallucination) và đối soát trực tiếp với dữ liệu NetBox 3.1.7."
-            )
+            nodes_summary = ", ".join(f"{n.label}: {n.id}" for n in list(matched_entities.values())[:5]) or msg("impact.graph_rag.no_entities_label")
+            answer = msg("impact.graph_rag.answer_default", nodes_summary=nodes_summary, triples_count=len(evidence_triples))
 
         return GraphRAGQueryResponse(
             question=request.question,

@@ -1,6 +1,6 @@
 """Adapter bridging BO MOP/Snapshot steps to Core AutoCAB Impact & Conflict engines.
 
-Deliverable for M6 (Impact thống nhất) in PLAN_MERGE_HE_THONG_2026-09-29.md:
+Deliverable for M6 (Unified Impact) in PLAN_MERGE_HE_THONG_2026-09-29.md:
 - Explicit mapping between BO command/effect semantics and Core ChangeAction/TargetType
 - Provenance tracking (Neo4j vs Offline topology vs Unverified)
 - Golden cases: SAFE, DEGRADED, UNKNOWN, CONFLICT
@@ -27,6 +27,7 @@ from app.impact.models import (
 from app.impact.propagation import ImpactPropagationEngine
 from app.impact.conflict_detector import ConflictDetector
 from app.impact.action_registry import get_definition, validate_change
+from app.text import msg
 
 
 # Regex heuristics for classifying BO network commands when confirmed effect is not yet set
@@ -244,7 +245,7 @@ def assess_bo_snapshot_impact(
 
         if steps_unsupported > 0:
             status = "UNKNOWN"
-            reasons.append(f"{steps_unsupported} bước chưa ánh xạ được sang hành động tác động chuẩn.")
+            reasons.append(msg("impact.bo_adapter.reason_steps_unmapped", count=steps_unsupported))
 
         return UnifiedImpactAssessment(
             cr_id=cr_id,
@@ -271,7 +272,7 @@ def assess_bo_snapshot_impact(
             analyzed = analyze_target(target, effect, topology)
             offline_results.append(analyzed)
             if analyzed["status"] == "UNKNOWN":
-                reasons.append(f"Bước {step.get('uid')}: chưa xác định được phụ thuộc cho node {step.get('node')}")
+                reasons.append(msg("impact.bo_adapter.reason_step_dependency_unknown", uid=step.get("uid"), node=step.get("node")))
 
         all_ok = all(r["status"] in ("ASSESSED_OFFLINE", "NO_AVAILABILITY_PROPAGATION") for r in offline_results)
         return UnifiedImpactAssessment(
@@ -288,9 +289,9 @@ def assess_bo_snapshot_impact(
         )
 
     # Case 3: Syntactic only (no graph, no offline topology)
-    reasons = ["Chưa kết nối Neo4j và chưa cung cấp inventory offline có nguồn."]
+    reasons = [msg("impact.bo_adapter.reason_no_graph_or_topology")]
     if steps_unsupported > 0:
-        reasons.append(f"{steps_unsupported} bước thay đổi có cú pháp không thuộc danh mục hành động chuẩn.")
+        reasons.append(msg("impact.bo_adapter.reason_steps_syntax_unmapped", count=steps_unsupported))
 
     return UnifiedImpactAssessment(
         cr_id=cr_id,

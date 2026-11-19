@@ -14,6 +14,7 @@ from app.api.cab_common import (
 )
 from app.cr.sources import upsert_folder_cr
 from app.compat.package_import import PackageError, create_package, inspect_package
+from app.text import msg
 
 router = APIRouter(prefix="/api/import", tags=["cab-import"])
 
@@ -61,7 +62,7 @@ def _decode(files: list[UploadedFile]) -> list[tuple[str, bytes]]:
         try:
             decoded.append((item.path, base64.b64decode(item.content, validate=True)))
         except (binascii.Error, ValueError):
-            raise HTTPException(status_code=400, detail=f"Nội dung tệp không hợp lệ: {item.path}")
+            raise HTTPException(status_code=400, detail=msg("api.cab_import.invalid_file_content", path=item.path))
     return decoded
 
 

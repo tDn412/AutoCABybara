@@ -1,10 +1,10 @@
-"""5W1H brief of a CR's GNOC general information (Tên CR, Mô tả, thời gian, ảnh hưởng, người/đơn vị thực hiện).
+"""5W1H brief of a CR's GNOC general information (CR name, description, time, impact, executor/unit).
 
 Rule-based first: the GNOC description follows a numbered template (1 What, 2 Why, 3 When, 4 Where, 5 Who,
 6 How), so sections are cut by their headings and every line of the brief keeps its source text. Structured
 fields add facts the free text lacks, and code checks flag what does not agree with the rest of the CR.
 An optional LLM pass (app/cr/general_info.condense) only shortens these sections; it never adds facts.
-Missing information stays "Chưa có thông tin"; nothing is inferred to fill it.
+Missing information stays the MISSING_TEXT placeholder; nothing is inferred to fill it.
 """
 from __future__ import annotations
 
@@ -17,30 +17,32 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.text import msg, term
+
 KEYS = ("what", "why", "when", "where", "who", "how")
-LABELS = {"what": "What · Làm gì", "why": "Why · Vì sao", "when": "When · Khi nào", "where": "Where · Ở đâu",
-          "who": "Who · Ai", "how": "How · Thế nào"}
-MISSING_TEXT = "Chưa có thông tin."
+LABELS = {"what": msg("cr.brief.label_what"), "why": msg("cr.brief.label_why"), "when": msg("cr.brief.label_when"),
+          "where": msg("cr.brief.label_where"), "who": msg("cr.brief.label_who"), "how": msg("cr.brief.label_how")}
+MISSING_TEXT = msg("cr.brief.missing_text")
 MAX_SECTION_CHARS = 400
 
 
 class GeneralInfo(BaseModel):
-    """What the BO pastes from the GNOC "Thông tin tác động" screen. Only the description is required."""
+    """What the BO pastes from the GNOC "Impact information" screen. Only the description is required."""
     title: str = ""
     description: str = Field(min_length=1, max_length=20000)
-    cr_start: str = ""            # Thời gian bắt đầu CR (dd/mm/yyyy HH:MM[:SS])
-    cr_end: str = ""              # Thời gian kết thúc CR
-    exec_start: str = ""          # Thời gian bắt đầu thực thi
-    exec_end: str = ""            # Thời gian kết thúc thực thi
-    impact_level: str = ""        # Mức độ ảnh hưởng (Thấp / Trung Bình / Cao…)
-    service_impact: str = ""      # Có ảnh hưởng dịch vụ: Có / Không
-    impact_type: str = ""         # Loại tác động (Đêm [00:00:00 - 04:30:00]…)
-    process: str = ""             # Quy trình CR
-    task: str = ""                # Đầu việc CR
-    executor_unit: str = ""       # Đơn vị thực hiện
-    executor: str = ""            # Người thực hiện
-    creator: str = ""             # Người tạo
-    creator_unit: str = ""        # Đơn vị tạo
+    cr_start: str = ""            # CR start time (dd/mm/yyyy HH:MM[:SS])
+    cr_end: str = ""              # CR end time
+    exec_start: str = ""          # Execution start time
+    exec_end: str = ""            # Execution end time
+    impact_level: str = ""        # Impact level (Low / Medium / High...)
+    service_impact: str = ""      # Has service impact: Yes / No
+    impact_type: str = ""         # Impact type (Night [00:00:00 - 04:30:00]...)
+    process: str = ""             # CR process
+    task: str = ""                # CR task
+    executor_unit: str = ""       # Executing unit
+    executor: str = ""            # Executor
+    creator: str = ""             # Creator
+    creator_unit: str = ""        # Creator's unit
 
 
 class BriefSection(BaseModel):
@@ -80,7 +82,7 @@ class CRBrief(BaseModel):
 
 def fold(text: str) -> str:
     """Lower case without Vietnamese diacritics, for matching headings and phrases."""
-    text = unicodedata.normalize("NFD", str(text).lower()).replace("đ", "d")
+    text = unicodedata.normalize("NFD", str(text).lower()).replace(term("cr.brief.dd_char"), "d")
     return "".join(c for c in text if unicodedata.category(c) != "Mn")
 
 
@@ -128,8 +130,11 @@ def parse_sections(description: str) -> dict[str, list[str]]:
     return sections
 
 
+_BULLET_STRIP = re.compile(term("cr.brief.bullet_strip_pattern"))
+
+
 def _clean(line: str) -> str:
-    return re.sub(r"^[\s*\-•+·]+", "", line).strip()
+    return _BULLET_STRIP.sub("", line).strip()
 
 
 # ---------------------------------------------------------------------------
@@ -152,11 +157,13 @@ def parse_time(value: str) -> datetime | None:
 def _fmt_window(start: str, end: str) -> str:
     a, b = parse_time(start), parse_time(end)
     if a and b:
-        return f"{a:%d/%m/%Y %H:%M}–{b:%H:%M}" if a.date() == b.date() else f"{a:%d/%m/%Y %H:%M}–{b:%d/%m/%Y %H:%M}"
-    return f"{start or '?'}–{end or '?'}"
+        a_str = f"{a:%d/%m/%Y %H:%M}"
+        b_str = f"{b:%H:%M}" if a.date() == b.date() else f"{b:%d/%m/%Y %H:%M}"
+        return msg("cr.brief.dash_range", a=a_str, b=b_str)
+    return msg("cr.brief.dash_range", a=start or "?", b=end or "?")
 
 
-TIME_RANGE = re.compile(r"(\d{1,2})\s*[h:g]\s*(\d{2})?\s*(?:-|–|—|đến|den|to)\s*(\d{1,2})\s*[h:g]\s*(\d{2})?", re.I)
+TIME_RANGE = re.compile(term("cr.brief.time_range_pattern"), re.I)
 
 
 def text_time_range(lines: list[str]) -> tuple[int, int, str] | None:
@@ -192,7 +199,7 @@ def node_names(lines: list[str]) -> list[str]:
 
 
 def collapse_nodes(names: list[str]) -> str:
-    """GVM_LEAF_15 … GVM_LEAF_24 -> 'GVM_LEAF_{15…24} (10 node)'; other names are listed."""
+    """GVM_LEAF_15 ... GVM_LEAF_24 -> 'GVM_LEAF_{15...24} (10 node)'; other names are listed."""
     if not names:
         return ""
     groups: dict[str, list[str]] = {}
@@ -210,16 +217,16 @@ def collapse_nodes(names: list[str]) -> str:
         else:
             ordered = sorted(set(numbers), key=int)
             contiguous = int(ordered[-1]) - int(ordered[0]) + 1 == len(ordered)
-            inner = f"{ordered[0]}…{ordered[-1]}" if contiguous else ",".join(ordered)
+            inner = f"{ordered[0]}\u2026{ordered[-1]}" if contiguous else ",".join(ordered)
             parts.append(f"{prefix}{{{inner}}}")
     shown = parts + others
-    text = ", ".join(shown[:6]) + (f" và {len(shown) - 6} nhóm khác" if len(shown) > 6 else "")
+    text = ", ".join(shown[:6]) + (msg("cr.brief.node_more_groups", count=len(shown) - 6) if len(shown) > 6 else "")
     return f"{text} ({len(names)} node)"
 
 
 def _shorten(lines: list[str]) -> str:
     text = "; ".join(_clean(line).rstrip(" .;") for line in lines if _clean(line).rstrip(" .;"))
-    return text if len(text) <= MAX_SECTION_CHARS else text[:MAX_SECTION_CHARS - 1].rstrip() + "…"
+    return text if len(text) <= MAX_SECTION_CHARS else text[:MAX_SECTION_CHARS - 1].rstrip() + "\u2026"
 
 
 # ---------------------------------------------------------------------------
@@ -240,7 +247,7 @@ def checks(info: GeneralInfo, sections: dict[str, list[str]], mop_nodes: list[st
     out: list[BriefWarning] = []
     for key in KEYS:
         if not any(_clean(line) for line in sections.get(key, [])):
-            out.append(BriefWarning(code="MISSING_SECTION", section=key, message=f"Mô tả thiếu mục {LABELS[key]}."))
+            out.append(BriefWarning(code="MISSING_SECTION", section=key, message=msg("cr.brief.missing_section", label=LABELS[key])))
 
     # When: the time written in the description against the approved CR window and the execution window
     cr_start, cr_end = parse_time(info.cr_start), parse_time(info.cr_end)
@@ -251,29 +258,31 @@ def checks(info: GeneralInfo, sections: dict[str, list[str]], mop_nodes: list[st
         if (start, end) != (_minutes(cr_start), _minutes(cr_end)):
             out.append(BriefWarning(
                 code="WHEN_TEXT_VS_CR_WINDOW", section="when",
-                message=f"Mô tả ghi {_hhmm(start)}–{_hhmm(end)} nhưng cửa sổ CR là {_hhmm(_minutes(cr_start))}–{_hhmm(_minutes(cr_end))}.",
-                evidence=[quote, f"Thời gian CR: {info.cr_start} – {info.cr_end}"]))
+                message=msg("cr.brief.when_text_vs_window", desc_start=_hhmm(start), desc_end=_hhmm(end),
+                           cr_start=_hhmm(_minutes(cr_start)), cr_end=_hhmm(_minutes(cr_end))),
+                evidence=[quote, msg("cr.brief.cr_window_evidence", start=info.cr_start, end=info.cr_end)]))
     if cr_start and cr_end and ex_start and ex_end and not (cr_start <= ex_start and ex_end <= cr_end):
         out.append(BriefWarning(code="EXEC_OUTSIDE_CR_WINDOW", section="when",
-                                message="Thời gian thực thi nằm ngoài cửa sổ CR.",
-                                evidence=[f"Thực thi: {info.exec_start} – {info.exec_end}", f"CR: {info.cr_start} – {info.cr_end}"]))
+                                message=msg("cr.brief.exec_outside_window"),
+                                evidence=[msg("cr.brief.exec_window_evidence", start=info.exec_start, end=info.exec_end),
+                                          msg("cr.brief.cr_window_evidence_short", start=info.cr_start, end=info.cr_end)]))
 
     # Impact: "no service impact" in the text against the impact fields
     claims_none = next((_clean(line) for line in info.description.splitlines() if NO_SERVICE_IMPACT.search(fold(line))), None)
     level = fold(info.impact_level).strip()
     if claims_none and level not in NO_IMPACT_LEVELS:
         out.append(BriefWarning(code="IMPACT_TEXT_VS_LEVEL", section="when",
-                                message=f"Mô tả ghi không ảnh hưởng dịch vụ nhưng Mức độ ảnh hưởng là \"{info.impact_level}\"; cần BO xác nhận.",
-                                evidence=[claims_none, f"Mức độ ảnh hưởng: {info.impact_level}"]))
+                                message=msg("cr.brief.impact_text_vs_level", level=info.impact_level),
+                                evidence=[claims_none, msg("cr.brief.impact_level_evidence", level=info.impact_level)]))
     if claims_none and fold(info.service_impact).strip() == "co":
         out.append(BriefWarning(code="IMPACT_TEXT_VS_FLAG", section="when",
-                                message="Mô tả ghi không ảnh hưởng dịch vụ nhưng ô Có ảnh hưởng dịch vụ chọn Có.",
-                                evidence=[claims_none, "Có ảnh hưởng dịch vụ: Có"]))
+                                message=msg("cr.brief.impact_text_vs_flag"),
+                                evidence=[claims_none, msg("cr.brief.service_impact_yes")]))
 
     # Why: an instruction is not a technical reason
     if _why_is_directive_only(sections.get("why", [])):
         out.append(BriefWarning(code="WHY_DIRECTIVE_ONLY", section="why",
-                                message="Lý do chỉ nêu chỉ đạo/yêu cầu, chưa có lý do kỹ thuật hay nghiệp vụ.",
+                                message=msg("cr.brief.why_directive_only"),
                                 evidence=[_shorten(sections["why"])]))
 
     # Where: nodes named in the description against the MOP
@@ -285,10 +294,10 @@ def checks(info: GeneralInfo, sections: dict[str, list[str]], mop_nodes: list[st
         not_described = [mop[k] for k in mop if k not in listed and node_names([mop[k]])]
         if not_in_mop:
             out.append(BriefWarning(code="WHERE_NODE_NOT_IN_MOP", section="where",
-                                    message=f"{len(not_in_mop)} node trong mô tả không có trong MOP.", evidence=[collapse_nodes(not_in_mop)]))
+                                    message=msg("cr.brief.where_node_not_in_mop", count=len(not_in_mop)), evidence=[collapse_nodes(not_in_mop)]))
         if not_described:
             out.append(BriefWarning(code="MOP_NODE_NOT_IN_WHERE", section="where",
-                                    message=f"{len(not_described)} node trong MOP không được nêu ở phạm vi.", evidence=[collapse_nodes(not_described)]))
+                                    message=msg("cr.brief.mop_node_not_in_where", count=len(not_described)), evidence=[collapse_nodes(not_described)]))
     return out
 
 
@@ -299,23 +308,23 @@ def checks(info: GeneralInfo, sections: dict[str, list[str]], mop_nodes: list[st
 def _facts(info: GeneralInfo, key: str, sections: dict[str, list[str]], mop_nodes: list[str]) -> list[str]:
     facts: list[str] = []
     if key == "what":
-        facts += [f"Đầu việc: {info.task}"] if info.task else []
-        facts += [f"Quy trình: {info.process}"] if info.process else []
+        facts += [msg("cr.brief.fact_task", task=info.task)] if info.task else []
+        facts += [msg("cr.brief.fact_process", process=info.process)] if info.process else []
     elif key == "when":
         if info.cr_start or info.cr_end:
-            facts.append("Cửa sổ CR: " + _fmt_window(info.cr_start, info.cr_end))
+            facts.append(msg("cr.brief.fact_cr_window", window=_fmt_window(info.cr_start, info.cr_end)))
         if info.exec_start or info.exec_end:
-            facts.append("Thực thi: " + _fmt_window(info.exec_start, info.exec_end))
-        facts += [f"Loại tác động: {info.impact_type}"] if info.impact_type else []
-        facts += [f"Mức độ ảnh hưởng: {info.impact_level}"] if info.impact_level else []
-        facts += [f"Có ảnh hưởng dịch vụ: {info.service_impact}"] if info.service_impact else []
+            facts.append(msg("cr.brief.fact_exec_window", window=_fmt_window(info.exec_start, info.exec_end)))
+        facts += [msg("cr.brief.fact_impact_type", impact_type=info.impact_type)] if info.impact_type else []
+        facts += [msg("cr.brief.impact_level_evidence", level=info.impact_level)] if info.impact_level else []
+        facts += [msg("cr.brief.fact_service_impact", value=info.service_impact)] if info.service_impact else []
     elif key == "where":
-        facts += [f"MOP tác động {len(set(mop_nodes))} node"] if mop_nodes else []
+        facts += [msg("cr.brief.fact_mop_node_count", count=len(set(mop_nodes)))] if mop_nodes else []
     elif key == "who":
         if info.executor or info.executor_unit:
-            facts.append("Thực hiện: " + " · ".join(x for x in (info.executor, info.executor_unit) if x))
+            facts.append(msg("cr.brief.fact_executor", value=" \u00b7 ".join(x for x in (info.executor, info.executor_unit) if x)))
         if info.creator or info.creator_unit:
-            facts.append("Tạo CR: " + " · ".join(x for x in (info.creator, info.creator_unit) if x))
+            facts.append(msg("cr.brief.fact_creator", value=" \u00b7 ".join(x for x in (info.creator, info.creator_unit) if x)))
     return facts
 
 
@@ -360,14 +369,14 @@ def build_brief(cr_id: str, info: GeneralInfo | None, mop_nodes: list[str]) -> C
 def to_markdown(brief: CRBrief) -> str:
     """Section for the exported CAB report."""
     if brief.status == "NOT_AVAILABLE":
-        return "## Tóm tắt 5W1H\nChưa nhập thông tin chung từ GNOC."
-    origin = (f"Nguồn: lấy tự động từ {brief.entered_by}." if brief.source == "GNOC_API"
-              else f"Nguồn: thông tin GNOC do {brief.entered_by or '—'} nhập lúc {brief.entered_at or '—'}.")
-    lines = ["## Tóm tắt 5W1H", origin]
+        return msg("cr.brief.markdown_heading") + "\n" + msg("cr.brief.not_available_note")
+    origin = (msg("cr.brief.origin_gnoc_api", entered_by=brief.entered_by) if brief.source == "GNOC_API"
+              else msg("cr.brief.origin_bo_entered", entered_by=brief.entered_by or "\u2014", entered_at=brief.entered_at or "\u2014"))
+    lines = [msg("cr.brief.markdown_heading"), origin]
     for section in brief.sections:
-        tag = {"CONDENSED": " (AI tóm tắt, có dẫn chứng)", "MISSING": " (thiếu)"}.get(section.state, "")
+        tag = {"CONDENSED": msg("cr.brief.tag_condensed"), "MISSING": msg("cr.brief.tag_missing")}.get(section.state, "")
         lines.append(f"- **{section.label}**{tag}: {section.text}")
         lines += [f"  - {fact}" for fact in section.facts]
     if brief.warnings:
-        lines += ["", "### Cần xem lại"] + [f"- {w.message}" for w in brief.warnings]
+        lines += ["", msg("cr.brief.review_heading")] + [f"- {w.message}" for w in brief.warnings]
     return "\n".join(lines)

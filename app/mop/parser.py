@@ -4,6 +4,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 from typing import Optional, Any
 from .models import MOPBundle, MOPStep, MOPStepType, PairedCommand, KPICheck
+from app.text import msg, term, terms
 
 
 class MOPParser:
@@ -41,26 +42,26 @@ class MOPParser:
                 detected_title = line_str.lstrip("# ").strip()
                 continue
 
-            # Detect step lines (e.g. "1.", "Bước 1:", "- [ ]", etc.)
-            step_match = re.match(r"^(?:bước\s*\d+[:\.]|\d+[\.\)]|-|\*)\s*(.*)", line_str, re.IGNORECASE)
+            # Detect step lines (e.g. "1.", "Buoc 1:", "- [ ]", etc.)
+            step_match = re.match(term("mop.parser.step_line_pattern"), line_str, re.IGNORECASE)
 
             # Detect section transitions (only if not a numbered step line)
             if not step_match:
                 lower_line = line_str.lower()
-                if any(k in lower_line for k in ["tiêu đề", "tieu de", "title:"]):
-                    detected_title = re.sub(r"^(tiêu đề|tieu de|title):\s*", "", line_str, flags=re.IGNORECASE).strip()
+                if any(k in lower_line for k in terms("mop.parser.title_keywords")):
+                    detected_title = re.sub(term("mop.parser.title_label_pattern"), "", line_str, flags=re.IGNORECASE).strip()
                     continue
 
-                if any(k in lower_line for k in ["điều kiện đảm bảo", "dieu kien dam bao", "dkdb", "đkđb", "pre-check", "chuẩn bị", "chuan bi", "bước chuẩn bị"]):
+                if any(k in lower_line for k in terms("mop.parser.pre_check_keywords")):
                     current_type = MOPStepType.PRE_CHECK
                     continue
-                elif any(k in lower_line for k in ["các bước thực hiện", "cac buoc thuc hien", "nội dung tác động", "noi dung tac dong", "thao tác", "thao tac", "execution", "bước thực hiện"]):
+                elif any(k in lower_line for k in terms("mop.parser.execution_keywords")):
                     current_type = MOPStepType.EXECUTION
                     continue
-                elif any(k in lower_line for k in ["nghiệm thu", "nghiem thu", "kiểm tra sau tác động", "kiem tra sau tac dong", "post-check", "verification"]):
+                elif any(k in lower_line for k in terms("mop.parser.post_check_keywords")):
                     current_type = MOPStepType.POST_CHECK
                     continue
-                elif any(k in lower_line for k in ["phương án ứng cứu", "phuong an ung cuu", "khôi phục", "khoi phuc", "rollback", "ứng cứu", "ung cuu"]):
+                elif any(k in lower_line for k in terms("mop.parser.rollback_keywords")):
                     current_type = MOPStepType.ROLLBACK
                     continue
 
@@ -111,7 +112,7 @@ class MOPParser:
             with zipfile.ZipFile(io.BytesIO(file_bytes)) as docx_zip:
                 xml_content = docx_zip.read("word/document.xml")
         except (zipfile.BadZipFile, KeyError) as e:
-            raise ValueError("DOCX không hợp lệ hoặc thiếu word/document.xml") from e
+            raise ValueError(msg("mop.parser.docx_invalid_error")) from e
 
         root = ET.fromstring(xml_content)
         paragraphs = []
@@ -136,7 +137,7 @@ class MOPParser:
         res: dict[str, Any] = {
             "metadata": {
                 "mop_id": mop_id,
-                "title": title or "Kịch bản MOP tác động mạng lưới",
+                "title": title or msg("mop.parser.default_workbook_title"),
                 "domain": "IP",
                 "action": "REBOOT",
                 "author": "bo.ip@viettel.vn",
@@ -158,12 +159,12 @@ class MOPParser:
             wb = openpyxl.load_workbook(io.BytesIO(file_bytes), data_only=True)
         except Exception:
             # Fallback to basic text parsing if openpyxl fails
-            bundle = self.parse_text("Phân tích tệp Excel thông qua fallback", mop_id=mop_id, title=title)
+            bundle = self.parse_text(msg("mop.parser.excel_fallback_text"), mop_id=mop_id, title=title)
             res["bundle"] = bundle
             return res
 
-        # 1. Sheet MOP info / Thông tin chung
-        for s in ["MOP info", "Thông tin chung", "Flow Run Information"]:
+        # 1. Sheet MOP info / general information
+        for s in terms("mop.parser.mop_info_sheet_names"):
             if s in wb.sheetnames:
                 ws = wb[s]
                 for r in range(1, min(10, ws.max_row + 1)):
@@ -192,21 +193,22 @@ class MOPParser:
         elif "CONFIG" in t_upper or "UPDATE" in t_upper:
             res["metadata"]["action"] = "UPDATE_CONFIG"
 
-        # 2. Sheet Affected Nodes / Node mạng AH
-        for s in ["Affected Nodes ", "Affected Nodes", "Node mạng AH", "Node mạng ảnh hưởng"]:
+        # 2. Sheet Affected Nodes
+        for s in terms("mop.parser.affected_nodes_sheet_names"):
             if s in wb.sheetnames:
                 ws = wb[s]
+                node_junk_values = terms("mop.parser.node_junk_values")
                 for r in range(3, min(25, ws.max_row + 1)):
                     val2 = str(ws.cell(r, 2).value or "").strip()
                     val3 = str(ws.cell(r, 3).value or "").strip()
                     node_val = None
-                    area_val = "Toàn quốc"
-                    if val3 and not val3.isdigit() and val3.lower() not in ["none", "n/a", "stt", "tên node tác động", "tên node mạng"]:
+                    area_val = msg("mop.parser.default_area")
+                    if val3 and not val3.isdigit() and val3.lower() not in node_junk_values:
                         node_val = val3
-                        area_val = ws.cell(r, 4).value or "Toàn quốc"
-                    elif val2 and not val2.isdigit() and val2.lower() not in ["none", "n/a", "stt", "tên node tác động", "tên node mạng"]:
+                        area_val = ws.cell(r, 4).value or msg("mop.parser.default_area")
+                    elif val2 and not val2.isdigit() and val2.lower() not in node_junk_values:
                         node_val = val2
-                        area_val = ws.cell(r, 3).value or "Toàn quốc"
+                        area_val = ws.cell(r, 3).value or msg("mop.parser.default_area")
 
                     if node_val:
                         n_str = node_val
@@ -222,9 +224,9 @@ class MOPParser:
                             "raw": n_str,
                         })
 
-        # 3. Sheet Check Before Change / Kiểm tra trước thay đổi
+        # 3. Sheet Check Before Change
         pre_step_no = 1
-        for s in ["Check Before Change", "Kiểm tra trước thay đổi", "Kiểm tra trước tác động"]:
+        for s in terms("mop.parser.check_before_sheet_names"):
             if s in wb.sheetnames:
                 ws = wb[s]
                 for r in range(4, min(30, ws.max_row + 1)):
@@ -232,7 +234,7 @@ class MOPParser:
                     cmd = ws.cell(r, 5).value or ws.cell(r, 4).value or ""
                     exp = ws.cell(r, 7).value or ws.cell(r, 6).value or "NOT NULL"
                     cmd_str = str(cmd).strip()
-                    if cmd_str and cmd_str.lower() not in ["none", "n/a", "gọi diện", "gọi điện", "thông báo"]:
+                    if cmd_str and cmd_str.lower() not in terms("mop.parser.check_skip_values"):
                         step = MOPStep(
                             step_no=pre_step_no,
                             step_type=MOPStepType.PRE_CHECK,
@@ -256,10 +258,10 @@ class MOPParser:
                         )
                         pre_step_no += 1
 
-        # 4. Sheet Execute / Thực hiện thay đổi (Paired Execution & Rollback)
+        # 4. Sheet Execute (Paired Execution & Rollback)
         exec_step_no = 1
         total_rollback_sec = 0
-        for s in ["Execute", "Thực hiện thay đổi", "Thực hiện tác động"]:
+        for s in terms("mop.parser.execute_sheet_names"):
             if s in wb.sheetnames:
                 ws = wb[s]
                 for r in range(4, ws.max_row + 1):
@@ -276,7 +278,7 @@ class MOPParser:
                     rb_sec_cell = ws.cell(r, 14).value or 3
 
                     cmd_str = str(cmd_cell).strip()
-                    if cmd_str and cmd_str.lower() not in ["none", "n/a", "thực hiện"]:
+                    if cmd_str and cmd_str.lower() not in terms("mop.parser.execute_skip_values"):
                         rb_cmd_str = str(rb_cmd_cell).strip() if rb_cmd_cell else None
                         if rb_cmd_str and rb_cmd_str.lower() in ["none", "n/a"]:
                             rb_cmd_str = None
@@ -321,9 +323,9 @@ class MOPParser:
                         )
                         exec_step_no += 1
 
-        # 5. Sheet Check After Change / Kiểm tra sau thay đổi
+        # 5. Sheet Check After Change
         post_step_no = 1
-        for s in ["Check After Change", "Kiểm tra sau thay đổi", "Kiểm tra sau tác động"]:
+        for s in terms("mop.parser.check_after_sheet_names"):
             if s in wb.sheetnames:
                 ws = wb[s]
                 for r in range(4, min(30, ws.max_row + 1)):
@@ -331,7 +333,7 @@ class MOPParser:
                     cmd = ws.cell(r, 5).value or ws.cell(r, 4).value or ""
                     exp = ws.cell(r, 7).value or ws.cell(r, 6).value or "NOT NULL"
                     cmd_str = str(cmd).strip()
-                    if cmd_str and cmd_str.lower() not in ["none", "n/a", "gọi diện", "gọi điện", "thông báo"]:
+                    if cmd_str and cmd_str.lower() not in terms("mop.parser.check_skip_values"):
                         step = MOPStep(
                             step_no=post_step_no,
                             step_type=MOPStepType.POST_CHECK,
@@ -362,7 +364,7 @@ class MOPParser:
                 for r in range(4, min(20, ws.max_row + 1)):
                     metric = ws.cell(r, 3).value or ws.cell(r, 4).value or ws.cell(r, 2).value
                     cmd_check = ws.cell(r, 5).value or ws.cell(r, 6).value or ""
-                    req = ws.cell(r, 7).value or ws.cell(r, 8).value or "Ổn định"
+                    req = ws.cell(r, 7).value or ws.cell(r, 8).value or msg("mop.parser.default_kpi_threshold")
                     if metric and str(metric).strip().lower() not in ["none", "n/a", "stt", "tt"]:
                         res["kpi_metrics"].append(
                             KPICheck(

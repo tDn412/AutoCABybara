@@ -5,6 +5,7 @@ from app.impact.models import (
     OpticalTelemetryData,
     PreflightCheckResult,
 )
+from app.text import msg
 
 
 class PreflightTelemetryGate:
@@ -38,35 +39,33 @@ class PreflightTelemetryGate:
             redundant_telemetry = telemetry_by_port.get(redundant_port_id)
             if not redundant_telemetry:
                 gate_passed = False
-                reasons.append(f"Không nhận được dữ liệu đo kiểm quang của cổng dự phòng đối ứng: '{redundant_port_id}'.")
+                reasons.append(msg("impact.telemetry_gate.reason_telemetry_missing", port_id=redundant_port_id))
                 findings.append({
                     "port_id": redundant_port_id,
                     "check": "TELEMETRY_MISSING",
                     "severity": "CRITICAL",
-                    "detail": "Thiếu dữ liệu telemetry cổng dự phòng, không thể đảm bảo an toàn failover.",
+                    "detail": msg("impact.telemetry_gate.detail_telemetry_missing"),
                 })
             else:
                 # 1. Link State Check
                 if redundant_telemetry.link_state.upper() != "UP":
                     gate_passed = False
                     reasons.append(
-                        f"Cổng dự phòng '{redundant_port_id}' đang ở trạng thái {redundant_telemetry.link_state} (không phải UP). "
-                        "Nếu tắt cổng mục tiêu, hệ thống sẽ mất hoàn toàn kết nối lưu trữ!"
+                        msg("impact.telemetry_gate.reason_link_down", port_id=redundant_port_id, link_state=redundant_telemetry.link_state)
                     )
                     findings.append({
                         "port_id": redundant_port_id,
                         "check": "LINK_DOWN",
                         "severity": "CRITICAL",
-                        "detail": f"Trạng thái link: {redundant_telemetry.link_state}",
+                        "detail": msg("impact.telemetry_gate.detail_link_state", link_state=redundant_telemetry.link_state),
                     })
 
                 # 2. Optical Power Attenuation Check (Rx Power)
                 if redundant_telemetry.rx_power_dbm < self.MIN_SAFE_RX_POWER_DBM:
                     gate_passed = False
                     reasons.append(
-                        f"Công suất thu quang Rx của cổng dự phòng '{redundant_port_id}' quá yếu: "
-                        f"{redundant_telemetry.rx_power_dbm:.1f} dBm (ngưỡng an toàn tối thiểu: {self.MIN_SAFE_RX_POWER_DBM} dBm). "
-                        "Nguy cơ rớt gói tin và treo I/O khi gánh toàn bộ tải failover."
+                        msg("impact.telemetry_gate.reason_optical_attenuation", port_id=redundant_port_id,
+                            rx_power=redundant_telemetry.rx_power_dbm, min_threshold=self.MIN_SAFE_RX_POWER_DBM)
                     )
                     findings.append({
                         "port_id": redundant_port_id,
@@ -78,8 +77,8 @@ class PreflightTelemetryGate:
                 elif redundant_telemetry.rx_power_dbm > self.MAX_SAFE_RX_POWER_DBM:
                     gate_passed = False
                     reasons.append(
-                        f"Công suất thu quang Rx của cổng dự phòng '{redundant_port_id}' bị bão hòa (quá mạnh): "
-                        f"{redundant_telemetry.rx_power_dbm:.1f} dBm (ngưỡng tối đa: {self.MAX_SAFE_RX_POWER_DBM} dBm)."
+                        msg("impact.telemetry_gate.reason_optical_saturation", port_id=redundant_port_id,
+                            rx_power=redundant_telemetry.rx_power_dbm, max_threshold=self.MAX_SAFE_RX_POWER_DBM)
                     )
                     findings.append({
                         "port_id": redundant_port_id,
@@ -92,8 +91,7 @@ class PreflightTelemetryGate:
                 if redundant_telemetry.crc_errors_delta > self.MAX_SAFE_CRC_ERROR_DELTA:
                     gate_passed = False
                     reasons.append(
-                        f"Cổng dự phòng '{redundant_port_id}' đang tăng lỗi CRC ({redundant_telemetry.crc_errors_delta} lỗi/chu kỳ). "
-                        "Đường truyền đang suy thoái vật lý, không đủ điều kiện chịu tải."
+                        msg("impact.telemetry_gate.reason_crc_errors", port_id=redundant_port_id, crc_errors=redundant_telemetry.crc_errors_delta)
                     )
                     findings.append({
                         "port_id": redundant_port_id,
@@ -113,7 +111,7 @@ class PreflightTelemetryGate:
 
         decision = "ALLOW_MAINTENANCE" if gate_passed else "ABORT_PREFLIGHT_FAILED"
         if gate_passed:
-            reasons.append("Tất cả các chỉ số suy hao quang và đường truyền dự phòng đều đạt chuẩn an toàn tuyệt đối. Cho phép thi công.")
+            reasons.append(msg("impact.telemetry_gate.reason_gate_passed"))
 
         return PreflightCheckResult(
             cr_id=cr_id,

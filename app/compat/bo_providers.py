@@ -2,7 +2,9 @@
 import re
 from datetime import datetime, timezone
 
-SCENARIOS = {"normal": "Bình thường", "warning": "Có bất thường", "offline": "Mất kết nối"}
+from app.text import msg, term
+
+SCENARIOS = {"normal": msg("compat.bo_providers.scenario_normal"), "warning": msg("compat.bo_providers.scenario_warning"), "offline": msg("compat.bo_providers.scenario_offline")}
 
 
 def now():
@@ -18,7 +20,7 @@ class MockIpms:
                            "status": "ERROR" if scenario == "offline" else "OK",
                            "cpu": None if scenario == "offline" else cpu,
                            "memory": None if scenario == "offline" else 41 + i * 2 % 20,
-                           "alarms": [] if scenario != "warning" or i != 0 else ["CPU cao: 92% (giả lập)", "Uplink dự phòng down (giả lập)"],
+                           "alarms": [] if scenario != "warning" or i != 0 else [msg("compat.bo_providers.alarm_cpu_high"), msg("compat.bo_providers.alarm_uplink_backup_down")],
                            "backup": "UNKNOWN" if scenario == "offline" else ("STALE" if scenario == "warning" and i == 0 else "MOCK_AVAILABLE")})
         return output
 
@@ -29,7 +31,7 @@ def permitted(step):
     return (step["kind"] == "READ_CANDIDATE" and c in {
         "show system resources", "show processes cpu", "show processes memory",
         "show running-config", "show int brief", "show interface brief", "show logging"
-    } and step["node"] != "Chung / chưa xác định")
+    } and step["node"] != term("compat.bo_parser.unknown_node"))
 
 
 class MockVipa:
@@ -40,15 +42,15 @@ class MockVipa:
         for step in steps:
             if step["phase"] != "before":
                 continue
-            state, raw, reason = "UNKNOWN", "", "Lệnh chưa có bộ giả lập hoặc điều kiện chưa được hỗ trợ."
+            state, raw, reason = "UNKNOWN", "", msg("compat.bo_providers.reason_no_simulator")
             if step["kind"] == "WRITE":
-                state, reason = "BLOCKED", "Lệnh ghi cấu hình bị chặn."
+                state, reason = "BLOCKED", msg("compat.bo_providers.reason_write_blocked")
             elif step["kind"] in ("MANUAL", "SESSION"):
-                state, reason = "MANUAL_REVIEW", "Bước thủ công / thiết lập phiên, không giả lập thực thi."
+                state, reason = "MANUAL_REVIEW", msg("compat.bo_providers.reason_manual_review")
             elif not permitted(step):
-                reason = "Ngoài danh mục lệnh mô phỏng hoặc chưa xác định node."
+                reason = msg("compat.bo_providers.reason_not_permitted")
             elif scenario == "offline":
-                state, reason = "ERROR", "VIPA giả lập timeout; không có bằng chứng, không trả PASS."
+                state, reason = "ERROR", msg("compat.bo_providers.reason_offline_timeout")
             else:
                 node_metrics = metrics_by_name.get(step["node"], {})
                 cpu = node_metrics.get("cpu")
@@ -61,9 +63,9 @@ class MockVipa:
                     memory = 46
                 command = " ".join(step["command"].lower().split())
                 if command in ("show system resources", "show processes cpu", "show processes memory"):
-                    raw = f"[MOCK OUTPUT — KHÔNG LẤY TỪ THIẾT BỊ]\nCPU usage: {cpu}%\nMemory usage: {memory}%"
+                    raw = msg("compat.bo_providers.mock_resource_output", cpu=cpu, memory=memory)
                 elif "running-config" in command:
-                    raw = "[MOCK OUTPUT]\nhostname " + step["node"] + "\n! cấu hình minh họa, không phải cấu hình thực"
+                    raw = msg("compat.bo_providers.mock_running_config", node=step["node"])
                 elif command == "show logging":
                     raw = "[MOCK OUTPUT]\nDEMO: no recent system errors"
                 else:
@@ -75,11 +77,11 @@ class MockVipa:
                     limit = float(metric[3])
                     passed = {"<": value < limit, ">": value > limit, "<=": value <= limit, ">=": value >= limit}[metric[2]]
                     state = "PASS" if passed else "FAIL"
-                    reason = f"{metric[1].upper()} giả lập {value}% so với {metric[2]} {limit:g}%."
+                    reason = msg("compat.bo_providers.metric_reason", metric=metric[1].upper(), value=value, operator=metric[2], limit=limit)
                 elif expected.upper() == "NOT NULL":
-                    state, reason = "PASS", "Output giả lập không rỗng; chưa xác nhận tính đúng của cấu hình."
+                    state, reason = "PASS", msg("compat.bo_providers.reason_not_null_pass")
                 else:
-                    reason = "Có output giả lập nhưng điều kiện chưa đủ rõ hoặc chưa có evaluator tương ứng."
+                    reason = msg("compat.bo_providers.reason_evaluator_unclear")
             results.append({"step_id": step["id"], "node": step["node"], "command": step["command"],
                             "expected": step["expected"], "source": step["source"], "status": state,
                             "output": raw, "reason": reason, "origin": "MOCK", "observed_at": now()})
@@ -88,11 +90,11 @@ class MockVipa:
 
 def simulate(mop, scenario):
     if scenario not in SCENARIOS:
-        raise ValueError("Tình huống giả lập không hợp lệ.")
+        raise ValueError(msg("compat.bo_providers.invalid_scenario"))
     metrics = MockIpms().collect(mop["nodes"], scenario)
     results = MockVipa().run(mop["steps"], mop["nodes"], scenario, metrics)
     counts = {s: sum(r["status"] == s for r in results) for s in ["PASS", "FAIL", "UNKNOWN", "ERROR", "BLOCKED", "MANUAL_REVIEW"]}
     return {"created_at": now(), "scenario": scenario, "scenario_label": SCENARIOS[scenario],
             "origin": "MOCK", "file_hash": mop["hash"], "counts": counts,
             "results": results, "metrics": metrics,
-            "verdict": "MANUAL_REVIEW", "message": "Kết quả mô phỏng phục vụ thử nghiệm. CAB cần xem xét; không phê duyệt GNOC."}
+            "verdict": "MANUAL_REVIEW", "message": msg("compat.bo_providers.simulation_message")}

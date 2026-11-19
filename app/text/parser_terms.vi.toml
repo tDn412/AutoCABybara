@@ -1,0 +1,211 @@
+# Vietnamese parser keywords, column-name aliases, GNOC section labels, and
+# regex pattern sources, keyed by English id. Loaded once by
+# app/text/__init__.py (see that module's docstring). Values are TOML
+# literal strings ('...') where possible, so backslashes in regex sources
+# are not treated as escape sequences -- keep using literal strings when
+# adding a regex pattern here.
+
+# --- app/rules/ (Decision 1703 deterministic engine) ---------------------
+
+"label.executor_general" = "Thực hiện chung"
+"keyword.maintenance" = "bảo dưỡng"
+"keyword.pricing_policy" = "CHÍNH SÁCH CƯỚC"
+"keyword.national_backbone" = "TRỤC QUỐC GIA"
+
+# --- app/mop/crosscheck.py ---
+
+"mop.crosscheck.manual_step_pattern" = '^#|\b(FT|đấu nối|đấu dây|cắm|rút)\b'
+"mop.crosscheck.no_service_impact_claim" = "không ảnh hưởng dịch vụ"
+
+# --- app/mop/parser.py ---
+
+"mop.parser.step_line_pattern" = '^(?:bước\s*\d+[:\.]|\d+[\.\)]|-|\*)\s*(.*)'
+"mop.parser.title_label_pattern" = '^(tiêu đề|tieu de|title):\s*'
+"mop.parser.title_keywords" = ["tiêu đề", "tieu de", "title:"]
+"mop.parser.pre_check_keywords" = ["điều kiện đảm bảo", "dieu kien dam bao", "dkdb", "đkđb", "pre-check", "chuẩn bị", "chuan bi", "bước chuẩn bị"]
+"mop.parser.execution_keywords" = ["các bước thực hiện", "cac buoc thuc hien", "nội dung tác động", "noi dung tac dong", "thao tác", "thao tac", "execution", "bước thực hiện"]
+"mop.parser.post_check_keywords" = ["nghiệm thu", "nghiem thu", "kiểm tra sau tác động", "kiem tra sau tac dong", "post-check", "verification"]
+"mop.parser.rollback_keywords" = ["phương án ứng cứu", "phuong an ung cuu", "khôi phục", "khoi phuc", "rollback", "ứng cứu", "ung cuu"]
+"mop.parser.mop_info_sheet_names" = ["MOP info", "Thông tin chung", "Flow Run Information"]
+"mop.parser.affected_nodes_sheet_names" = ["Affected Nodes ", "Affected Nodes", "Node mạng AH", "Node mạng ảnh hưởng"]
+"mop.parser.node_junk_values" = ["none", "n/a", "stt", "tên node tác động", "tên node mạng"]
+"mop.parser.check_before_sheet_names" = ["Check Before Change", "Kiểm tra trước thay đổi", "Kiểm tra trước tác động"]
+"mop.parser.check_skip_values" = ["none", "n/a", "gọi diện", "gọi điện", "thông báo"]
+"mop.parser.execute_sheet_names" = ["Execute", "Thực hiện thay đổi", "Thực hiện tác động"]
+"mop.parser.execute_skip_values" = ["none", "n/a", "thực hiện"]
+"mop.parser.check_after_sheet_names" = ["Check After Change", "Kiểm tra sau thay đổi", "Kiểm tra sau tác động"]
+
+# --- app/cr/brief.py ---
+
+"cr.brief.dd_char" = "đ"
+"cr.brief.bullet_strip_pattern" = '^[\s*\-•+·]+'
+"cr.brief.time_range_pattern" = '(\d{1,2})\s*[h:g]\s*(\d{2})?\s*(?:-|–|—|đến|den|to)\s*(\d{1,2})\s*[h:g]\s*(\d{2})?'
+
+# --- app/parsers/manual_contract.py ---
+
+"parsers.manual_contract.dd_char" = "đ"
+
+"parsers.manual_contract.checklist_node" = ["Node", "Node mạng"]
+"parsers.manual_contract.checklist_step" = ["Bước thực hiện"]
+"parsers.manual_contract.checklist_action" = ["Mô tả hành động"]
+"parsers.manual_contract.checklist_command" = ["Lệnh", "Lệnh thực hiện"]
+"parsers.manual_contract.checklist_expected" = ["Kết quả mong muốn"]
+"parsers.manual_contract.checklist_actual" = ["Kết quả", "Kết quả thực tế"]
+"parsers.manual_contract.checklist_duration_seconds" = ["Thời gian thực hiện (Giây)"]
+
+"parsers.manual_contract.formtest_sequence" = ["TT", "STT"]
+"parsers.manual_contract.formtest_system" = ["Hệ thống"]
+"parsers.manual_contract.formtest_case" = ["Chức năng cần test"]
+"parsers.manual_contract.formtest_purpose" = ["Mục đích"]
+"parsers.manual_contract.formtest_method" = ["Cách kiểm tra"]
+"parsers.manual_contract.formtest_conditions" = ["Điều kiện đảm bảo"]
+"parsers.manual_contract.formtest_repeat_count" = ["Số lần test"]
+"parsers.manual_contract.formtest_interval_minutes" = ["Khoảng cách mỗi lần test (phút)"]
+"parsers.manual_contract.formtest_expected" = ["Kết quả mong muốn"]
+"parsers.manual_contract.formtest_actual" = ["Kết quả thực tế"]
+"parsers.manual_contract.formtest_assessment" = ["Đánh giá kết quả (OK/ NOK)", "Đánh giá kết quả (OK/NOK)"]
+"parsers.manual_contract.formtest_test_info" = ["Thời điểm kiểm tra"]
+"parsers.manual_contract.formtest_note" = ["Ghi chú"]
+
+"parsers.manual_contract.legacytest_sequence" = ["TT", "STT"]
+"parsers.manual_contract.legacytest_region" = ["Khu vực"]
+"parsers.manual_contract.legacytest_province" = ["Tỉnh", "Tỉnh/TP"]
+"parsers.manual_contract.legacytest_system" = ["Hệ thống"]
+"parsers.manual_contract.legacytest_scale" = ["Quy mô"]
+"parsers.manual_contract.legacytest_service" = ["Dịch vụ"]
+"parsers.manual_contract.legacytest_conditions" = ["Điều kiện", "Điều kiện đảm bảo"]
+"parsers.manual_contract.legacytest_case" = ["Case test", "Test case"]
+"parsers.manual_contract.legacytest_method" = ["Cách test"]
+"parsers.manual_contract.legacytest_expected" = ["Kết quả mong muốn"]
+"parsers.manual_contract.legacytest_actual" = ["Kết quả thực tế"]
+"parsers.manual_contract.legacytest_test_info" = ["Thông tin test"]
+"parsers.manual_contract.legacytest_note" = ["Ghi chú"]
+
+"parsers.manual_contract.parameters_parameter" = ["Tham số"]
+"parsers.manual_contract.parameters_description" = ["Description", "Mô tả"]
+"parsers.manual_contract.parameters_value" = ["Giá trị"]
+"parsers.manual_contract.parameters_device" = ["Thiết bị"]
+"parsers.manual_contract.parameters_basis" = ["Cơ sở đầu vào"]
+"parsers.manual_contract.parameters_note" = ["Note", "Ghi chú"]
+
+"parsers.manual_contract.guide_field_labels" = ["Các bước thực hiện", "Dịch vụ ảnh hưởng", "KPI kiểm tra", "Test case", "Nhân sự cross-check tại đơn vị", "LĐP phê duyệt"]
+"parsers.manual_contract.guide_required_label" = "Các bước thực hiện"
+
+# --- app/parsers/bo_ip_extractor.py ---
+
+"parsers.bo_ip_extractor.dash_class" = '[\s\-–—]+'
+"parsers.bo_ip_extractor.affected_node_sheet_keywords" = ["affected node", "node mạng ah", "node tac dong", "ds thiet bi"]
+"parsers.bo_ip_extractor.node_header_keywords" = ["tên node", "stt", "hostname"]
+"parsers.bo_ip_extractor.node_name_label" = "tên node tác động"
+"parsers.bo_ip_extractor.node_name_hint" = "tên node"
+"parsers.bo_ip_extractor.region_hint" = "khu vực"
+"parsers.bo_ip_extractor.node_junk_values" = ["none", "n/a", "tên node mạng ảnh hưởng"]
+"parsers.bo_ip_extractor.tool_sheet_keywords" = ["tool", "công cụ"]
+"parsers.bo_ip_extractor.executor_sheet_keywords" = ["executor", "nhân sự"]
+"parsers.bo_ip_extractor.name_header_keywords" = ["họ và tên", "họ tên"]
+"parsers.bo_ip_extractor.role_hint" = "vai trò"
+"parsers.bo_ip_extractor.name_junk_values" = ["-", "None", "Họ và tên"]
+"parsers.bo_ip_extractor.material_sheet_keywords" = ["material", "vật tư", "thiết bị"]
+"parsers.bo_ip_extractor.device_junk_values" = ["-", "none", "tên thiết bị", "n/a"]
+"parsers.bo_ip_extractor.kpi_sheet_keywords" = ["kpi", "chỉ tiêu"]
+"parsers.bo_ip_extractor.kpi_junk_values" = ["none", "nội dung thực hiện"]
+"parsers.bo_ip_extractor.context_sheet_keywords" = ["execute", "thực hiện thay đổi", "check before", "kiểm tra trước", "check after", "kiểm tra sau"]
+
+# --- app/compat/bo_parser.py ---
+
+"compat.bo_parser.dd_char" = "đ"
+"compat.bo_parser.unknown_node" = "Chung / chưa xác định"
+"compat.bo_parser.common_scope_label" = "thực hiện chung"
+"compat.bo_parser.action_prefix_rollback" = '^(?:rollback|hoàn\s*nguyên|khôi\s*phục)\b'
+"compat.bo_parser.action_prefix_aftercheck" = '^(?:after\s*check|aftercheck|afercheck|post\s*check|postcheck|check\s*sau|kiểm\s*tra\s*sau)\b'
+"compat.bo_parser.action_prefix_precheck" = '^(?:pre\s*check|precheck|check\s*trước|kiểm\s*tra\s*trước)\b'
+"compat.bo_parser.action_prefix_change" = '^(?:change|thay\s*đổi|tác\s*động|cấu\s*hình|khai\s*báo|thực\s*hiện)\b'
+"compat.bo_parser.task_rollback" = '\b(?:rollback|hoàn\s*nguyên|khôi\s*phục|bỏ\s*khai\s*báo)\b'
+"compat.bo_parser.task_aftercheck" = '\b(?:after\s*check|aftercheck|post\s*check|check\s*sau|kiểm\s*tra\s*sau)\b'
+"compat.bo_parser.task_precheck" = '\b(?:pre\s*check|precheck|health\s*check|check\s*trước|kiểm\s*tra\s*trước)\b'
+"compat.bo_parser.task_change" = '\b(?:change|thay\s*đổi|tác\s*động|khai\s*báo|thực\s*hiện)\b'
+"compat.bo_parser.task_check" = '\b(?:kiểm\s*tra|check)\b'
+"compat.bo_parser.vipa_generated_step_pattern" = '^(?:đăng\s*nhập\s*vào\s*gatepro|chọn\s*node\s*mạng|chọn\s*cr|nhập\s*(?:account|password)|lưu\s*log\s*vào\s*folder\s*log|cấu\s*hình\s*lưu\s*log)'
+
+# --- app/compat/bo_bundles.py ---
+
+"compat.bo_bundles.dd_char" = "đ"
+"compat.bo_bundles.DD_char" = "Đ"
+
+# --- app/capabilities/scenario_review.py ---
+
+"capabilities.scenario_review.phase_word_before" = 'kiểm tra trước|trước tác động|pre-?check'
+"capabilities.scenario_review.phase_word_after" = 'kiểm tra sau|sau tác động|post-?check'
+"capabilities.scenario_review.phase_word_rollback" = 'rollback|hoàn tác'
+"capabilities.scenario_review.guide_field_steps" = "Các bước thực hiện"
+
+# --- app/capabilities/overview.py ---
+
+"capabilities.overview.guide_step_pattern" = '^\s*(B\s*\d+|Bước\s*\d+)'
+"capabilities.overview.guide_field_steps" = "Các bước thực hiện"
+
+# --- app/capabilities/blast_radius.py ---
+
+"capabilities.blast_radius.criticality_high" = ["Cao", "Rất cao"]
+
+# --- app/impact/graph_rag.py ---
+
+"impact.graph_rag.keyword_concurrent" = ["cùng lúc", "đồng thời", "xung đột"]
+"impact.graph_rag.keyword_storage" = "tủ đĩa"
+"impact.graph_rag.keyword_payment" = "thanh toán"
+
+# --- app/advisor/policy.py ---
+
+"advisor.policy.dd_char" = "đ"
+"advisor.policy.core_safeguards_heading" = "Phần Kiểm Soát Cốt Lõi"
+
+# --- app/advisor/review_analysis.py ---
+
+"advisor.review_analysis.no_rollback_pattern" = '(?:không|ko) (?:có|cần) rollback|no rollback|^(?:n/?a|none|không)$'
+
+# --- app/advisor/check_before_eval.py ---
+
+"advisor.check_before_eval.expected_placeholder_values" = ["CHƯA CÓ", "—", "-"]
+
+# --- app/advisor/criteria_eval.py ---
+
+"advisor.criteria_eval.generic_expected_pattern" = '^(?:tác động )?thành công(?: không lỗi)?$|^lệnh không lỗi$|^no check$|^n/?a$|^ok$|^lấy được .*$|^không lỗi$'
+"advisor.criteria_eval.title_verb_add_pattern" = ' (ADD|NEW|CREATE|THÊM|KHAI BÁO) '
+"advisor.criteria_eval.title_verb_remove_pattern" = ' (REMOVE|DELETE|XOÁ|XÓA|GỠ|BỎ) '
+"advisor.criteria_eval.title_verb_change_pattern" = ' (CHANGE|REPLACE|MIGRATE|UPGRADE|MODIFY|UPDATE|THAY|ĐỔI|NÂNG CẤP|CHUYỂN) '
+"advisor.criteria_eval.common_node_prefix" = "Chung"
+
+# --- app/advisor/service.py ---
+
+"advisor.service.gnoc_brief_ref_prefix" = 'GNOC:mô tả/'
+
+# --- app/advisor/decision_opinion.py ---
+
+"advisor.decision_opinion.rollback_missing_title_pattern" = '(thiếu|không có|chưa có)\s+(bước\s+|lệnh\s+)?rollback|rollback\s+(không\s+(khôi phục|khớp|xóa|xoá|đối xứng|phản ánh)|thiếu)'
+"advisor.decision_opinion.rollback_partial_pattern" = 'thứ tự|từng phần|một phần|đấu dây|thủ công'
+"advisor.decision_opinion.missing_healthcheck_pattern" = 'thiếu.{0,30}(kiểm tra|health)'
+"advisor.decision_opinion.network_node_sheet_marker" = 'Node mạng'
+
+# --- app/chat/service.py ---
+
+"chat.service.alias_dcim_pattern" = '^(dcim|nims|tô-pô|topo)'
+"chat.service.alias_autocab_pattern" = '^(autocab|cr overview|overview|tổng quan|scenario review|rà soát)'
+"chat.service.lead_pattern" = '^(tôi (đã|sẽ)|hãy tổng hợp|để trả lời|dựa (trên|vào)[^\n]{0,80}:)[^\n]*\n+'
+
+# --- app/context/cr_context.py ---
+
+"context.cr_context.precheck_task_name" = 'Check trước'
+"context.cr_context.postcheck_task_name" = 'Check sau'
+"context.cr_context.unassigned_task_name" = 'Chưa xác định đầu việc'
+
+# --- app/kb/context_features.py ---
+
+"kb.context_features.first_time_true_values" = ["true", "1", "có", "yes"]
+
+# --- app/intake/classifier.py ---
+
+"intake.classifier.cr_info_name_vi" = 'thông tin cr'
+
+# --- app/overview/service.py ---
+
+"overview.service.closed_status_name" = 'Đóng'

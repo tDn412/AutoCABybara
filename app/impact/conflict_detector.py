@@ -17,6 +17,7 @@ from app.impact.propagation import ImpactPropagationEngine
 from app.impact.rules import is_stronger
 from app.mop.linter import MOPLinter
 from app.mop.parser import MOPParser
+from app.text import msg
 
 
 class ConflictDetector:
@@ -146,11 +147,12 @@ class ConflictDetector:
                     # Title
                     shared_services = sorted(s for s in group_shared if "service:" in s)
                     if shared_services:
-                        title = f"Xung đột Quorum dịch vụ {', '.join(s.replace('service:', '') for s in shared_services)}"
+                        title = msg("impact.conflict_detector.title_service_quorum",
+                                    services=", ".join(s.replace("service:", "") for s in shared_services))
                     elif any("storage-port" in s for s in group_shared):
-                        title = "Xung đột Redundancy Tủ Đĩa SAN (Fabric A & B)"
+                        title = msg("impact.conflict_detector.title_storage_redundancy")
                     else:
-                        title = f"Xung đột tài nguyên hạ tầng ({len(component)} CRs)"
+                        title = msg("impact.conflict_detector.title_resource_conflict", count=len(component))
 
                     conflict_groups.append(
                         ConflictGroup(
@@ -269,7 +271,7 @@ class ConflictDetector:
 
         # 1. Target collision
         if left.target_id == right.target_id:
-            return "Cùng tác động vào một tài nguyên mục tiêu", [left.target_id]
+            return msg("impact.conflict_detector.reason_target_collision"), [left.target_id]
 
         # 2. Service quorum collision
         left_services = {item.id for item in left_res.affected_entities if item.type == "Service"}
@@ -278,7 +280,7 @@ class ConflictDetector:
         if common_services:
             shared_entities.extend(sorted(common_services))
             return (
-                f"Cùng làm giảm replica của dịch vụ: {', '.join(s.replace('service:', '') for s in common_services)}",
+                msg("impact.conflict_detector.reason_service_quorum", services=", ".join(s.replace("service:", "") for s in common_services)),
                 shared_entities,
             )
 
@@ -297,20 +299,20 @@ class ConflictDetector:
             common_hosts = left_dependents & right_dependents
             if common_hosts:
                 shared_entities.extend(sorted(common_hosts))
-                return "Cùng ảnh hưởng các đường truyền lưu trữ (Fabric A & B) của cùng máy chủ", shared_entities
+                return msg("impact.conflict_detector.reason_storage_fabric"), shared_entities
 
         # 4. Shared Host / Placement
         left_host = left.target_id if left.target_type.value == "HOST" else (left_entity.properties.get("host_id") if left_entity else None)
         right_host = right.target_id if right.target_type.value == "HOST" else (right_entity.properties.get("host_id") if right_entity else None)
         if left_host and right_host and left_host == right_host:
-            return f"Cùng nằm trên máy chủ vật lý {left_host}", [left_host]
+            return msg("impact.conflict_detector.reason_shared_host", host=left_host), [left_host]
 
         # 5. Shared Failure Domain / Rack
         if left_entity and right_entity:
             left_rack = left_entity.properties.get("rack_id")
             right_rack = right_entity.properties.get("rack_id")
             if left_rack and right_rack and left_rack == right_rack:
-                return f"Cùng nằm trong Rack / Failure domain {left_rack}", [f"rack:{left_rack}"]
+                return msg("impact.conflict_detector.reason_shared_rack", rack=left_rack), [f"rack:{left_rack}"]
 
         return None, []
 

@@ -1,0 +1,425 @@
+{
+ "evaluation": {
+  "conclusion": {
+   "chair": {
+    "basis": [],
+    "label": "Chưa xác định cấp chủ trì",
+    "level": "UNKNOWN",
+    "ref": "QĐ 1703 Điều 5 mục 2",
+    "scope": "không node nào của CR có trên DCIM",
+    "unresolved_nodes": [
+     "BM-AGG01",
+     "BM-AGG02",
+     "BM-PE01",
+     "BM-PE02"
+    ]
+   },
+   "counts": {
+    "ai_only": 0,
+    "block": 1,
+    "questions": 9,
+    "warn": 8
+   },
+   "hint": "RETURN",
+   "label": "Đề xuất trả CR",
+   "notes": [],
+   "questions": [
+    {
+     "step": "RULES",
+     "text": "TIME_SEQUENCE: Thời gian bắt đầu và kết thúc tác động (T1, T3)"
+    },
+    {
+     "step": "RULES",
+     "text": "DAYTIME: Thời gian bắt đầu và kết thúc tác động (T1, T3)"
+    },
+    {
+     "step": "RULES",
+     "text": "DOMAIN_WINDOW: Thời gian bắt đầu và kết thúc tác động (T1, T3)"
+    },
+    {
+     "step": "RULES",
+     "text": "BILLING: Thời gian bắt đầu và kết thúc tác động (T1, T3)"
+    },
+    {
+     "step": "RULES",
+     "text": "CONCURRENCY: Tổng số node cùng loại trong khu vực"
+    },
+    {
+     "step": "RULES",
+     "text": "HA: Có tác động vào cặp dự phòng Active/Standby?"
+    },
+    {
+     "step": "RULES",
+     "text": "PILOT: Có phải tác động lần đầu / thử nghiệm?"
+    },
+    {
+     "step": "RULES",
+     "text": "SAFEGUARDS: Kiểm soát cốt lõi Mục 9–13 (WO ỨCTT, biên bản Sizing, OpenStack, đầu mối ECAB)"
+    },
+    {
+     "step": "IMPACT",
+     "text": "Bước Ảnh hưởng & lịch chưa chạy được một phần (COORDINATION): Lịch chưa có CR đang đánh giá."
+    }
+   ],
+   "reasons": [
+    "BM-PE01: thay đổi ở bảng định tuyến mặc định nhưng kiểm tra sau xem VRF khác"
+   ],
+   "scope": "Gợi ý hỗ trợ BO; không phải quyết định phê duyệt CAB. Nhận định AI không bao giờ làm CR bị đề xuất trả."
+  },
+  "problems": [
+   {
+    "codes": [
+     "XCHK-AFTER-VRF"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Thay đổi 1 tuyến (10.50.0.0/16) trong bảng định tuyến mặc định tại Execute!E25, Execute!E26; kiểm tra sau (Execute!E29, Execute!E30) lại xem bảng/VRF khác. Các lệnh kiểm tra sau xem CORE. Kiểm tra lại VRF của lệnh thay đổi hoặc của lệnh kiểm tra.",
+    "evidence_refs": [
+     "Execute!E25",
+     "Execute!E29",
+     "Execute!E30"
+    ],
+    "finding_ids": [
+     "xchk:artifact-be9dfabbf21a7cfe9fa15614:XCHK-AFTER-VRF:step-ab4c1d6489f682de88906297"
+    ],
+    "key": "XCHK-AFTER-VRF",
+    "level": "BLOCK",
+    "node": "BM-PE01",
+    "nodes": [
+     "BM-PE01"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "BM-PE01: thay đổi ở bảng định tuyến mặc định nhưng kiểm tra sau xem VRF khác"
+   },
+   {
+    "codes": [
+     "DEVICE_SCOPE_REVIEW"
+    ],
+    "count": 4,
+    "demo_data": false,
+    "detail": "Thiết bị 10.60.250.6 chưa khớp node MOP; cần BO xác minh tên/IP.",
+    "evidence_refs": [
+     "1120002_VNM.BO.IP.BM.CHANGE ROUTE NEXT-HOP 10.50.0.0-16 FOR PARTNER.GUIDE.docx::Table 1!R3C4",
+     "1120002_VNM.BO.IP.BM.CHANGE ROUTE NEXT-HOP 10.50.0.0-16 FOR PARTNER.GUIDE.docx::Table 1!R4C4"
+    ],
+    "finding_ids": [
+     "docs:DEVICE_SCOPE_REVIEW:e4f365664bc0",
+     "docs:DEVICE_SCOPE_REVIEW:c0fb8923f18a",
+     "docs:DEVICE_SCOPE_REVIEW:3dd2854a3a30",
+     "docs:DEVICE_SCOPE_REVIEW:d32c825f11da"
+    ],
+    "key": "DEVICE_SCOPE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "RISK-SERVICE-IMPACT"
+    ],
+    "count": 4,
+    "demo_data": false,
+    "detail": "BM-AGG01: `no ip route 10.50.0.0/16 Vlan50 10.1.9.1 name OLD` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng.",
+    "evidence_refs": [
+     "step-f943c36c0879ed10f00de639",
+     "step-f919cb0c0ef52e35fefac1da",
+     "step-9a96ce0691e7ccaa88ea6d21",
+     "step-e56f113ae9b4b17650bed721"
+    ],
+    "finding_ids": [
+     "risk:artifact-be9dfabbf21a7cfe9fa15614:RISK-SERVICE-IMPACT:step-f943c36c0879ed10f00de639",
+     "risk:artifact-be9dfabbf21a7cfe9fa15614:RISK-SERVICE-IMPACT:step-f919cb0c0ef52e35fefac1da",
+     "risk:artifact-be9dfabbf21a7cfe9fa15614:RISK-SERVICE-IMPACT:step-9a96ce0691e7ccaa88ea6d21",
+     "risk:artifact-be9dfabbf21a7cfe9fa15614:RISK-SERVICE-IMPACT:step-e56f113ae9b4b17650bed721"
+    ],
+    "key": "RISK-SERVICE-IMPACT",
+    "level": "WARN",
+    "node": "BM-AGG01",
+    "nodes": [
+     "BM-AGG01",
+     "BM-AGG02",
+     "BM-PE01",
+     "BM-PE02"
+    ],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "MOP"
+    ],
+    "title": "Lệnh có thể ảnh hưởng dịch vụ"
+   },
+   {
+    "codes": [
+     "INCOMPLETE_PARAMETER"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "parameter, value, device, basis",
+    "evidence_refs": [
+     "1120002_VNM.BO.IP.BM.CHANGE ROUTE NEXT-HOP 10.50.0.0-16 FOR PARTNER.GUIDE.docx::Table 1!R2C1"
+    ],
+    "finding_ids": [
+     "docs:INCOMPLETE_PARAMETER:4a8ed6fe6934"
+    ],
+    "key": "INCOMPLETE_PARAMETER",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Nội dung GUIDE cần xác minh"
+   },
+   {
+    "codes": [
+     "ROLLBACK_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "4 lệnh thực hiện không có lệnh rollback cùng dòng (đầu tiên ở Execute!E10); BO cần xác minh phương án chung hoặc ngoại lệ.",
+    "evidence_refs": [
+     "1120001_VNM.BO.IP.BM.CHANGE ROUTE NEXT-HOP 10.50.0.0-16 FOR PARTNER.xlsx::Execute!E10"
+    ],
+    "finding_ids": [
+     "docs:ROLLBACK_REVIEW:83dd5859176e"
+    ],
+    "key": "ROLLBACK_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "UNRESOLVED_PARAMETER"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Tham số chưa có giá trị cụ thể.",
+    "evidence_refs": [
+     "1120002_VNM.BO.IP.BM.CHANGE ROUTE NEXT-HOP 10.50.0.0-16 FOR PARTNER.GUIDE.docx::Table 1!R2C3"
+    ],
+    "finding_ids": [
+     "docs:UNRESOLVED_PARAMETER:1caf972f8a38"
+    ],
+    "key": "UNRESOLVED_PARAMETER",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_COVERAGE_REVIEW"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa liên kết chính xác yêu cầu test trong GUIDE với Formtest; cần BO xác minh, chưa kết luận thiếu test.",
+    "evidence_refs": [
+     "1120002_VNM.BO.IP.BM.CHANGE ROUTE NEXT-HOP 10.50.0.0-16 FOR PARTNER.GUIDE.docx::Table 2!R2C6"
+    ],
+    "finding_ids": [
+     "docs:TEST_COVERAGE_REVIEW:cff6cfc66220"
+    ],
+    "key": "TEST_COVERAGE_REVIEW",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Đối soát hồ sơ cần xác minh"
+   },
+   {
+    "codes": [
+     "SOURCE_LIMITATION"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa có bản trích xuất ảnh GNOC khớp hash tài liệu. Cần xác minh thông tin; không tái sử dụng giá trị cũ.",
+    "evidence_refs": [
+     "Tài liệu GNOC"
+    ],
+    "finding_ids": [
+     "docs:SOURCE_LIMITATION:5be29068dae3"
+    ],
+    "key": "SOURCE_LIMITATION",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Thông tin nguồn cần xác minh"
+   },
+   {
+    "codes": [
+     "TEST_SCHEMA_UNKNOWN"
+    ],
+    "count": 1,
+    "demo_data": false,
+    "detail": "Chưa khớp cấu trúc bảng được hỗ trợ",
+    "evidence_refs": [
+     "1120003_VNM.BO.IP.BM.CHANGE ROUTE NEXT-HOP 10.50.0.0-16 FOR PARTNER.Formtest.xlsx"
+    ],
+    "finding_ids": [
+     "docs:TEST_SCHEMA_UNKNOWN:1de84acf07ec"
+    ],
+    "key": "TEST_SCHEMA_UNKNOWN",
+    "level": "WARN",
+    "node": null,
+    "nodes": [],
+    "sources": [
+     "CODE"
+    ],
+    "steps": [
+     "DOCS"
+    ],
+    "title": "Chưa đọc được một sheet test"
+   }
+  ],
+  "steps": [
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 10
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "Chưa có thông tin chung GNOC để đối chiếu 5W1H với MOP.",
+      "Chưa có kết quả so sánh log Check Before cho bản hồ sơ này."
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "DOCS",
+    "kind": "code",
+    "problems": [
+     "DEVICE_SCOPE_REVIEW",
+     "INCOMPLETE_PARAMETER",
+     "ROLLBACK_REVIEW",
+     "UNRESOLVED_PARAMETER",
+     "TEST_COVERAGE_REVIEW",
+     "SOURCE_LIMITATION",
+     "TEST_SCHEMA_UNKNOWN"
+    ],
+    "title": "Hồ sơ"
+   },
+   {
+    "counts": {
+     "block": 1,
+     "info": 1,
+     "warn": 4
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "FULL"
+    },
+    "id": "MOP",
+    "kind": "code",
+    "problems": [
+     "XCHK-AFTER-VRF",
+     "RISK-SERVICE-IMPACT"
+    ],
+    "title": "Kịch bản MOP"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 4,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": true,
+     "reasons": [
+      "4 node chưa xác định được trên DCIM/NIMS.",
+      "Tác động của node suy ra từ lệnh trong MOP; tô-pô lấy từ DCIM/NIMS (dữ liệu demo).",
+      "Lịch chưa có CR đang đánh giá."
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "IMPACT",
+    "kind": "code",
+    "problems": [],
+    "title": "Ảnh hưởng & lịch"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [
+      "TIME_SEQUENCE: Thời gian bắt đầu và kết thúc tác động (T1, T3)",
+      "DAYTIME: Thời gian bắt đầu và kết thúc tác động (T1, T3)",
+      "DOMAIN_WINDOW: Thời gian bắt đầu và kết thúc tác động (T1, T3)",
+      "BILLING: Thời gian bắt đầu và kết thúc tác động (T1, T3)",
+      "CONCURRENCY: Tổng số node cùng loại trong khu vực",
+      "HA: Có tác động vào cặp dự phòng Active/Standby?"
+     ],
+     "status": "PARTIAL"
+    },
+    "id": "RULES",
+    "kind": "code",
+    "problems": [],
+    "title": "QĐ 1703"
+   },
+   {
+    "counts": {
+     "block": 0,
+     "info": 0,
+     "warn": 0
+    },
+    "coverage": {
+     "demo_data": false,
+     "reasons": [],
+     "status": "NOT_RUN"
+    },
+    "id": "AI",
+    "kind": "llm",
+    "problems": [],
+    "title": "Rà soát AI"
+   }
+  ],
+  "version": 1
+ },
+ "parse_id": "00ac0b36dd5309493da316d183d016767137997aaa1e4e357da7b76ab77fcede"
+}

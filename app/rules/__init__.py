@@ -1,7 +1,7 @@
 """
 CAB Rules Engine Package
 Implements deterministic policies and data models derived from
-Decision 1703/QĐ-VTNet dated June 30, 2026.
+Decision 1703/QD-VTNet dated June 30, 2026.
 """
 
 from app.rules.cab_models import (

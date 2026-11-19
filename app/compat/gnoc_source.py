@@ -10,8 +10,10 @@ import json
 import os
 from pathlib import Path
 
+from app.text import msg
+
 MOCK_FILE = Path(__file__).parent / 'fixtures' / 'gnoc_api_mock.json'
-SOURCE_LABEL = 'GNOC API (dữ liệu demo)'
+SOURCE_LABEL = msg('compat.gnoc_source.source_label')
 
 
 def enabled() -> bool:
@@ -29,7 +31,7 @@ def fetch_cr(cr_id: str) -> dict | None:
 
 
 def general_info(cr_id: str) -> dict | None:
-    """The GNOC "Thông tin tác động" screen of a CR, in the fields of app.cr.brief.GeneralInfo."""
+    """The GNOC "Impact information" screen of a CR, in the fields of app.cr.brief.GeneralInfo."""
     record = fetch_cr(cr_id)
     if not record or not str(record.get('description', '')).strip():
         return None

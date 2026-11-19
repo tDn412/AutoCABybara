@@ -9,6 +9,8 @@ from __future__ import annotations
 import threading
 from datetime import datetime, timezone
 
+from app.text import msg
+
 _lock = threading.Lock()
 _state = {"version": 0, "down": {}, "added": [], "events": []}
 MAX_EVENTS = 200
@@ -54,14 +56,14 @@ def set_up(device_id: str) -> dict:
 def add_device(device: dict, links: list[dict]) -> dict:
     with _lock:
         _state["added"].append({"device": device, "links": links})
-        return _emit("DEVICE_ADDED", f"DCIM: thêm {device['name']} tại {device.get('site', '')}", device=device["id"])
+        return _emit("DEVICE_ADDED", msg("connectors.dcim_live.event_device_added", name=device["name"], site=device.get("site", "")), device=device["id"])
 
 
 def reset() -> dict:
     with _lock:
         _state["down"].clear()
         _state["added"].clear()
-        return _emit("RESET", "Khôi phục tô-pô gốc từ DCIM")
+        return _emit("RESET", msg("connectors.dcim_live.event_reset"))
 
 
 def apply(doc: dict) -> dict:

@@ -1,14 +1,15 @@
-"""Đặc trưng ngữ cảnh của CR. Không gọi LLM, chỉ đọc CRContext (và DCIM nếu có)."""
+"""Context features of a CR. No LLM calls; reads only the CRContext (and DCIM when available)."""
 from __future__ import annotations
 
 import re
 
 from app.kb.schemas import CRFeatures
 from app.mop.command_risk import READ_ONLY, REBOOT, classify
+from app.text import terms
 
-SCOPE_DOMAIN = {"IP": "IP"}   # nhãn mảng của GNOC → tên nhóm; nhãn lạ giữ nguyên chữ in hoa
+SCOPE_DOMAIN = {"IP": "IP"}   # GNOC domain label -> bucket name; unknown labels are kept upper-cased
 
-# Thứ tự quan trọng: mẫu đứng trước thắng. Lệnh không khớp mẫu nào mà vẫn là lệnh ghi → other_config.
+# Order matters: the earlier pattern wins. A write command matching no pattern -> other_config.
 _ACTIONS = [
     ("route_change", re.compile(r"^(no\s+|undo\s+)?ip\s+route(-static)?\b|^(no\s+|undo\s+)?ipv6\s+route\b|^set\s+routing-options\s+static|^set\s+(gateway|dst|device)\b", re.I)),
     ("bgp_change", re.compile(r"^(no\s+|undo\s+)?(router\s+bgp|bgp\b|neighbor\b|peer\b)|^set\s+protocols\s+bgp", re.I)),
@@ -23,7 +24,7 @@ _ACTIONS = [
     ("service_config", re.compile(r"^(set|delete)\s+services\b", re.I)),
     ("system_config", re.compile(r"^(set|delete)\s+(system|event-options)\b|^set\s+cli\b|^deactivate\s+(chassis|system|routing-options)\b", re.I)),
 ]
-# Lệnh chuyển ngữ cảnh hoặc lưu/commit: không phải một thao tác thay đổi
+# Context-switch or save/commit commands: not a change operation
 _NO_ACTION = re.compile(r"^(end|exit|quit|return|configure\s+terminal|conf\s+t|system-view|enable|edit\s+\S+|commit(\s+\S+)*|write(\s+mem(ory)?)?|save(\s+force)?|"
                         r"copy\s+run(ning-config)?\s+start(up-config)?)$", re.I)
 
@@ -44,7 +45,7 @@ def _action_of(command: str) -> str | None:
 
 
 def features(ctx: dict, inventory=None) -> CRFeatures:
-    """ctx: CRContext (app.context.cr_context.build); inventory: connectors.dcim.Inventory hoặc None."""
+    """ctx: CRContext (app.context.cr_context.build); inventory: connectors.dcim.Inventory or None."""
     gnoc = ctx.get("gnoc") or {}
     scope = str(gnoc.get("scope") or "").strip().upper()
     domain = SCOPE_DOMAIN.get(scope, scope) if scope else "UNKNOWN"
@@ -65,4 +66,4 @@ def features(ctx: dict, inventory=None) -> CRFeatures:
         if device and device.get("vendor"):
             vendors.add(device["vendor"])
     return CRFeatures(domain=domain, actions=tuple(sorted(actions)), node_roles=tuple(sorted(roles)), vendors=tuple(sorted(vendors)),
-                      has_ha_pair=ha, first_time=str(gnoc.get("first_time") or "").strip().lower() in ("true", "1", "có", "yes"))
+                      has_ha_pair=ha, first_time=str(gnoc.get("first_time") or "").strip().lower() in terms("kb.context_features.first_time_true_values"))

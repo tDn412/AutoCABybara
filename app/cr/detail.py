@@ -21,6 +21,7 @@ from app.compat.bo_bundles import CR_META_FILE, FIXTURES, bundle_findings, load_
 from app.compat.bo_canonical import build_snapshot, review_suggestions
 from app.compat.bo_parser import parse_mop
 from app.cr.repository import CRRepository
+from app.text import msg
 
 IDENTITY_FIELDS = ("title", "creator", "cab_user", "unit", "scope", "cr_type", "status")
 EMPTY_CRITERIA_QUEUE = {"pending": [], "violations": [], "passed": [], "settled": [], "thresholds": {}, "labels": {}}
@@ -140,7 +141,7 @@ def _build_source(cr: dict, locator: Locator) -> dict:
                   "package_findings": package}
     else:
         mop = parse_mop(str(locator.upload(cr)), cr["filename"], occurrence_namespace=cr["id"])
-        guides = [read_guide_docx(p) | {"association": "UNCONFIRMED", "notice": "Tài liệu tham khảo trong thư mục."}
+        guides = [read_guide_docx(p) | {"association": "UNCONFIRMED", "notice": msg("cr.detail.guide_notice")}
                   for p in locator.workspace_root().glob("*GUIDE.docx")]
         source = {"mop": mop, "mops": [mop], "guides": guides, "tests": [], "attachments": [], "gnoc": None,
                   "source_revision": mop["hash"], "gnoc_documents": []}
@@ -154,7 +155,7 @@ def _build_source(cr: dict, locator: Locator) -> dict:
 def parsed_source(cr: dict, locator: Locator) -> dict:
     """Parsed files and source snapshot of a CR record. Shared between requests: treat as read-only."""
     if cr.get("sync_error"):
-        raise ValueError("Lỗi đồng bộ nguồn: " + cr["sync_error"])
+        raise ValueError(msg("cr.detail.source_sync_error", error=cr["sync_error"]))
     try:
         return SOURCES.get(_source_key(cr, locator), lambda: _build_source(cr, locator))
     except ValueError:

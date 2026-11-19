@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.text import msg
+
 READ_ONLY = "READ_ONLY"
 CONFIG = "CONFIG"
 SERVICE_IMPACT = "SERVICE_IMPACT"
@@ -88,8 +90,8 @@ def assess_steps(steps: list[dict]) -> list[RiskFinding]:
         where = f"{node}: " if node else ""
         if phase in ("before", "after") and kind in (CONFIG, SERVICE_IMPACT, DESTRUCTIVE, REBOOT):
             findings.append(RiskFinding(uid, "RISK-WRITE-IN-CHECK", "ERROR",
-                "Lệnh ghi/thay đổi nằm trong pha kiểm tra",
-                f"{where}`{command}` ({kind}) không được nằm trong pha Check Before/After. Chuyển sang pha thực thi hoặc thay bằng lệnh show."))
+                msg("mop.command_risk.write_in_check_title"),
+                msg("mop.command_risk.write_in_check_detail", where=where, command=command, kind=kind)))
             continue
         if phase != "change":
             continue
@@ -98,23 +100,23 @@ def assess_steps(steps: list[dict]) -> list[RiskFinding]:
             isolated_any = True
         if kind == REBOOT and not (node in isolated_nodes or (not node and isolated_any)):
             findings.append(RiskFinding(uid, "RISK-NO-ISOLATION", "ERROR",
-                "Reload/reboot khi chưa cô lập lưu lượng",
-                f"{where}`{command}` chạy nhưng trước đó chưa có bước cô lập (shutdown cổng, overload/cost cao) trên cùng node. Thêm bước cô lập trước."))
+                msg("mop.command_risk.no_isolation_title"),
+                msg("mop.command_risk.no_isolation_detail", where=where, command=command)))
         elif kind == DESTRUCTIVE:
             findings.append(RiskFinding(uid, "RISK-DESTRUCTIVE", "ERROR",
-                "Lệnh phá huỷ cấu hình/dữ liệu",
-                f"{where}`{command}` xoá cấu hình hoặc dữ liệu thiết bị. Cần giải trình và sao lưu trước khi chạy."))
+                msg("mop.command_risk.destructive_title"),
+                msg("mop.command_risk.destructive_detail", where=where, command=command)))
         elif kind == SERVICE_IMPACT:
             if _BROAD.search(" ".join(command.split())):
                 findings.append(RiskFinding(uid, "RISK-BROAD-SCOPE", "WARNING",
-                    "Lệnh tác động phạm vi rộng",
-                    f"{where}`{command}` áp dụng cho toàn bộ (all/*). Thu hẹp về đúng neighbor/interface cần thay đổi."))
+                    msg("mop.command_risk.broad_scope_title"),
+                    msg("mop.command_risk.broad_scope_detail", where=where, command=command)))
             else:
                 findings.append(RiskFinding(uid, "RISK-SERVICE-IMPACT", "WARNING",
-                    "Lệnh có thể ảnh hưởng dịch vụ",
-                    f"{where}`{command}` có thể gián đoạn lưu lượng. Xác nhận khung giờ, dự phòng và rollback tương ứng."))
+                    msg("mop.command_risk.service_impact_title"),
+                    msg("mop.command_risk.service_impact_detail", where=where, command=command)))
         elif kind == UNCLASSIFIED:
             findings.append(RiskFinding(uid, "RISK-UNCLASSIFIED", "INFO",
-                "Lệnh chưa phân loại",
-                f"{where}`{command}` không có trong danh mục rủi ro; kỹ sư cần xem thủ công (không mặc định là an toàn)."))
+                msg("mop.command_risk.unclassified_title"),
+                msg("mop.command_risk.unclassified_detail", where=where, command=command)))
     return findings

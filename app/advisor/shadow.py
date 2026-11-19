@@ -4,9 +4,9 @@ The machine verdict is frozen into each BO decision when it is recorded (`machin
 does not depend on advisor.db retention and shows whether the BO saw a current or a stale result. Decisions
 recorded before that existed fall back to the advisory they reference. It asks nothing extra of the BO.
 
-Read it as BRD §10.2 metrics: agreement, false clears ("máy không chặn nhưng BO không duyệt", the false-PASS
-risk to inspect case by case), false alarms, coverage (decisions that had a machine result), and the precision
-of AI findings from engineer labels.
+Read it as BRD section 10.2 metrics: agreement, false clears ("machine did not block but the BO did not approve",
+the false-PASS risk to inspect case by case), false alarms, coverage (decisions that had a machine result), and
+the precision of AI findings from engineer labels.
 """
 from __future__ import annotations
 

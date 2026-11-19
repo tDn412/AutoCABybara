@@ -17,6 +17,7 @@ from app.cr.schemas import JobEvents, JobHistory, PortalJob
 from app.api import cab_common as common
 from app.connectors import dcim, schedule
 from app.api.cab_schemas import CorrectionRequest, EnqueueJobRequest
+from app.text import msg
 
 router = APIRouter(tags=["cab-studio-jobs"])
 
@@ -27,7 +28,7 @@ def get_autocab_job(cr_id: str, job_id: str, request: Request,
     common._check_origin(request)
     ref = common._cr_repository(request).get_job_reference(cr_id, job_id)
     if not ref:
-        raise HTTPException(status_code=404, detail="Không tìm thấy tác vụ AutoCAB của CR này.")
+        raise HTTPException(status_code=404, detail=msg("api.common.job_not_found"))
     job = advisor_store.get_job(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Advisory job not found in store.")
@@ -49,7 +50,7 @@ def list_autocab_jobs(cr_id: str, request: Request,
     try:
         snapshot, review = common._job_freshness(cr_id, request)
     except KeyError:
-        raise HTTPException(404, 'Không tìm thấy CR.')
+        raise HTTPException(404, msg("api.common.cr_not_found"))
     versions = current_versions()
     jobs = []
     for ref in common._cr_repository(request).list_jobs(cr_id):
@@ -107,7 +108,7 @@ async def enqueue_autocab_job(
     if body.source_revision != snapshot["source_revision"]:
         raise HTTPException(
             status_code=409,
-            detail="Hồ sơ nguồn đã thay đổi. Tải lại CR trước khi phân tích.",
+            detail=msg("api.cab_jobs.source_changed_before_analysis"),
         )
     review_state = current["autocab"]["review"]
     # Store snapshot in advisor store
@@ -183,7 +184,7 @@ async def submit_correction(
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     if body.snapshot_id != current["snapshot"]["snapshot_id"]:
-        raise HTTPException(status_code=409, detail="Phiên bản hồ sơ đã thay đổi.")
+        raise HTTPException(status_code=409, detail=msg("api.cab_jobs.revision_changed"))
     value = body.value
     if body.kind in ("FIELD_CONFIRM", "TOPOLOGY_IMPORT", "COORDINATION_IMPORT"):
         from app.advisor.cab_adapter import confirmed_values
@@ -192,7 +193,7 @@ async def submit_correction(
         kind = body.kind
         if kind == "FIELD_CONFIRM":
             if not isinstance(value, dict):
-                raise HTTPException(status_code=422, detail="Trường CAB cần giá trị và danh sách dẫn chứng.")
+                raise HTTPException(status_code=422, detail=msg("api.cab_jobs.cab_field_needs_value_and_evidence"))
             _, errors = confirmed_values({body.target: {**value, "state": "CONFIRMED"}})
             if errors:
                 raise HTTPException(status_code=422, detail=str(errors))
@@ -200,16 +201,16 @@ async def submit_correction(
             try:
                 value = OfflineTopology.model_validate(value).model_dump(mode="json")
             except ValidationError:
-                raise HTTPException(status_code=422, detail="Topology không hợp lệ.")
+                raise HTTPException(status_code=422, detail=msg("api.cab_jobs.invalid_topology"))
         elif kind == "COORDINATION_IMPORT":
             from app.advisor.coordination import OfflineCoordination
             try:
                 value = OfflineCoordination.model_validate(value).model_dump(mode="json")
             except ValidationError:
-                raise HTTPException(status_code=422, detail="Lịch CR không hợp lệ: cần phiên bản, nguồn, thời gian có múi giờ và bằng chứng.")
+                raise HTTPException(status_code=422, detail=msg("api.cab_jobs.invalid_coordination"))
         current = common._detail(cr_id, request)
         if body.snapshot_id != current["snapshot"]["snapshot_id"]:
-            raise HTTPException(status_code=409, detail="Hồ sơ thay đổi trong lúc kiểm tra dữ liệu. Tải lại CR.")
+            raise HTTPException(status_code=409, detail=msg("api.cab_jobs.source_changed_during_validation"))
     try:
         result = common._cr_repository(request).append_correction(
             current['snapshot'], expected_revision=body.expected_revision,

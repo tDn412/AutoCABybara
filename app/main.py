@@ -37,6 +37,7 @@ from app.config import get_settings
 
 
 from app.advisor.logging import ProgressAccessFilter, is_progress_poll
+from app.text import msg
 
 logger = logging.getLogger("uvicorn.error")
 access_logger = logging.getLogger("uvicorn.access")
@@ -44,7 +45,7 @@ if not any(isinstance(f, ProgressAccessFilter) for f in access_logger.filters):
     access_logger.addFilter(ProgressAccessFilter())
 
 # ---------------------------------------------------------------------------
-# Graph capability — optional: startup succeeds even without Neo4j.
+# Graph capability - optional: startup succeeds even without Neo4j.
 # Routes that depend on Neo4j should read request.app.state.graph_available.
 # ---------------------------------------------------------------------------
 
@@ -138,7 +139,7 @@ async def lifespan(app: FastAPI):
     from app.advisor.criteria import CriteriaStore
     app.state.criteria_store = CriteriaStore(cr_db_path)
     def brief_for(cr_id: str):
-        """5W1H brief of the CR's GNOC general information, for the "Hồ sơ" step of the evaluation job."""
+        """5W1H brief of the CR's GNOC general information, for the "Docs" step of the evaluation job."""
         from app.api.cab_brief import brief_for as build
         from app.api.cab_common import _locator
         try:
@@ -187,30 +188,26 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="AutoCAB",
     version="1.0.0",
-    description=(
-        "Unified BO CAB review and deterministic impact analysis. "
-        "BO workflow (hồ sơ, lint, CAB rules, review) always available; "
-        "graph topology features require Neo4j."
-    ),
+    description=msg("main.app_description"),
     lifespan=lifespan,
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-# CAB review product — always available
+# CAB review product - always available
 app.include_router(advisories_router)    # /api/v1/bo-snapshots, advisories, jobs (service token)
 app.include_router(test_evaluations_router)  # /api/v1/test-evaluations (service token)
-app.include_router(cab_workflow_router)  # /api/workflow/* — unified pipeline
-app.include_router(cab_compat_router)    # /api/crs, /api/sync, /api/import, /cab/ — CAB Studio
+app.include_router(cab_workflow_router)  # /api/workflow/* - unified pipeline
+app.include_router(cab_compat_router)    # /api/crs, /api/sync, /api/import, /cab/ - CAB Studio
 app.include_router(overview_router)      # /api/overview
 app.include_router(cab_import_router)    # /api/import/inspect, /api/import/package
 
-# Topology lab — cloud-VM demo graph; not used by CAB Studio. Graph routes return 503 without Neo4j.
+# Topology lab - cloud-VM demo graph; not used by CAB Studio. Graph routes return 503 without Neo4j.
 LAB_ENABLED = _lab_enabled()
 if LAB_ENABLED:
-    app.include_router(review_queue_router)  # /api/review-queue, /api/mop/lint, /api/cr/standardize, …
+    app.include_router(review_queue_router)  # /api/review-queue, /api/mop/lint, /api/cr/standardize, ...
     app.include_router(cr_packages_router)   # /api/v1/cr-packages
-    app.include_router(hyperscale_router)    # /api/impact/contingency-analysis, /api/graphrag/query, …
+    app.include_router(hyperscale_router)    # /api/impact/contingency-analysis, /api/graphrag/query, ...
     app.include_router(graph_router)
     app.include_router(blast_radius_router)
     app.include_router(impact_router)
@@ -252,7 +249,7 @@ async def request_context(request: Request, call_next):
 
 
 # ---------------------------------------------------------------------------
-# Health endpoints — three levels per plan §5
+# Health endpoints - three levels per plan section 5
 # ---------------------------------------------------------------------------
 
 @app.get("/api/health/live", tags=["health"])
@@ -327,7 +324,7 @@ _NO_CACHE = {"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "
 
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
-    """Tổng quan: workspace chat over all CRs, DCIM and QĐ 1703 (default landing page)."""
+    """Overview: workspace chat over all CRs, DCIM and QD 1703 (default landing page)."""
     return FileResponse(STATIC_DIR / "dashboard" / "chat.html", headers=_NO_CACHE)
 
 

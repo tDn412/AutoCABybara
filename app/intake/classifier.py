@@ -4,20 +4,21 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from app.intake.models import ArtifactPurpose, ArtifactSupport
+from app.text import msg, term
 
 
 PURPOSE_LABELS = {
-    ArtifactPurpose.MOP: "Kịch bản MOP",
-    ArtifactPurpose.GUIDE: "Hướng dẫn thực hiện",
-    ArtifactPurpose.KPI: "KPI giám sát",
-    ArtifactPurpose.FORM_TEST: "Biểu mẫu kiểm thử",
+    ArtifactPurpose.MOP: msg("intake.classifier.label_mop"),
+    ArtifactPurpose.GUIDE: msg("intake.classifier.label_guide"),
+    ArtifactPurpose.KPI: msg("intake.classifier.label_kpi"),
+    ArtifactPurpose.FORM_TEST: msg("intake.classifier.label_form_test"),
     ArtifactPurpose.CHECKLIST: "Checklist",
     ArtifactPurpose.WORK_ORDER: "Work Order",
-    ArtifactPurpose.CR_EXPORT: "Thông tin CR xuất từ hệ thống",
-    ArtifactPurpose.VIPA_SCRIPT: "Kịch bản VIPA",
-    ArtifactPurpose.ROLLBACK_SCRIPT: "Kịch bản rollback",
-    ArtifactPurpose.PACKAGE: "Gói đính kèm",
-    ArtifactPurpose.UNKNOWN: "Chưa xác định",
+    ArtifactPurpose.CR_EXPORT: msg("intake.classifier.label_cr_export"),
+    ArtifactPurpose.VIPA_SCRIPT: msg("intake.classifier.label_vipa_script"),
+    ArtifactPurpose.ROLLBACK_SCRIPT: msg("intake.classifier.label_rollback_script"),
+    ArtifactPurpose.PACKAGE: msg("intake.classifier.label_package"),
+    ArtifactPurpose.UNKNOWN: msg("intake.classifier.label_unknown"),
 }
 
 
@@ -36,7 +37,7 @@ def classify_artifact(relative_path: str, content: bytes) -> Classification:
     extension = path.suffix.lower()
 
     if name.startswith(".~lock.") or name.startswith("~$"):
-        return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.IGNORED, None, ["Tệp khoá tạm của ứng dụng văn phòng"])
+        return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.IGNORED, None, [msg("intake.classifier.office_lock_file")])
     if extension == ".xlsx":
         from app.parsers.manual_contract import workbook, mop_structure, mop_version, table_contract
         from app.compat.bo_parser import canonical_sheet_key
@@ -51,40 +52,40 @@ def classify_artifact(relative_path: str, content: bytes) -> Classification:
                     purpose = ArtifactPurpose.VIPA_SCRIPT if "vipa" in relative_path.lower() or "sr_vn" in name else ArtifactPurpose.MOP
                     metadata["template_version"] = mop_version(sheets)
                     return Classification(purpose, ArtifactSupport.PARTIAL if missing else ArtifactSupport.READY,
-                                          "mop-xlsx-v1", missing or ["Cấu trúc MOP đọc được; chưa xác nhận nội dung đầy đủ"], metadata)
+                                          "mop-xlsx-v1", missing or [msg("intake.classifier.mop_structure_readable")], metadata)
                 contracts = [table_contract(sheet) for sheet in book]
                 purposes = {contract[0] for contract in contracts if contract}
                 if len(purposes) > 1:
                     return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.PARTIAL, None,
-                                          ["Workbook chứa nhiều loại biểu mẫu; cần tách file"], metadata)
+                                          [msg("intake.classifier.workbook_mixed_forms")], metadata)
                 if purposes:
                     purpose = ArtifactPurpose(next(iter(purposes)))
                     versions = {contract[1] for contract in contracts if contract}
                     metadata["template_version"] = next(iter(versions)) if len(versions) == 1 else "MIXED"
                     return Classification(purpose, ArtifactSupport.READY,
                                           "xlsx-checklist-v1" if purpose == ArtifactPurpose.CHECKLIST else "xlsx-form-test-v1",
-                                          ["Đã nhận diện tiêu đề bảng; chưa xác nhận nội dung đầy đủ"], metadata)
+                                          [msg("intake.classifier.headers_recognized")], metadata)
                 purpose = ArtifactPurpose.CHECKLIST if "checklist" in name else ArtifactPurpose.FORM_TEST if "formtest" in name or "form test" in name else ArtifactPurpose.KPI if "kpi" in name else ArtifactPurpose.UNKNOWN
-                return Classification(purpose, ArtifactSupport.PARTIAL, None, ["Chưa khớp cấu trúc bảng được hỗ trợ"], metadata)
+                return Classification(purpose, ArtifactSupport.PARTIAL, None, [msg("intake.classifier.table_structure_unsupported")], metadata)
         except Exception as error:
-            return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.INVALID, None, [f"Không đọc được cấu trúc workbook: {error}"])
+            return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.INVALID, None, [msg("intake.classifier.workbook_unreadable", error=error)])
     if extension == ".docx":
         from app.parsers.manual_contract import parse_guide
         try:
             guide = parse_guide(content)
         except Exception as error:
-            return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.INVALID, None, [f"DOCX không hợp lệ: {error}"])
+            return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.INVALID, None, [msg("intake.classifier.docx_invalid", error=error)])
         if guide["recognized"]:
             return Classification(ArtifactPurpose.GUIDE, ArtifactSupport.READY, "mop-docx-v1",
-                                  ["Đã nhận diện bảng GUIDE; chưa xác nhận nội dung đầy đủ"],
+                                  [msg("intake.classifier.guide_table_recognized")],
                                   {"template_version": guide["template_version"]})
-        purpose = ArtifactPurpose.CR_EXPORT if "thông tin cr" in name or "thong tin cr" in name else ArtifactPurpose.GUIDE
-        return Classification(purpose, ArtifactSupport.PARTIAL, None, ["DOCX hợp lệ nhưng chưa khớp bảng GUIDE được hỗ trợ"])
+        purpose = ArtifactPurpose.CR_EXPORT if term("intake.classifier.cr_info_name_vi") in name or "thong tin cr" in name else ArtifactPurpose.GUIDE
+        return Classification(purpose, ArtifactSupport.PARTIAL, None, [msg("intake.classifier.docx_guide_unmatched")])
     if extension == ".xls":
         purpose = ArtifactPurpose.KPI if "kpi" in name else ArtifactPurpose.UNKNOWN
-        return Classification(purpose, ArtifactSupport.UNSUPPORTED, None, ["Định dạng XLS cũ cần chuyển sang XLSX"])
+        return Classification(purpose, ArtifactSupport.UNSUPPORTED, None, [msg("intake.classifier.legacy_xls")])
     if extension == ".zip":
-        return Classification(ArtifactPurpose.PACKAGE, ArtifactSupport.PARTIAL, "zip-inventory-v1", ["Chỉ kiểm kê gói nén; chưa tự động thực thi tệp bên trong"])
+        return Classification(ArtifactPurpose.PACKAGE, ArtifactSupport.PARTIAL, "zip-inventory-v1", [msg("intake.classifier.zip_inventory_only")])
     if extension in {".7z", ".msg"}:
-        return Classification(ArtifactPurpose.PACKAGE, ArtifactSupport.UNSUPPORTED, None, [f"Chưa hỗ trợ định dạng {extension}"])
-    return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.UNSUPPORTED, None, [f"Chưa có parser cho {extension or 'tệp không phần mở rộng'}"])
+        return Classification(ArtifactPurpose.PACKAGE, ArtifactSupport.UNSUPPORTED, None, [msg("intake.classifier.unsupported_extension", extension=extension)])
+    return Classification(ArtifactPurpose.UNKNOWN, ArtifactSupport.UNSUPPORTED, None, [msg("intake.classifier.no_parser", extension=extension or msg('intake.classifier.no_extension'))])

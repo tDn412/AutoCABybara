@@ -12,22 +12,23 @@ from app.cr.repository import CRRepository
 from app.overview.schemas import (
     Bucket, BucketCount, GateStatus, OverviewItem, OverviewResponse,
 )
+from app.text import msg, term
 
 BUCKET_LABELS: dict[str, str] = {
-    "BLOCKED": "Lỗi nghiêm trọng",
-    "INCOMPLETE": "Thiếu dữ liệu",
-    "STALE": "Cần chạy lại",
-    "NOT_EVALUATED": "Chưa đánh giá",
-    "JOB_FAILED": "Chạy AutoCAB lỗi",
-    "RUNNING": "Đang chạy",
-    "READY": "Sẵn sàng quyết định",
-    "RETURNED": "Đã trả người tạo",
-    "CLOSED": "Đã đóng",
+    "BLOCKED": msg("overview.service.label_blocked"),
+    "INCOMPLETE": msg("overview.service.label_incomplete"),
+    "STALE": msg("overview.service.label_stale"),
+    "NOT_EVALUATED": msg("overview.service.label_not_evaluated"),
+    "JOB_FAILED": msg("overview.service.label_job_failed"),
+    "RUNNING": msg("overview.service.label_running"),
+    "READY": msg("overview.service.label_ready"),
+    "RETURNED": msg("overview.service.label_returned"),
+    "CLOSED": msg("overview.service.label_closed"),
 }
 # Display and sort order: most urgent first.
 BUCKET_ORDER: list[str] = list(BUCKET_LABELS)
 ACTION_BUCKETS = {"BLOCKED", "INCOMPLETE", "STALE", "NOT_EVALUATED", "JOB_FAILED", "READY"}
-CLOSED_STATUSES = {"Đóng"}
+CLOSED_STATUSES = {term("overview.service.closed_status_name")}
 GOOD_STAGE = {"COMPLETE", "DISABLED"}
 
 
@@ -45,19 +46,19 @@ def _reason_for(bucket: str, stages: list[dict], high: int) -> str:
     if bucket == "BLOCKED":
         failed = [s for s in stages if s.get("status") == "FAILED"]
         if failed:
-            return f"Giai đoạn {failed[0]['stage']} lỗi"
-        return f"{high} phát hiện mức HIGH"
+            return msg("overview.service.stage_failed", stage=failed[0]['stage'])
+        return msg("overview.service.high_findings", count=high)
     if bucket == "INCOMPLETE":
         for stage in stages:
             if stage.get("status") in {"NOT_EVALUABLE", "PARTIAL"} and stage.get("reasons"):
                 return f"{stage['stage']}: {stage['reasons'][0]}"[:200]
-        return "Một số giai đoạn chưa đánh giá được"
+        return msg("overview.service.some_stages_not_evaluable")
     if bucket == "STALE":
-        return "Hồ sơ đã thay đổi sau lần đánh giá gần nhất"
+        return msg("overview.service.changed_since_last_evaluation")
     if bucket == "NOT_EVALUATED":
-        return "AutoCAB chưa được chạy cho CR này"
+        return msg("overview.service.autocab_not_run")
     if bucket == "RETURNED":
-        return "Đang chờ người tạo cập nhật hồ sơ"
+        return msg("overview.service.waiting_for_creator")
     return ""
 
 
@@ -72,7 +73,7 @@ def classify(cr: dict, job: dict | None, digest: dict | None,
     if job_status in {"QUEUED", "RUNNING"}:
         return "RUNNING", ""
     if job_status == "FAILED" or digest is None or digest.get("advisory_status") is None:
-        return "JOB_FAILED", (digest or {}).get("error_code") or "Không có kết quả đánh giá"
+        return "JOB_FAILED", (digest or {}).get("error_code") or msg("overview.service.no_evaluation_result")
     if latest_revision and job["source_revision"] != latest_revision:
         return "STALE", _reason_for("STALE", [], 0)
     stages = digest["stages"]

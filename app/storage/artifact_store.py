@@ -1,9 +1,9 @@
 """Local filesystem artifact store.
 
 Stores file bytes indexed by content SHA-256 hash (content-addressable storage).
-This ensures immutability and deduplication, consistent with plan §6:
- - "file gốc đặt trong artifact storage local"
- - "Bảo toàn UID/hash và ID lịch sử nếu có thể"
+This ensures immutability and deduplication, consistent with plan section 6:
+ - "original file kept in local artifact storage"
+ - "preserve UID/hash and historical IDs where possible"
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ class ArtifactStore:
         """Store content and return its SHA-256 hex digest.
 
         If expected_sha256 is provided, it is checked against actual hash.
-        Operation is idempotent — storing the same bytes again is a no-op.
+        Operation is idempotent - storing the same bytes again is a no-op.
         """
         actual = hashlib.sha256(content).hexdigest()
         if expected_sha256 and expected_sha256.lower() != actual:
