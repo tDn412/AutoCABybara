@@ -10,7 +10,7 @@ from app.kb import precedents
 from app.kb.feedback import KBStore
 from app.kb.schemas import CRFeatures, bucket_keys
 
-FOLDER = Path(__file__).resolve().parents[2] / "cab-assistant" / "CR_CASE_FOLDER_OK_01"
+FOLDER = Path(__file__).resolve().parents[1] / "cab-assistant" / "CR_CASE_FOLDER_OK_01"
 
 
 def feats(actions=("route_change",), roles=("AGG",), domain="IP"):

@@ -143,7 +143,7 @@ def test_criteria_vote_api_updates_the_queue(tmp_path, monkeypatch):
 
 # ---- automatic grading of every criterion ------------------------------------
 
-REAL = Path(__file__).resolve().parents[2] / "cab-assistant" / "CR_NORMAL_IP_20025594869"
+REAL = Path(__file__).resolve().parents[1] / "cab-assistant" / "CR_NORMAL_IP_20025594869"
 
 
 def verdicts(rows):

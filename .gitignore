@@ -23,6 +23,8 @@ __pycache__/
 
 # EXCEPTION: Preserve operational CR Manual templates
 !BO_IP/CR Manual/**/*.docx
+!cab-assistant/**/*.docx
+!cab-assistant/**/*.doc
 
 # Runtime state and generated artifacts
 data/*.db
@@ -35,6 +37,8 @@ data/backups/
 data/*.log
 data/*.pid
 outputs/
+# Benchmark/measurement runs (inputs live in data/benchmarks/cases/)
+data/benchmarks/*.json
 
 # Editor and Office temporary files
 .DS_Store

@@ -3,7 +3,7 @@
 
 Same 29 CRs the two existing benchmark scripts use:
   - 13 real CRs, the CR_NORMAL_IP_* set scripts/measure_pipeline.py drives through the HTTP job API.
-    Located here by reading cr_records in data/autocab.db (read-only) for their on-disk folder.
+    Read from the CR folders kept in cab-assistant/ at the repository root.
   - 16 seeded-fault CRs, CR_BM_M01..M16 under data/benchmarks/cases, the mutation set
     scripts/benchmark_layers.py scores (CR_BM_BASE is the clean baseline, not one of the 16).
 
@@ -87,7 +87,7 @@ MANIFEST = GOLDEN_DIR / "manifest.json"
 CHECK_BEFORE_FIXTURE = GOLDEN_DIR.parent / "check_before_cache.json"
 LIVE_CHECK_BEFORE_DB = ROOT / "data" / "check_before_cache.db"
 
-REAL_DB = ROOT / "data" / "autocab.db"
+REAL_DIR = ROOT / "cab-assistant"
 REAL_PREFIX = "CR_NORMAL_IP_"
 MUTATION_DIR = ROOT / "data" / "benchmarks" / "cases"
 MUTATION_PREFIX = "CR_BM_M"
@@ -116,28 +116,12 @@ class MissingSource(RuntimeError):
 
 
 def real_crs() -> dict[str, Path]:
-    """cr_id -> source folder for every CR_NORMAL_IP_* record in data/autocab.db (read-only query)."""
-    if not REAL_DB.is_file():
-        raise MissingSource(f"data/autocab.db not found at {REAL_DB}")
-    con = sqlite3.connect(f"file:{REAL_DB}?mode=ro", uri=True)
-    try:
-        rows = con.execute(
-            "SELECT cr_id, path FROM cr_records WHERE cr_id LIKE ? AND origin = 'LOCAL_FOLDER' ORDER BY cr_id",
-            (REAL_PREFIX + "%",),
-        ).fetchall()
-    finally:
-        con.close()
-    out: dict[str, Path] = {}
-    missing = []
-    for cr_id, path in rows:
-        folder = Path(path) if path else None
-        if folder and folder.is_dir():
-            out[cr_id] = folder
-        else:
-            missing.append((cr_id, path))
-    if missing:
-        raise MissingSource("CR folder(s) registered in autocab.db but not on disk: "
-                            + ", ".join(f"{cr_id} -> {path}" for cr_id, path in missing))
+    """cr_id -> folder for the 13 real CRs kept in cab-assistant/ (CR_NORMAL_IP_*)."""
+    if not REAL_DIR.is_dir():
+        raise MissingSource(f"real CR folder not found at {REAL_DIR}")
+    out = {p.name: p for p in sorted(REAL_DIR.glob(REAL_PREFIX + "*")) if p.is_dir()}
+    if not out:
+        raise MissingSource(f"no {REAL_PREFIX}* folder under {REAL_DIR}")
     return out
 
 

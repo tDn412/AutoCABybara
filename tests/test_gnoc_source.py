@@ -52,7 +52,7 @@ def test_unknown_cr_and_disabled_source_fall_back(folder, monkeypatch):
 
 
 def test_demo_file_covers_every_workspace_cr():
-    workspace = Path(__file__).resolve().parents[2] / "cab-assistant"
+    workspace = Path(__file__).resolve().parents[1] / "cab-assistant"
     if not workspace.is_dir():
         pytest.skip("cab-assistant workspace missing")
     records = json.loads(Path(bo_bundles.__file__).with_name("fixtures").joinpath("gnoc_api_mock.json").read_text(encoding="utf-8"))

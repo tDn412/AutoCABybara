@@ -4,7 +4,7 @@
 No LLM, no files written: mutations are applied to copies of the parsed steps. Each mutation is only attempted where the CR has the
 structure it needs (e.g. a route change with a rollback). Reports recall per defect type; the unmutated CR is the baseline, so a finding
 that already exists before the injection never counts as a detection.
-Usage: .venv/bin/python scripts/mutate_real.py [--root ../cab-assistant]
+Usage: .venv/bin/python scripts/mutate_real.py [--root cab-assistant]
 """
 import argparse
 import collections
@@ -97,7 +97,7 @@ def mutations(steps):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default=str(ROOT.parent / "cab-assistant"))
+    ap.add_argument("--root", default=str(ROOT / "cab-assistant"))
     args = ap.parse_args()
     tried, hit, miss = collections.Counter(), collections.Counter(), collections.defaultdict(list)
     for folder in sorted(Path(args.root).glob("CR_NORMAL_IP_*")):

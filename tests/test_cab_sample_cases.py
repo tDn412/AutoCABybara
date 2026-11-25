@@ -101,7 +101,7 @@ def test_sample_folders_parse_and_flag_the_bad_one():
     from pathlib import Path
     from app.compat.bo_bundles import load_bundle
     from app.mop.command_risk import assess_steps
-    root = Path(__file__).resolve().parents[2] / "cab-assistant"
+    root = Path(__file__).resolve().parents[1] / "cab-assistant"
     ok = load_bundle(root / "CR_CASE_FOLDER_OK_01")["mop"]["steps"]
     bad = load_bundle(root / "CR_CASE_FOLDER_FAIL_02")["mop"]["steps"]
     assert {s["phase"] for s in ok} == {"before", "change", "after", "rollback"}
@@ -213,7 +213,7 @@ def test_node_blocks_do_not_inherit_the_previous_blocks_action_label():
     """Real CR: the action column is filled only for the first node block; later nodes' writes must stay 'change'."""
     from pathlib import Path
     from app.compat.bo_bundles import load_bundle
-    folder = Path(__file__).resolve().parents[2] / "cab-assistant" / "CR_NORMAL_IP_20025594869"
+    folder = Path(__file__).resolve().parents[1] / "cab-assistant" / "CR_NORMAL_IP_20025594869"
     if not folder.is_dir():
         pytest.skip("sample CR folder missing")
     execute = [s for s in load_bundle(folder)["mop"]["steps"] if s["source"].startswith("Execute!E")]

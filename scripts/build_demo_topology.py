@@ -21,7 +21,7 @@ from collections import Counter  # noqa: E402
 from app.capabilities.scenario_review import family  # noqa: E402
 from app.compat.bo_bundles import load_bundle  # noqa: E402
 
-WORKSPACE = ROOT.parent / "cab-assistant"
+WORKSPACE = ROOT / "cab-assistant"
 GNOC = ROOT / "app" / "compat" / "fixtures" / "gnoc_api_mock.json"
 OUT = ROOT / "app" / "connectors" / "fixtures" / "dcim_mock.json"
 VIPA_OUT = ROOT / "app" / "connectors" / "fixtures" / "vipa_mock.json"

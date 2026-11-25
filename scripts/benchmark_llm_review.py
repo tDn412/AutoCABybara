@@ -41,7 +41,7 @@ def main():
     jobs = [(cr, st, i) for cr in args.crs for st in args.strategies.split(",") for i in range(args.runs)]
     def work(job):
         cr, st, i = job
-        return {"cr": cr, "strategy": st, "run": i, **run(st, ROOT.parent / "cab-assistant" / cr)}
+        return {"cr": cr, "strategy": st, "run": i, **run(st, ROOT / "cab-assistant" / cr)}
     with ThreadPoolExecutor(args.workers) as pool:
         results = list(pool.map(work, jobs))
     out = ROOT / "data" / "benchmarks"; out.mkdir(parents=True, exist_ok=True)

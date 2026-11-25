@@ -5,7 +5,7 @@ import pytest
 from app.kb.context_features import _action_of, features
 from app.kb.schemas import bucket_keys
 
-FOLDER = Path(__file__).resolve().parents[2] / "cab-assistant"
+FOLDER = Path(__file__).resolve().parents[1] / "cab-assistant"
 
 
 @pytest.mark.parametrize("command,expected", [

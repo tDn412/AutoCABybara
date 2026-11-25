@@ -5,7 +5,7 @@ import pytest
 from app.compat.bo_bundles import load_bundle
 from app.mop.crosscheck import analyze, build_table
 
-CR = Path(__file__).resolve().parents[2] / "cab-assistant" / "CR_NORMAL_IP_20025594869"
+CR = Path(__file__).resolve().parents[1] / "cab-assistant" / "CR_NORMAL_IP_20025594869"
 
 
 def step(phase, node, command, expected="", source="Execute!E1", uid=None):
@@ -210,7 +210,7 @@ def test_write_commands_under_a_check_named_task_stay_changes():
     import pytest as _pytest
     from pathlib import Path as _Path
     from app.compat.bo_bundles import load_bundle
-    folder = _Path(__file__).resolve().parents[2] / "cab-assistant" / "CR_NORMAL_IP_20025603307"
+    folder = _Path(__file__).resolve().parents[1] / "cab-assistant" / "CR_NORMAL_IP_20025603307"
     if not folder.is_dir():
         _pytest.skip("sample CR folder missing")
     steps = load_bundle(folder)["mop"]["steps"]
@@ -278,7 +278,7 @@ def test_wrong_vrf_is_one_finding_at_the_context_line_and_names_the_likely_typo(
 
 
 def test_moving_gateway_idc_cr_points_at_the_wrong_vrf_cell_and_the_repeated_rollback():
-    folder = Path(__file__).resolve().parents[2] / "cab-assistant" / "CR_NORMAL_IP_20025404408"
+    folder = Path(__file__).resolve().parents[1] / "cab-assistant" / "CR_NORMAL_IP_20025404408"
     if not folder.is_dir():
         pytest.skip("sample CR folder missing")
     mop = load_bundle(folder)["mop"]

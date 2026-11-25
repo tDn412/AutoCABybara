@@ -3,7 +3,7 @@
 
 No LLM and no network. Purpose: find noisy rules by looking at CRs that were actually executed: a rule that blocks most of them
 is either catching real documentation defects or crying wolf, and a human has to look at its top examples.
-Usage: .venv/bin/python scripts/rule_stats.py [--root ../cab-assistant] [--examples 3] [--json out.json]
+Usage: .venv/bin/python scripts/rule_stats.py [--root cab-assistant] [--examples 3] [--json out.json]
 """
 import argparse
 import collections
@@ -30,7 +30,7 @@ def review(folder: Path) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default=str(ROOT.parent / "cab-assistant"))
+    ap.add_argument("--root", default=str(ROOT / "cab-assistant"))
     ap.add_argument("--examples", type=int, default=3)
     ap.add_argument("--json")
     args = ap.parse_args()

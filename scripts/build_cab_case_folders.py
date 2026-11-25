@@ -3,7 +3,7 @@
 
 CR_CASE_FOLDER_OK_01   - clean MOP: checks, change, rollback, after-checks.
 CR_CASE_FOLDER_FAIL_02 - reload without isolation, write command in a check phase, <IP> placeholder, no rollback.
-Output goes to ../cab-assistant/ (same place as the real sample CRs); run /api/sync afterwards.
+Output goes to cab-assistant/ (same place as the real sample CRs); run /api/sync afterwards.
 """
 import hashlib
 import json
@@ -15,7 +15,7 @@ from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT.parent / "templates" / "cr_package_manual"
-OUT = ROOT.parent / "cab-assistant"
+OUT = ROOT / "cab-assistant"
 
 N, IP = "HNI-AGG01", "10.10.2.1"
 CASES = {
