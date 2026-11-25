@@ -1,0 +1,83 @@
+# Local dependencies of the app (make up / make down). The API and web run on your
+# machine with make run.
+#
+#   postgres         127.0.0.1:5452  user autocab / autocab; databases autocab,
+#                                    autocab_test, openfga
+#   openfga          127.0.0.1:8095  permissions (HTTP API); preshared key autocab-dev-key
+#   openfga-db-init  one-shot: creates the database openfga if missing (old volumes too)
+#   openfga-migrate  one-shot: creates or upgrades the OpenFGA tables
+#
+# make up then runs make fga-init: store, model (authz/model.json) and seed tuples, ids
+# written to configs/.env.local. The key and passwords are trivial local values; the ports
+# are bound to 127.0.0.1 only.
+#
+# Images are pinned by version and digest. They come through the Nexus mirror by default;
+# outside the company network: make up REGISTRY_PREFIX=docker.io/
+name: autocab
+
+x-postgres-image: &postgres-image ${REGISTRY_PREFIX:-10.60.129.132:8890/}library/postgres:16.15@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
+x-openfga-image: &openfga-image ${REGISTRY_PREFIX:-10.60.129.132:8890/}openfga/openfga:v1.22.0@sha256:9cf9a20af32a40434cd3a788c429879439ee9ea9abf65c9c200ee17cd43f769e
+x-openfga-datastore: &openfga-datastore
+  OPENFGA_DATASTORE_ENGINE: postgres
+  OPENFGA_DATASTORE_URI: postgres://autocab:autocab@postgres:5432/openfga?sslmode=disable
+
+services:
+  postgres:
+    image: *postgres-image
+    environment:
+      POSTGRES_USER: autocab
+      POSTGRES_PASSWORD: autocab
+      POSTGRES_DB: autocab
+    ports: ["127.0.0.1:5452:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./compose/postgres-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U autocab -d autocab"]
+      interval: 3s
+      retries: 20
+
+  openfga-db-init:
+    image: *postgres-image
+    environment:
+      PGHOST: postgres
+      PGUSER: autocab
+      PGPASSWORD: autocab
+      PGDATABASE: autocab
+    # Idempotent: a volume made before OpenFGA was added gets the database on next make up.
+    command:
+      - sh
+      - -ec
+      - >-
+        psql -tAc "SELECT 1 FROM pg_database WHERE datname = 'openfga'" | grep -q 1
+        || psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE openfga OWNER autocab"
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
+
+  openfga-migrate:
+    image: *openfga-image
+    command: migrate
+    environment: *openfga-datastore
+    depends_on:
+      openfga-db-init: {condition: service_completed_successfully}
+    restart: "no"
+
+  openfga:
+    image: *openfga-image
+    command: run
+    environment:
+      <<: *openfga-datastore
+      OPENFGA_AUTHN_METHOD: preshared
+      OPENFGA_AUTHN_PRESHARED_KEYS: autocab-dev-key
+      OPENFGA_PLAYGROUND_ENABLED: "false"
+    ports: ["127.0.0.1:8095:8080"]
+    depends_on:
+      openfga-migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "grpc_health_probe", "-addr=localhost:8081"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  pgdata:

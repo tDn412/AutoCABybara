@@ -1,0 +1,101 @@
+{
+    "schema_version": "1.1",
+    "type_definitions": [
+        {
+            "type": "user"
+        },
+        {
+            "metadata": {
+                "relations": {
+                    "member": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "user"
+                            }
+                        ]
+                    }
+                }
+            },
+            "relations": {
+                "member": {
+                    "this": {}
+                }
+            },
+            "type": "group"
+        },
+        {
+            "metadata": {
+                "relations": {
+                    "writer": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "user"
+                            },
+                            {
+                                "relation": "member",
+                                "type": "group"
+                            }
+                        ]
+                    }
+                }
+            },
+            "relations": {
+                "writer": {
+                    "this": {}
+                }
+            },
+            "type": "app"
+        },
+        {
+            "metadata": {
+                "relations": {
+                    "app": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "app"
+                            }
+                        ]
+                    },
+                    "can_edit": {},
+                    "owner": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "user"
+                            }
+                        ]
+                    }
+                }
+            },
+            "relations": {
+                "app": {
+                    "this": {}
+                },
+                "can_edit": {
+                    "union": {
+                        "child": [
+                            {
+                                "computedUserset": {
+                                    "relation": "owner"
+                                }
+                            },
+                            {
+                                "tupleToUserset": {
+                                    "computedUserset": {
+                                        "relation": "writer"
+                                    },
+                                    "tupleset": {
+                                        "relation": "app"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                },
+                "owner": {
+                    "this": {}
+                }
+            },
+            "type": "note"
+        }
+    ]
+}

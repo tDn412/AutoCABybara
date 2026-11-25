@@ -1,0 +1,155 @@
+/* TODO(@aiops/brand): import from the @aiops/brand package once published */
+/*
+ * Brand tokens of the AIOps platform (docs/plan/bo-nhan-dien.md section 3): red brand, decided
+ * 02/11/2026. Every colour is copied from docs/review/brand-do-demo/contrast.py (LIGHT, DARK,
+ * DOMAINS); change it there first, then here, then tests/unit/brand-contrast.spec.ts must stay
+ * green. Light values on :root, dark values on .dark. Apps use token names only: hex colours are
+ * allowed in src/brand/ and nowhere else (ESLint).
+ * accent is the main action colour; brand-red is for the logo only; danger (darker than accent)
+ * is for delete/lock outline buttons. side-* paint the portal sidebar (gradient side-1..3).
+ * domain-N / -soft / -text colour app cards by business domain (domains.yaml field color).
+ */
+:root {
+  --base: #FFFFFF;
+  --elevated: #F7F7F8;
+  --recessed: #F1F1F3;
+  --text: #18181B;
+  --strong: #0A0A0A;
+  --subtle: #5F5F66;
+  --line: #E4E4E7;
+  --hairline: #ECECEF;
+  --input: #8A8A93;
+  --accent: #C8102E;
+  --accent-hover: #A50D26;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #FDECEF;
+  --accent-text: #A50D26;
+  --focus: #C8102E;
+  --ok: #15803D;
+  --ok-soft: #EDF8F1;
+  --warn: #B45309;
+  --warn-soft: #FEF3E2;
+  --info: #1D4ED8;
+  --info-soft: #EAF0FE;
+  --danger: #9B1C1C;
+  --danger-soft: #FBEAEA;
+  --neutral-soft: #F1F1F3;
+  --brand-red: #EE0033;
+  --side-1: #B3122B;
+  --side-2: #7E0E22;
+  --side-3: #5E0A1A;
+  --side-fg: #FFFFFF;
+  --side-subtle: #FFD3DA;
+  --side-active: #E3102F;
+  --side-hover: rgba(255,255,255,0.10);
+  --side-line: rgba(255,255,255,0.16);
+  --domain-1: #1D4ED8;
+  --domain-1-soft: #EAF0FE;
+  --domain-1-text: #1D4ED8;
+  --domain-2: #6D28D9;
+  --domain-2-soft: #F1EBFD;
+  --domain-2-text: #6D28D9;
+  --domain-3: #0369A1;
+  --domain-3-soft: #E6F3FA;
+  --domain-3-text: #0369A1;
+  --domain-4: #15803D;
+  --domain-4-soft: #EDF8F1;
+  --domain-4-text: #15803D;
+  --domain-5: #C2410C;
+  --domain-5-soft: #FDEEE6;
+  --domain-5-text: #C2410C;
+  --domain-6: #0F766E;
+  --domain-6-soft: #E3F5F3;
+  --domain-6-text: #0F766E;
+  --domain-7: #4338CA;
+  --domain-7-soft: #ECEBFC;
+  --domain-7-text: #4338CA;
+  --domain-8: #BE185D;
+  --domain-8-soft: #FCE9F1;
+  --domain-8-text: #BE185D;
+
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius: 0.5rem;
+
+  /*
+   * Derived tokens (G2.5 polish, 29/10): no new colour, only depth and motion.
+   * Shadows only for things that float (menu, popover, dialog, sheet), never for cards.
+   * Motion: hover/press 120ms, menus 180ms, dialogs 220ms; exits are faster than entries.
+   */
+  --elev-pop: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -6px rgb(0 0 0 / 0.14);
+  --elev-overlay: 0 1px 3px rgb(0 0 0 / 0.08), 0 24px 48px -12px rgb(0 0 0 / 0.22);
+  --scrim: rgb(0 0 0 / 0.4);
+  --dur-fast: 120ms;
+  --dur-menu: 180ms;
+  --dur-dialog: 220ms;
+  --motion-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --topbar-h: 49px;
+  color-scheme: light;
+}
+
+.dark {
+  --base: #161616;
+  --elevated: #0F0F0F;
+  --recessed: #1F1F1F;
+  --text: #F5F5F5;
+  --strong: #FAFAFA;
+  --subtle: #A8A8AE;
+  --line: #333336;
+  --hairline: #26262A;
+  --input: #6E6E76;
+  --accent: #C8102E;
+  --accent-hover: #E0213F;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #3A1219;
+  --accent-text: #FF97A6;
+  --focus: #FF6B80;
+  --ok: #5FD38D;
+  --ok-soft: #11291B;
+  --warn: #FFB056;
+  --warn-soft: #33230E;
+  --info: #8DB4FF;
+  --info-soft: #16233F;
+  --danger: #FF8A8A;
+  --danger-soft: #3A1414;
+  --neutral-soft: #26262A;
+  --brand-red: #EE0033;
+  --side-1: #2E0B12;
+  --side-2: #22080D;
+  --side-3: #170508;
+  --side-fg: #F5F5F5;
+  --side-subtle: #E7A9B3;
+  --side-active: #C8102E;
+  --side-hover: rgba(255,255,255,0.06);
+  --side-line: rgba(255,255,255,0.10);
+  --domain-1: #1D4ED8;
+  --domain-1-soft: #16233F;
+  --domain-1-text: #8DB4FF;
+  --domain-2: #6D28D9;
+  --domain-2-soft: #251B3D;
+  --domain-2-text: #B9A0FF;
+  --domain-3: #0369A1;
+  --domain-3-soft: #10283A;
+  --domain-3-text: #6CC4F2;
+  --domain-4: #15803D;
+  --domain-4-soft: #11291B;
+  --domain-4-text: #6FD99A;
+  --domain-5: #C2410C;
+  --domain-5-soft: #33190F;
+  --domain-5-text: #FF9E6B;
+  --domain-6: #0F766E;
+  --domain-6-soft: #0F2927;
+  --domain-6-text: #5FD3C5;
+  --domain-7: #4338CA;
+  --domain-7-soft: #1D1D3D;
+  --domain-7-text: #A5A8FF;
+  --domain-8: #BE185D;
+  --domain-8-soft: #341424;
+  --domain-8-text: #FF8FC0;
+
+  --elev-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -6px rgb(0 0 0 / 0.6);
+  --elev-overlay: 0 1px 3px rgb(0 0 0 / 0.5), 0 24px 48px -12px rgb(0 0 0 / 0.7);
+  --scrim: rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}

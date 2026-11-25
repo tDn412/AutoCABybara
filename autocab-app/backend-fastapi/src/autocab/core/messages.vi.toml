@@ -1,0 +1,16 @@
+# Vietnamese text the API returns to people (problem titles).
+# Code stays ASCII: add a key here, never a Vietnamese string in a .py file.
+# Every slug used in code needs a title (tests/unit/test_repo_layout.py checks it).
+
+[problems]
+unauthenticated = "Chưa đăng nhập"
+forbidden = "Không có quyền"
+not-found = "Không tìm thấy"
+validation-error = "Dữ liệu gửi lên không hợp lệ"
+bad-request = "Yêu cầu không hợp lệ"
+conflict = "Xung đột dữ liệu"
+source-unavailable = "Nguồn dữ liệu không trả lời"
+internal = "Lỗi trong ứng dụng"
+method-not-allowed = "Không hỗ trợ thao tác này"
+csrf = "Yêu cầu ghi không đến từ trang của ứng dụng"
+unsupported-media-type = "Dữ liệu gửi lên phải là JSON"

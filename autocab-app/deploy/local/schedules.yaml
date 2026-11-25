@@ -1,0 +1,8 @@
+# Recurring runs of the worker tasks, applied by make schedules-sync ENV=local (cron in UTC).
+# 10:00 Asia/Ho_Chi_Minh = 03:00 UTC. Example (the task must exist in the worker):
+#   - name: note-resend-daily
+#     task: note-resend
+#     cron: "0 3 * * *"
+#     on_overlap: queue
+#     input: {schema_version: 1, note_id: "...", resend_key: "..."}
+schedules: []

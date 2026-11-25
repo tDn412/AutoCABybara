@@ -1,0 +1,73 @@
+[project]
+name = "autocab"
+version = "0.1.0"
+description = "autocab: API (FastAPI) and background worker (Hatchet) of an AIOps platform app"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "httpx>=0.28",
+    "pydantic>=2.11",
+    "pydantic-settings>=2.10",
+    "hatchet-sdk[otel]>=1.42,<2",
+    "aiops-observability[httpx,postgres]>=0.1,<0.2",
+    "aiops-core>=0.1,<0.2",
+    "aiops-postgres>=0.2.1,<0.3",
+    "aiops-orchestrator-hatchet>=0.1.1,<0.2",
+    "aiops-netchat>=0.4,<0.5",
+    "aiops-auth[fastapi,authz]>=0.1,<0.2",
+]
+
+[project.scripts]
+autocab = "autocab.main:cli"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.12"]
+build-backend = "uv_build"
+
+[[tool.uv.index]]
+name = "nexus"
+url = "http://10.60.129.132/repository/PyPI-internal/simple"
+default = true
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.20",
+    "opentelemetry-sdk>=1.30",
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "T20", "TID"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+# absolute imports only
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI dependencies are declared as default values.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header", "fastapi.Path"]
+
+[tool.ruff.lint.per-file-ignores]
+# CLI prints usage and config errors to stderr
+"src/autocab/main.py" = ["T20"]
+"src/autocab/openapi_dump.py" = ["T20"]
+
+[tool.basedpyright]
+pythonVersion = "3.13"
+include = ["src", "tests"]
+typeCheckingMode = "standard"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -m 'not integration'"
+markers = ["integration: needs PostgreSQL from deploy/compose.yml (make test-int)"]
+filterwarnings = [
+    "ignore::DeprecationWarning:hatchet_sdk.*",
+    "ignore:Using `httpx` with `starlette.testclient`",
+]

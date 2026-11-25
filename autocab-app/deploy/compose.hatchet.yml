@@ -1,0 +1,82 @@
+# Local Hatchet for the worker of the app: hatchet-lite v0.110.8, its own PostgreSQL and the UI
+# behind nginx. A separate compose project, so `make up` / `make down` never touch it:
+#   make hatchet-up      (mk/fastapi.mk; also writes a token, never printed)
+#   make hatchet-down
+#
+#   gRPC      127.0.0.1:7277   HATCHET_CLIENT_HOST_PORT=localhost:7277
+#   REST + UI 127.0.0.1:8288   HATCHET_CLIENT_SERVER_URL=http://localhost:8288 (through nginx)
+#
+# Ports differ from the portal (7177/8188) and the workers (7077/8888) so all can run.
+# nginx drops the Google Fonts link and serves the Monaco editor itself (the UI would load
+# them from the Internet). The token is in .run/hatchet.env (not committed).
+#
+# Images are pinned by version and digest, through the Nexus mirror by default.
+# Outside the company network (mk/fastapi.mk does this when REGISTRY_PREFIX=docker.io/):
+#   REGISTRY_PREFIX=docker.io/ HATCHET_LITE_IMAGE=ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.110.8@sha256:... \
+#   MONACO_TGZ_URL=https://registry.npmjs.org/monaco-editor/-/monaco-editor-0.52.2.tgz docker compose ...
+name: autocab-hatchet
+
+services:
+  hatchet-postgres:
+    image: ${REGISTRY_PREFIX:-10.60.129.132:8890/}library/postgres:16.15@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
+    environment:
+      POSTGRES_USER: hatchet
+      POSTGRES_PASSWORD: hatchet
+      POSTGRES_DB: hatchet
+    volumes:
+      - hatchet_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hatchet -d hatchet"]
+      interval: 3s
+      retries: 20
+
+  hatchet-lite:
+    image: ${HATCHET_LITE_IMAGE:-10.60.129.132:8890/hatchet-dev/hatchet/hatchet-lite:v0.110.8@sha256:e134a102ef79cbc9f7d03aff8f895869bed37b86d0def75425307238c333ec24}
+    depends_on:
+      hatchet-postgres:
+        condition: service_healthy
+    # REST and UI (8888 inside) only through hatchet-ui.
+    ports: ["127.0.0.1:7277:7277"]
+    environment:
+      DATABASE_URL: postgresql://hatchet:hatchet@hatchet-postgres:5432/hatchet?sslmode=disable
+      SERVER_URL: http://localhost:8288
+      SERVER_AUTH_COOKIE_DOMAIN: localhost
+      SERVER_AUTH_COOKIE_INSECURE: "t"
+      SERVER_AUTH_SET_EMAIL_VERIFIED: "t"
+      SERVER_GRPC_BIND_ADDRESS: 0.0.0.0
+      SERVER_GRPC_PORT: "7277"
+      SERVER_GRPC_INSECURE: "t"
+      SERVER_GRPC_BROADCAST_ADDRESS: localhost:7277
+      SERVER_INTERNAL_CLIENT_INTERNAL_GRPC_BROADCAST_ADDRESS: localhost:7277
+      SERVER_DEFAULT_ENGINE_VERSION: V1
+    volumes:
+      - hatchet_config:/config
+
+  # One-shot: download the Monaco editor version the Hatchet UI asks for (see the nginx conf).
+  monaco:
+    image: ${REGISTRY_PREFIX:-10.60.129.132:8890/}library/alpine:3.22@sha256:d406446bc05b82480756ce8f1287964d28768c23955fa9480d2a74a2eae7a654
+    environment:
+      MONACO_TGZ_URL: ${MONACO_TGZ_URL:-http://10.60.129.132:8081/repository/npm-proxy/monaco-editor/-/monaco-editor-0.52.2.tgz}
+    command:
+      - sh
+      - -c
+      - test -f /monaco/package/min/vs/loader.js || wget -qO- "$$MONACO_TGZ_URL" | tar -xz -C /monaco
+    volumes:
+      - monaco:/monaco
+
+  hatchet-ui:
+    image: ${REGISTRY_PREFIX:-10.60.129.132:8890/}nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
+    depends_on:
+      hatchet-lite:
+        condition: service_started
+      monaco:
+        condition: service_completed_successfully
+    ports: ["127.0.0.1:8288:8080"]
+    volumes:
+      - ./hatchet/hatchet-ui.nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - monaco:/usr/share/nginx/monaco:ro
+
+volumes:
+  hatchet_pgdata:
+  hatchet_config:
+  monaco:

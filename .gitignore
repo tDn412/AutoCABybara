@@ -24,6 +24,7 @@ __pycache__/
 # EXCEPTION: Preserve operational CR Manual templates
 !BO_IP/CR Manual/**/*.docx
 !cab-assistant/**/*.docx
+!templates/**/*.docx
 !cab-assistant/**/*.doc
 
 # Runtime state and generated artifacts
@@ -47,8 +48,14 @@ data/benchmarks/*.json
 *.bak
 ~$*
 
-# Internal policy knowledge and local reporting artifacts
-docs/standards/QUY_DINH_CAB_1703_VTNET.md
-docs/standards/HUONG_DAN_AP_DUNG_QUY_DINH_1703_CHO_AUTOCAB.md
+# Local reporting artifacts
 reports/
-.codex-slide-build/
+
+# Topology/NetBox extracts and parser exports (generated)
+data/extracted/
+data/exports/
+data/vms.json
+data/services.json
+data/hosts.json
+data/extended_topology.json
+data/cab_rules_1703.yaml

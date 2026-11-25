@@ -1,0 +1,12 @@
+# Netchat message of the note-resend task (Vietnamese). Loaded by service.load_templates.
+# Values are Python str.format strings; keep the placeholder names. Every key is required.
+# {env} is APP_ENV with a capital first letter: Local, Dev, Prod.
+# The message is sent as plain text (Markdown in the note is escaped). The service puts a
+# zero-width space after every "@" of title, body and created_by (no @channel/@all ping)
+# and turns line breaks of {title} into spaces.
+
+resend = """[{env}] Ghi chú: {title}
+
+{body}
+
+Người tạo: {created_by}, lúc {created_at:%d/%m/%Y %H:%M}"""

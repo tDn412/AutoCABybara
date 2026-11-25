@@ -1,0 +1,4 @@
+# Tuples every store of the app starts with (make fga-init, test-int). The group comes from
+# the gateway header at request time, so only the group -> app link is written here.
+tuples:
+  - {user: "group:team-aiops#member", relation: writer, object: "app:autocab"}

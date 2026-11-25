@@ -1,0 +1,17 @@
+# Local values and secrets: never commit.
+configs/.env.local
+# Local run state (make hatchet-token writes a Hatchet API token here).
+.run/
+# Wheels of the aiops-* libs for machines outside the company network (make install WHEELHOUSE=...).
+wheelhouse/
+**/__pycache__/
+*.pyc
+backend-*/.venv/
+backend-*/dist/
+backend-*/.pytest_cache/
+backend-*/.ruff_cache/
+web/node_modules/
+web/dist/
+web/.vite/
+# Zip of make dist (starter only).
+/dist/
