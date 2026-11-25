@@ -17,6 +17,5 @@ def get_overview(request: Request, advisor_store: AdvisorStore = Depends(_adviso
     state = request.app.state
     sources = {
         "advisor": "ready" if getattr(state, "advisor_worker", None) else "unavailable",
-        "graph": "ready" if getattr(state, "graph_available", False) else "unavailable",
     }
     return build_overview(_cr_repository(request), advisor_store, sources)

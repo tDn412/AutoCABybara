@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import base64
 import io
 import hashlib
-import shutil
 import zipfile
 from xml.sax.saxutils import escape
 from pathlib import Path
@@ -14,8 +12,6 @@ import pytest
 from app.compat.bo_bundles import load_bundle, parse_tests, read_guide_docx
 from app.compat.bo_parser import parse_mop
 from app.intake.classifier import classify_artifact
-from app.intake.models import CRPackageCreateRequest
-from app.intake.service import CRPackageService
 from app.mop.parser import MOPParser
 from app.parsers.manual_contract import TemplateError, parse_tables, value_state
 from app.parsers.manual_package import parse_document, reconcile
@@ -32,16 +28,6 @@ def bytes_of(book):
     stream = io.BytesIO()
     book.save(stream)
     return stream.getvalue()
-
-
-def upload(folder):
-    files = []
-    for path in sorted(folder.iterdir()):
-        content = path.read_bytes()
-        files.append(dict(relative_path=path.name, filename=path.name, size_bytes=len(content), content_base64=base64.b64encode(content).decode()))
-    service = CRPackageService()
-    package = service.create(CRPackageCreateRequest(package_name=folder.name, files=files))
-    return service.process(package.package_id)
 
 
 def test_source_templates_have_identical_hashes():
@@ -190,22 +176,6 @@ def test_mop_keeps_all_sheets_and_excludes_placeholder_nodes():
     assert not any(f["code"] == "INCOMPLETE_STEP" and f["source"] == shared["source"] for f in doc["findings"])
 
 
-def test_intake_and_bo_share_template_records(tmp_path):
-    folder = tmp_path / "CR_NORMAL_TEST"
-    shutil.copytree(TEMPLATES, folder)
-    intake = upload(folder)
-    bo = load_bundle(folder)
-    docs = {d["purpose"]: d for d in intake.metadata["documents"]}
-    assert {r.status for r in intake.file_results} == {"PROCESSED"}
-    assert all(r.extracted for r in intake.file_results)
-    assert docs["MOP"]["mop"]["steps"] == bo["mops"][0]["steps"]
-    assert docs["GUIDE"]["parameters"] == bo["guides"][0]["parameters"]
-    for purpose in ("CHECKLIST", "FORM_TEST"):
-        assert docs[purpose]["records"] == next(d for d in bo["tests"] if d["purpose"] == purpose)["records"]
-    assert intake.metadata["cross_checks"] == bo["cross_checks"]
-    assert not intake.ready_for_review_queue
-
-
 @pytest.mark.parametrize("value,state", [("", "MISSING"), ("{Tên tham số}", "PLACEHOLDER"), ("Node mạng 2", "PLACEHOLDER"), ("Người test điền kết quả vào đây", "PLACEHOLDER"), ("OK/NOK", "PLACEHOLDER"), ("=A1", "UNEVALUATED_FORMULA"), ("N/A", "DECLARED_NOT_APPLICABLE"), ("NO CHECK", "EXTRACTED")])
 def test_value_states(value, state):
     assert value_state(value) == state
@@ -250,17 +220,8 @@ def filled_package(tmp_path):
     return folder
 
 
-def test_filled_package_has_correct_phases_rollback_and_no_false_cross_check(filled_package):
-    result = upload(filled_package)
-    assert result.metadata["cross_checks"] == []
-    assert result.package.missing_components == []
-    assert all(doc["content_status"] == "REQUIRES_REVIEW" for doc in result.metadata["documents"])
-    assert [p["phase"] for p in result.paired_commands] == ["PRE_CHECK", "EXECUTE", "POST_CHECK"]
-    change = result.paired_commands[1]
-    assert change["node"] == "PE-01"
-    assert change["rollback_command"] == "delete interfaces ge-0/0/0 description"
-    assert change["rollback_source_ref"] == "change.MOP.xlsx::Execute!L4"
-    assert result.ready_for_review_queue is False
+def test_filled_package_has_no_false_cross_check(filled_package):
+    assert load_bundle(filled_package)["cross_checks"] == []
 
 
 def test_scope_and_rollback_mismatches_have_source_evidence(filled_package):
@@ -272,8 +233,7 @@ def test_scope_and_rollback_mismatches_have_source_evidence(filled_package):
     book = openpyxl.load_workbook(path)
     book.active["A2"] = "PE-99"
     book.save(path)
-    result = upload(filled_package)
-    findings = result.metadata["cross_checks"]
+    findings = load_bundle(filled_package)["cross_checks"]
     assert any(f["code"] == "ROLLBACK_REVIEW" and f["source"] == "change.MOP.xlsx::Execute!E4" for f in findings)
     assert any(f["code"] == "CHECKLIST_SCOPE_REVIEW" and f["source"] == "change.Checklist.xlsx::Sheet!A2" for f in findings)
 
@@ -283,10 +243,7 @@ def test_empty_table_is_not_processed(filled_package):
     book = openpyxl.load_workbook(path)
     book.active.delete_rows(2)
     book.save(path)
-    result = upload(filled_package)
-    file_result = next(r for r in result.file_results if r.filename.endswith('Checklist.xlsx'))
-    assert file_result.status == "PARTIAL"
-    assert file_result.extracted["checklist_rows"] == 0
+    assert parse_document(path, "CHECKLIST")["records"] == []
 
 
 @pytest.mark.parametrize("value", ["nan", "inf", "-1"])

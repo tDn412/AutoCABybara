@@ -8,7 +8,6 @@ It replaces:
   - The separate advisor_main.py entry point
 
 All calls are now in-process (no HTTP hop between services).
-Graph topology features degrade gracefully when Neo4j is unavailable.
 """
 from __future__ import annotations
 
@@ -238,7 +237,6 @@ def evaluate_synchronous(
 @router.get("/status", tags=["cab-workflow"])
 def workflow_status(request: Request) -> dict:
     """Returns status of all workflow pipeline components."""
-    graph_available = getattr(request.app.state, "graph_available", False)
     advisor_running = False
     try:
         worker = getattr(request.app.state, "advisor_worker", None)
@@ -255,7 +253,6 @@ def workflow_status(request: Request) -> dict:
 
     return {
         "advisor_worker": "running" if advisor_running else "stopped",
-        "graph_topology": "ready" if graph_available else "unavailable",
         "cr_registry": "ready",
         "cr_count": cr_count,
         "pipeline": "LINT+CAB_RULES always-on; LLM+IMPACT require configuration",

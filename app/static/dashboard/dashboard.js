@@ -105,7 +105,7 @@
     const host = $("#health");
     try {
       const health = await api("/api/health");
-      host.textContent = `Hệ thống: ${health.status} · Graph: ${health.graph}`;
+      host.textContent = `Hệ thống: ${health.status}`;
       host.classList.add(health.status === "ok" ? "ok" : "bad");
     } catch (err) {
       host.textContent = "Không kết nối được API";

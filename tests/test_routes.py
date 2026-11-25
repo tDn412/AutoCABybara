@@ -22,14 +22,6 @@ def test_root_serves_workspace_chat_and_queue_moves(client: TestClient) -> None:
     assert "/static/shared/nav.js" in response.text
 
 
-def test_topology_serves_graph_viewer(client: TestClient) -> None:
-    response = client.get("/topology")
-    assert response.status_code == 200
-    assert 'id="cy"' in response.text
-    assert "tab-btn-hyperscale" not in response.text
-    assert 'data-nav="topology"' in response.text
-
-
 def test_legacy_dcim_routes_redirect_to_dashboard(client: TestClient) -> None:
     for path in ("/monitoring", "/dcim"):
         response = client.get(path, follow_redirects=False)

@@ -69,7 +69,6 @@ def workflow_app(tmp_path: Path) -> TestClient:
     app.state.advisor_worker = advisor_worker
     app.state.cr_repository = cr_repo
     app.state.artifact_store = artifact_store
-    app.state.graph_available = False
 
     yield TestClient(app)
 
@@ -194,8 +193,6 @@ def test_workflow_status(workflow_app: TestClient) -> None:
     assert response.status_code == 200
     data = response.json()
     assert data["advisor_worker"] == "running"
-    assert "graph_topology" in data
-    assert data["graph_topology"] == "unavailable"
 
 
 def test_workflow_status_reports_stopped_worker(workflow_app: TestClient) -> None:

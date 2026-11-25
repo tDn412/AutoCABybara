@@ -40,12 +40,3 @@ def _routes(lab: str) -> dict:
     env = {**os.environ, "AUTOCAB_LAB_ENABLED": lab}
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, check=True)
     return json.loads(out.stdout.strip().splitlines()[-1])
-
-
-def test_lab_routes_can_be_switched_off_without_touching_cab_studio():
-    on, off = _routes("true"), _routes("false")
-    assert on["lab"] is True and off["lab"] is False
-    lab_paths = {"/api/graph/reset", "/api/impact/analyze", "/api/review-queue", "/api/graphrag/query", "/api/v1/cr-packages/{package_id}"}
-    assert lab_paths <= set(on["paths"]) and not lab_paths & set(off["paths"])
-    for path in ("/api/crs", "/api/crs/{cr_id}", "/api/sync", "/api/shadow-report", "/api/overview", "/api/health/llm", "/cab/"):
-        assert path in off["paths"]

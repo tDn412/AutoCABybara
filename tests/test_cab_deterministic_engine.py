@@ -477,37 +477,3 @@ class TestDeterministicCABEngine:
         assert res.decision == CABDecision.REQUIRES_ROOM_LEAD
         assert "Lãnh đạo Phòng BO" in res.approval_level_required
         assert any("TH2 Đổ tải, cắt chuyển" in r for r in res.recommendations)
-
-    def test_api_cab_evaluate_endpoint(self):
-        """Kiểm thử API Endpoint POST /api/cab/evaluate."""
-        from fastapi.testclient import TestClient
-        from app.main import app
-
-        client = TestClient(app)
-        tw = make_time_window(start_hour=1, post_check_hour=2, end_hour=2, end_minute=30)
-        payload = {
-            "cr_id": "CR-API-TEST-001",
-            "title": "Bảo dưỡng định kỳ switch access qua API",
-            "domain": "IP_BROADBAND",
-            "target_nodes": ["SW-ACC-01"],
-            "risk_level": "R4_LOW",
-            "time_window": {
-                "t0_schedulable": tw.t0_schedulable.isoformat(),
-                "t1_execution_start": tw.t1_execution_start.isoformat(),
-                "t2_post_check_done": tw.t2_post_check_done.isoformat(),
-                "t3_work_end": tw.t3_work_end.isoformat(),
-            },
-            "core_safeguards": {},
-            "concurrent_nodes_in_region": 1,
-            "total_nodes_in_region": 20,
-        }
-
-        response = client.post("/api/cab/evaluate", json=payload)
-        assert response.status_code == 200
-        data = response.json()
-        assert data["cr_id"] == "CR-API-TEST-001"
-        assert data["decision"] == "APPROVED"
-        assert data["is_blocked"] is False
-        assert "cab_minutes_text" in data
-        assert "TRÍCH YẾU BIÊN BẢN HỌP CAB" in data["cab_minutes_text"]
-

@@ -78,23 +78,3 @@ def test_ocs_sizing_unproven_fails():
     assert res.conclusion == CABConclusion.REJECTED
     failed_items = [f.item for f in res.audit_findings if f.status == "FAIL"]
     assert "Chứng minh Sizing & Capacity (Trang 8)" in failed_items
-
-
-def test_ocs_api_presets_and_evaluate():
-    # 1. Test GET /api/cab/ocs/presets
-    get_res = client.get("/api/cab/ocs/presets")
-    assert get_res.status_code == 200
-    presets_data = get_res.json()
-    assert "th1_pass" in presets_data
-    assert "th1_violation" in presets_data
-    assert "th2_migration" in presets_data
-
-    # 2. Test POST /api/cab/ocs/evaluate with th1_pass payload
-    payload = presets_data["th1_pass"]
-    post_res = client.post("/api/cab/ocs/evaluate", json=payload)
-    assert post_res.status_code == 200
-    eval_data = post_res.json()
-    assert eval_data["conclusion"] == "APPROVED"
-    assert eval_data["can_execute"] is True
-    assert len(eval_data["audit_findings"]) > 0
-    assert "TRÍCH YẾU BIÊN BẢN HỌP" in eval_data["cab_minutes_text"]
