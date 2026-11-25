@@ -1,5 +1,7 @@
 # Kế hoạch dọn dẹp và thống nhất repo AutoCAB
 
+> **Đã thực hiện 26/11/2026** (commit `33e2b60`..`3be89be` trên `main`). Khác với kế hoạch ban đầu: không tạo thư mục `fixtures/`; CR mẫu giữ tên `cab-assistant/` và `BO_IP/` trong repo vì app tìm CR theo tên thư mục này (đổi tên là đổi code đường chạy). Topology lab đã bỏ khỏi app, bản chạy riêng ở `~/Documents/autocab-topology`. Server CAB Studio cũ (`cab_mock`) và tài liệu cá nhân chuyển sang `~/Documents/AutoCAB-personal/`; file bỏ đi nằm trong Thùng rác. Tag `pre-cleanup-20261126` đánh dấu trạng thái trước khi dọn. Phần dưới là kế hoạch gốc, giữ để tra cứu.
+
 Khảo sát ngày 26/11/2026. Chưa xoá gì. Mỗi mục có bằng chứng (đo bằng lệnh, ghi ở cột "Vì sao").
 
 ## 1. Hiện trạng git
