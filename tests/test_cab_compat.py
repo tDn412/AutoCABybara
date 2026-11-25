@@ -36,7 +36,7 @@ def client(tmp_path: Path, monkeypatch) -> TestClient:
     (tmp_path / 'cab' / 'uploads').mkdir(parents=True)
     workspace = tmp_path / 'workspace'
     workspace.mkdir()
-    shutil.copytree(Path(__file__).resolve().parents[2] / 'templates' / 'cr_package_manual', workspace / 'CR_FIXTURE')
+    shutil.copytree(Path(__file__).resolve().parents[1] / "templates" / "cr_package_manual", workspace / 'CR_FIXTURE')
     monkeypatch.setenv('AUTOCAB_WORKSPACE', str(workspace))
     app = FastAPI()
     app.include_router(cab_compat_router)

@@ -181,10 +181,10 @@ def test_unrecognized_guide_is_rejected_with_a_message(client: TestClient) -> No
     assert client.get("/api/crs").json() == []
 
 
-TEMPLATES = Path(__file__).resolve().parents[2] / "templates/cr_package_manual"
+TEMPLATES = Path(__file__).resolve().parents[1] / "templates/cr_package_manual"
 
 
-@pytest.mark.skipif(not TEMPLATES.is_dir(), reason="manual CR templates live outside this repo")
+@pytest.mark.skipif(not TEMPLATES.is_dir(), reason="templates/cr_package_manual missing")
 def test_full_four_file_template_package_imports(client: TestClient) -> None:
     files = [upload(f"CR_X/{p.name}", p.read_bytes()) for p in sorted(TEMPLATES.glob("*")) if p.suffix in (".xlsx", ".docx")]
     inspect = client.post("/api/import/inspect", json={"files": files}).json()

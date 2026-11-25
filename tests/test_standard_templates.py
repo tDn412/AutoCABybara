@@ -8,7 +8,7 @@ from app.intake.models import ArtifactPurpose, ArtifactSupport
 from app.compat.bo_parser import parse_mop
 
 
-TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "templates" / "cr_package_manual"
+TEMPLATES_DIR = Path(__file__).resolve().parents[1] / "templates" / "cr_package_manual"
 
 
 def test_standard_templates_exist():

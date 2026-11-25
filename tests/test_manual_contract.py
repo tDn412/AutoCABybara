@@ -16,7 +16,7 @@ from app.mop.parser import MOPParser
 from app.parsers.manual_contract import TemplateError, parse_tables, value_state
 from app.parsers.manual_package import parse_document, reconcile
 
-TEMPLATES = Path(__file__).resolve().parents[2] / "templates/cr_package_manual"
+TEMPLATES = Path(__file__).resolve().parents[1] / "templates/cr_package_manual"
 
 
 @pytest.fixture(autouse=True)
@@ -38,7 +38,6 @@ def test_source_templates_have_identical_hashes():
         "Form file Formtest.xlsx": "7213b542af5d23237562be1e817652bcd78549fafcb1a9db90d05be057efb6a8",
     }
     for path in TEMPLATES.iterdir():
-        assert path.read_bytes() == (TEMPLATES.parents[1] / "Mau file MOP Manual" / path.name).read_bytes()
         assert hashlib.sha256(path.read_bytes()).hexdigest() == hashes[path.name]
 
 

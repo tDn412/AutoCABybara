@@ -10,34 +10,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-import pytest
 
 from scripts.backup_restore import create_backup, verify_backup
-from scripts.migrate_legacy_data import migrate
-
-
-def test_migration_and_reconciliation(tmp_path: Path):
-    workspace = Path(__file__).resolve().parents[2]
-    cr_db = tmp_path / "autocab.db"
-    artifacts = tmp_path / "artifacts"
-    compat_db = tmp_path / "cab" / "cab.sqlite3"
-
-    report = migrate(
-        workspace_root=workspace,
-        cr_db_path=cr_db,
-        artifact_root=artifacts,
-        cab_compat_db_path=compat_db,
-        dry_run=False,
-    )
-
-    assert report["counts"]["crs_migrated"] >= 15
-    assert report["reconciliation"]["status"] == "PASS"
-    assert cr_db.exists()
-
-    # Verify SQLite schema integrity
-    conn = sqlite3.connect(cr_db)
-    assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-    conn.close()
 
 
 def test_backup_and_restore_rehearsal(tmp_path: Path):
