@@ -19,7 +19,7 @@ from app.knowledge.index import HybridIndex  # noqa: E402
 
 GOLD = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "retrieval_gold.jsonl"
 GROUPS = ("lexical", "paraphrase", "code")
-METHODS = ("bm25", "vector", "hybrid", "hybrid-rerank")
+METHODS = ("bm25", "bm25-rerank", "vector", "hybrid", "hybrid-rerank")
 
 
 class GoldError(ValueError):
@@ -90,16 +90,20 @@ def build_index():
 
 
 def make_search(method: str, ws, index):
-    if method == "hybrid-rerank":
-        raise NotImplementedError("phương pháp hybrid-rerank chưa có")
-    if method != "bm25" and not isinstance(index, HybridIndex):
+    if method.endswith("rerank"):
+        from app.connectors import rerank
+        if not rerank.enabled():
+            raise NotImplementedError("AUTOCAB_RERANK_SOURCE đang tắt")
+    if method == "bm25-rerank":
+        index = HybridIndex(index.passages, None)   # không có vector: tập ứng viên là BM25
+    elif method != "bm25" and not isinstance(index, HybridIndex):
         raise NotImplementedError(f"phương pháp {method} cần HybridIndex và embedding bật")
-    mode = {"bm25": "fast", "vector": "vector", "hybrid": "deep"}[method]
+    mode = {"bm25": "fast", "bm25-rerank": "rerank", "vector": "vector", "hybrid": "deep", "hybrid-rerank": "rerank"}[method]
 
     def search(query: str, cr_id: str | None, k: int) -> list[str]:
         record = ws.resolve(cr_id) if cr_id else None
         n = 40 if record else k
-        hits = index.vector_only(query, n) if mode == "vector" else (index.search(query, k=n, mode=mode) if mode == "deep" else index.search(query, k=n))
+        hits = index.vector_only(query, n) if mode == "vector" else (index.search(query, k=n) if mode == "fast" else index.search(query, k=n, mode=mode))
         if record:
             hits = [h for h in hits if h.get("cr_id") in (None, record["id"])]
         return [h["ref"] for h in hits[:k]]
@@ -121,7 +125,7 @@ def main() -> int:
     ws, index = build_index()
     check_refs(rows, {p["ref"] for p in index.passages})
     build_seconds = 0.0
-    if args.method != "bm25":
+    if args.method not in ("bm25", "bm25-rerank"):
         from app.connectors import embedding
         from app.knowledge.vector_store import VectorStore
         db = Path(args.vector_db)

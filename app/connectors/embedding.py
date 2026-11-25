@@ -1,6 +1,7 @@
 """Embedding model connector (BGE-M3 trên server nội bộ hoặc Ollama).
 
-`AUTOCAB_EMBEDDING_SOURCE`: `off` (mặc định, chỉ BM25), `http` (gọi API kiểu OpenAI `/v1/embeddings`) hoặc `mock`
+`AUTOCAB_EMBEDDING_SOURCE`: `off` (mặc định, chỉ BM25), `http` (gọi API kiểu OpenAI `/v1/embeddings` tại
+`AUTOCAB_EMBEDDING_URL`), `gateway` (cùng gateway và khoá với LLM, model mặc định `BAAI/bge-m3`) hoặc `mock`
 (vector tất định, dùng cho test). Mọi lỗi mạng trả về None để nơi gọi lùi về BM25, không ném ra ngoài.
 """
 from __future__ import annotations
@@ -19,7 +20,7 @@ MOCK_DIM = 64
 
 def source() -> str:
     value = os.getenv("AUTOCAB_EMBEDDING_SOURCE", "off").strip().lower()
-    return value if value in ("http", "mock") else "off"
+    return value if value in ("http", "gateway", "mock") else "off"
 
 
 def enabled() -> bool:
@@ -27,7 +28,9 @@ def enabled() -> bool:
 
 
 def model() -> str:
-    return "mock" if source() == "mock" else os.getenv("AUTOCAB_EMBEDDING_MODEL", "bge-m3")
+    if source() == "mock":
+        return "mock"
+    return os.getenv("AUTOCAB_EMBEDDING_MODEL", "BAAI/bge-m3" if source() == "gateway" else "bge-m3")
 
 
 def dim() -> int:
@@ -47,13 +50,21 @@ def _mock_vector(text: str) -> list[float]:
     return [v / norm for v in vec]
 
 
-def _post_batch(client: httpx.Client, url: str, batch: list[str]) -> list[list[float]]:
+def _endpoint() -> tuple[str, dict[str, str]]:
+    if source() == "gateway":
+        from app.llm import gateway
+        s = gateway.settings()
+        return s.url("embeddings"), s.headers
+    return os.getenv("AUTOCAB_EMBEDDING_URL", "http://127.0.0.1:11434").rstrip("/") + "/v1/embeddings", {}
+
+
+def _post_batch(client: httpx.Client, url: str, batch: list[str], headers: dict | None = None) -> list[list[float]]:
     last: Exception | None = None
     for delay in (0, 1, 3):
         if delay:
             time.sleep(delay)
         try:
-            response = client.post(url, json={"model": model(), "input": batch}, timeout=120)
+            response = client.post(url, json={"model": model(), "input": batch}, headers=headers or {}, timeout=120)
             if response.status_code >= 500:
                 raise httpx.HTTPStatusError("server error", request=response.request, response=response)
             response.raise_for_status()
@@ -74,13 +85,13 @@ def embed(texts: list[str], *, client: httpx.Client | None = None) -> list[list[
         return None
     if source() == "mock":
         return [_mock_vector(t) for t in texts]
-    url = os.getenv("AUTOCAB_EMBEDDING_URL", "http://127.0.0.1:11434").rstrip("/") + "/v1/embeddings"
+    url, headers = _endpoint()
     owned = client is None
     client = client or httpx.Client()
     out: list[list[float]] = []
     try:
         for start in range(0, len(texts), _batch_size()):
-            out += _post_batch(client, url, texts[start:start + _batch_size()])
+            out += _post_batch(client, url, texts[start:start + _batch_size()], headers)
     except (httpx.TransportError, httpx.HTTPStatusError, KeyError, ValueError, TypeError):
         return None
     finally:

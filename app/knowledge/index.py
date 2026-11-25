@@ -126,12 +126,14 @@ def passage_hash(p: dict) -> str:
 
 
 class HybridIndex(Index):
-    """BM25 + tìm theo nghĩa. mode="fast" giống hệt Index; mode="deep" gộp BM25 và cosine bằng RRF.
+    """BM25 + tìm theo nghĩa. mode="fast" giống hệt Index; mode="deep" gộp BM25 và cosine bằng RRF;
+    mode="rerank" lấy RERANK_POOL đoạn đầu của "deep" (hoặc BM25 nếu thiếu vector) rồi xếp lại bằng cross-encoder.
 
     Đoạn chưa có vector (vd đoạn MOP) vẫn vào qua nhánh BM25. Thiếu store, embedding tắt hoặc lỗi thì lùi về fast.
     """
     RRF_K = 60
     POOL = 50
+    RERANK_POOL = 30
 
     def __init__(self, passages: list[dict], store=None):
         super().__init__(passages)
@@ -165,6 +167,8 @@ class HybridIndex(Index):
         return [i for i in order if not kinds or self.passages[i]["kind"] in kinds][:self.POOL]
 
     def search(self, query: str, k: int = 6, kinds: set[str] | None = None, mode: str = "fast") -> list[dict]:
+        if mode == "rerank" and query.strip():
+            return self._rerank(query, k, kinds)
         if mode != "deep" or not query.strip():
             return super().search(query, k=k, kinds=kinds)
         vector = self._vector_rank(query, kinds)
@@ -183,6 +187,15 @@ class HybridIndex(Index):
             seen.setdefault(i, set()).add("vector")
         top = sorted(fused, key=lambda i: fused[i], reverse=True)[:k]
         return [{**self.passages[i], "score": round(fused[i], 4), "method": "both" if len(seen[i]) == 2 else next(iter(seen[i]))} for i in top]
+
+    def _rerank(self, query: str, k: int, kinds) -> list[dict]:
+        from app.connectors import rerank
+        pool = self.search(query, k=self.RERANK_POOL, kinds=kinds, mode="deep")
+        got = rerank.scores(query, [f"{p['title']}\n{p['text']}" for p in pool]) if rerank.enabled() else None
+        if not got:
+            return pool[:k]
+        order = sorted(range(len(pool)), key=lambda i: got[i], reverse=True)[:k]
+        return [{**pool[i], "score": round(got[i], 4), "method": "rerank"} for i in order]
 
     def vector_only(self, query: str, k: int = 6) -> list[dict]:
         """Chỉ nhánh vector (để đo riêng); không có vector thì trả rỗng."""

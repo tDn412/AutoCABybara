@@ -61,8 +61,12 @@ class Settings:
 
     @property
     def chat_url(self) -> str:
+        return self.url("chat/completions")
+
+    def url(self, path: str) -> str:
+        """OpenAI-style endpoint of the gateway (chat/completions, embeddings, rerank)."""
         clean = self.base_url.rstrip("/")
-        return f"{clean}/chat/completions" if urlparse(clean).path.rstrip("/").endswith("/v1") else f"{clean}/v1/chat/completions"
+        return f"{clean}/{path}" if urlparse(clean).path.rstrip("/").endswith("/v1") else f"{clean}/v1/{path}"
 
     @property
     def headers(self) -> dict[str, str]:
