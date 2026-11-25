@@ -1,5 +1,8 @@
 import os
 import pytest
+
+# The old BO_IP extractor needs LangChain, which is not in requirements.txt.
+pytest.importorskip("langchain_openai", reason="langchain-openai not installed (experimental parser)")
 from app.experimental.bo_ip_models import (
     BOIPNormalizedCR,
     CommandStep,

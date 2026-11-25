@@ -15,17 +15,6 @@ __pycache__/
 *[tT]huctap*
 *[iI]ntern*
 *TT tai cong ty*
-*.doc
-*.docx
-*.pdf
-*.pptx
-*.ppt
-
-# EXCEPTION: Preserve operational CR Manual templates
-!BO_IP/CR Manual/**/*.docx
-!cab-assistant/**/*.docx
-!templates/**/*.docx
-!cab-assistant/**/*.doc
 
 # Runtime state and generated artifacts
 data/*.db
@@ -59,3 +48,7 @@ data/services.json
 data/hosts.json
 data/extended_topology.json
 data/cab_rules_1703.yaml
+
+# Sample CR folders are test input: keep every file, whatever its name
+!cab-assistant/**
+!data/benchmarks/cases/**

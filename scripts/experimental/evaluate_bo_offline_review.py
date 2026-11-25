@@ -10,7 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT.parent / 'cab-assistant' / 'cab_mock'  # legacy CAB Studio, outside the repo))
+sys.path.insert(0, str(ROOT.parent / 'cab-assistant' / 'cab_mock'))  # legacy CAB Studio, outside the repo
 from app.advisor.cab_adapter import evaluate_confirmed_fields
 from app.advisor.topology import OfflineTopology, resolve_target
 
